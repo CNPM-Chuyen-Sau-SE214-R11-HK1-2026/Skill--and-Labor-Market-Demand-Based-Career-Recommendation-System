@@ -13,10 +13,7 @@ import { ToastContainer } from '../components/Toast';
 import { useCandidateProfile } from '../hooks/useCandidateProfile';
 import { useCandidateSkills } from '../hooks/useCandidateSkills';
 import { useToast } from '../hooks/useToast';
-import {
-  extractProfileErrorMessage,
-  isProfileMockModeEnabled,
-} from '../services/profileService';
+import { extractProfileErrorMessage } from '../services/profileService';
 import type {
   CandidateSkill,
   ProficiencyLevel,
@@ -196,33 +193,37 @@ export const ProfilePage: React.FC = () => {
     <div className={`container ${styles.pageContainer}`}>
       {/* Page Header */}
       <header className={styles.heroCard}>
-        <div className={styles.heroInfo}>
-          <div className={styles.titleRow}>
-            <h1 className={styles.pageTitle}>Hồ sơ ứng viên &amp; Kỹ năng cá nhân</h1>
-            {isProfileMockModeEnabled() && (
-              <span className={styles.mockBadge}>Mock Mode</span>
+        <div className={styles.heroHeaderRow}>
+          <div className={styles.heroInfo}>
+            <div className={styles.titleRow}>
+              <h1 className={styles.pageTitle}>Hồ sơ ứng viên &amp; Kỹ năng cá nhân</h1>
+            </div>
+            <p className={styles.pageSubtitle}>
+              Cập nhật thông tin nguyện vọng nghề nghiệp và danh sách kỹ năng chuẩn hóa để nhận gợi ý việc làm phù hợp nhất.
+            </p>
+            {user && (
+              <div className={styles.accountMeta}>
+                <span>
+                  Ứng viên: <strong>{user.fullName}</strong>
+                </span>
+                <span className={styles.metaDot} aria-hidden="true">
+                  •
+                </span>
+                <span>{user.email}</span>
+                <span className={styles.metaDot} aria-hidden="true">
+                  •
+                </span>
+                <span>
+                  Kỹ năng đã khai báo: <strong>{skills.length}</strong>
+                </span>
+              </div>
             )}
           </div>
-          <p className={styles.pageSubtitle}>
-            Cập nhật thông tin nguyện vọng nghề nghiệp và danh sách kỹ năng chuẩn hóa để nhận gợi ý việc làm phù hợp nhất.
-          </p>
-          {user && (
-            <div className={styles.accountMeta}>
-              <span>
-                Ứng viên: <strong>{user.fullName}</strong>
-              </span>
-              <span className={styles.metaDot} aria-hidden="true">
-                •
-              </span>
-              <span>{user.email}</span>
-              <span className={styles.metaDot} aria-hidden="true">
-                •
-              </span>
-              <span>
-                Kỹ năng đã khai báo: <strong>{skills.length}</strong>
-              </span>
-            </div>
-          )}
+          <div className={styles.heroActions}>
+            <Button type="button" onClick={() => navigate('/recommendations')}>
+              Xem gợi ý nghề nghiệp
+            </Button>
+          </div>
         </div>
       </header>
 

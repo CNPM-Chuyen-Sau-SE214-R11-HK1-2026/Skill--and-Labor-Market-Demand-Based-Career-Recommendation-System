@@ -1,40 +1,15 @@
 import axios from 'axios';
 import { apiClient } from '../../../api/client';
-import { env } from '../../../config/env';
 import type { ApiErrorResponse } from '../../../types/api';
 import type {
   AddCandidateSkillRequest,
   AddCandidateSkillResponse,
   CandidateProfile,
   CandidateSkill,
-  ProfileApiError,
   SkillCatalogItem,
   UpdateCandidateProfileRequest,
   UpdateCandidateSkillRequest,
 } from '../types/profile.types';
-
-const USE_MOCK_DATA =
-  env.ENABLE_MOCK_API ||
-  import.meta.env.VITE_USE_PROFILE_MOCKS === 'true';
-
-/**
- * Structural type guard for MockApiError so profileMockAdapter.ts stays
- * strictly dynamically imported (never statically pulled into production bundle).
- */
-function isMockApiError(error: unknown): error is Error & ProfileApiError {
-  if (!(error instanceof Error) || error.name !== 'MockApiError') {
-    return false;
-  }
-  const candidate = error as Partial<ProfileApiError>;
-  return typeof candidate.status === 'number' && typeof candidate.error === 'string';
-}
-
-/**
- * Indicates whether the profile feature is running against the local mock adapter.
- */
-export function isProfileMockModeEnabled(): boolean {
-  return USE_MOCK_DATA;
-}
 
 /**
  * Type guard for cancelled / aborted requests (Axios CanceledError or DOM AbortError).
@@ -57,9 +32,6 @@ export function isRequestAbortedError(error: unknown): boolean {
  * (normal state for a new candidate who has not created a profile yet).
  */
 export function isProfileNotFoundError(error: unknown): boolean {
-  if (isMockApiError(error)) {
-    return error.status === 404 && error.error === 'PROFILE_NOT_FOUND';
-  }
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
     const status = error.response?.status;
     const errorCode = error.response?.data?.error;
@@ -69,12 +41,9 @@ export function isProfileNotFoundError(error: unknown): boolean {
 }
 
 /**
- * Extracts a user-friendly error message from Axios or Mock API errors.
+ * Extracts a user-friendly error message from Axios API errors.
  */
 export function extractProfileErrorMessage(error: unknown, fallback: string): string {
-  if (isMockApiError(error)) {
-    return error.message || fallback;
-  }
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
     const apiMessage = error.response?.data?.message;
     if (typeof apiMessage === 'string' && apiMessage.trim().length > 0) {
@@ -93,11 +62,6 @@ export function extractProfileErrorMessage(error: unknown, fallback: string): st
 export async function getCandidateProfile(
   signal?: AbortSignal
 ): Promise<CandidateProfile> {
-  if (USE_MOCK_DATA) {
-    const { mockGetCandidateProfile } = await import('../mocks/profileMockAdapter');
-    return mockGetCandidateProfile(signal);
-  }
-
   const response = await apiClient.get<CandidateProfile>('/profile', { signal });
   return response.data;
 }
@@ -105,11 +69,6 @@ export async function getCandidateProfile(
 export async function updateCandidateProfile(
   payload: UpdateCandidateProfileRequest
 ): Promise<CandidateProfile> {
-  if (USE_MOCK_DATA) {
-    const { mockUpdateCandidateProfile } = await import('../mocks/profileMockAdapter');
-    return mockUpdateCandidateProfile(payload);
-  }
-
   const response = await apiClient.put<CandidateProfile>('/profile', payload);
   return response.data;
 }
@@ -117,11 +76,6 @@ export async function updateCandidateProfile(
 export async function getCandidateSkills(
   signal?: AbortSignal
 ): Promise<CandidateSkill[]> {
-  if (USE_MOCK_DATA) {
-    const { mockGetCandidateSkills } = await import('../mocks/profileMockAdapter');
-    return mockGetCandidateSkills(signal);
-  }
-
   const response = await apiClient.get<CandidateSkill[]>('/profile/skills', { signal });
   return response.data;
 }
@@ -129,11 +83,6 @@ export async function getCandidateSkills(
 export async function addCandidateSkill(
   payload: AddCandidateSkillRequest
 ): Promise<AddCandidateSkillResponse> {
-  if (USE_MOCK_DATA) {
-    const { mockAddCandidateSkill } = await import('../mocks/profileMockAdapter');
-    return mockAddCandidateSkill(payload);
-  }
-
   const response = await apiClient.post<AddCandidateSkillResponse>('/profile/skills', payload);
   return response.data;
 }
@@ -142,11 +91,6 @@ export async function updateCandidateSkill(
   skillId: number,
   payload: UpdateCandidateSkillRequest
 ): Promise<CandidateSkill> {
-  if (USE_MOCK_DATA) {
-    const { mockUpdateCandidateSkill } = await import('../mocks/profileMockAdapter');
-    return mockUpdateCandidateSkill(skillId, payload);
-  }
-
   const response = await apiClient.put<CandidateSkill>(
     `/profile/skills/${skillId}`,
     payload
@@ -155,11 +99,6 @@ export async function updateCandidateSkill(
 }
 
 export async function deleteCandidateSkill(skillId: number): Promise<void> {
-  if (USE_MOCK_DATA) {
-    const { mockDeleteCandidateSkill } = await import('../mocks/profileMockAdapter');
-    return mockDeleteCandidateSkill(skillId);
-  }
-
   await apiClient.delete(`/profile/skills/${skillId}`);
 }
 
@@ -172,11 +111,6 @@ export async function searchSkills(
     return [];
   }
 
-  if (USE_MOCK_DATA) {
-    const { mockSearchSkills } = await import('../mocks/profileMockAdapter');
-    return mockSearchSkills(trimmed, signal);
-  }
-
   const response = await apiClient.get<SkillCatalogItem[]>('/skills', {
     params: { query: trimmed },
     signal,
@@ -185,7 +119,6 @@ export async function searchSkills(
 }
 
 export const profileService = {
-  isProfileMockModeEnabled,
   getCandidateProfile,
   updateCandidateProfile,
   getCandidateSkills,

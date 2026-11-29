@@ -4,6 +4,44 @@
   min-height: 100vh;
 }
 
+.candidateSubNav {
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.subNavInner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+  overflow-x: auto;
+}
+
+.subNavLink {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.subNavLink:hover {
+  background-color: var(--color-bg);
+  color: var(--color-text-main);
+  text-decoration: none;
+}
+
+.subNavLinkActive {
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
 .mainContent {
   flex: 1;
   display: flex;

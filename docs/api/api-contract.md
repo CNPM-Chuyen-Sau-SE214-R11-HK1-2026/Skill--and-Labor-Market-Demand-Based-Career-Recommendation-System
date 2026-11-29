@@ -255,8 +255,13 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
   ]
   ```
 * **Mã lỗi dự kiến:**
-  * `400 Bad Request`: Ứng viên chưa khai báo bất kỳ kỹ năng nào trong hồ sơ.
+  * `400 Bad Request` (`NO_SKILLS_DECLARED`): Ứng viên chưa khai báo bất kỳ kỹ năng nào trong hồ sơ.
   * `401 Unauthorized`.
+
+> [!NOTE]
+> **Trạng thái tích hợp Frontend (đã đối chiếu mã nguồn W3-T1 trên `origin/main`):**
+> * Giao diện `/recommendations` gọi `GET /recommendations?limit=10` qua Axios client chung (`VITE_API_BASE_URL` chứa sẵn `/api/v1`).
+> * Đã xác nhận với `RecommendationServiceImpl` (W3-T1): HTTP `400` khi chưa khai báo kỹ năng trả `error: "NO_SKILLS_DECLARED"` (tách biệt với `INVALID_LIMIT` và `INVALID_PARAMETER`). Frontend kiểm tra chính xác mã `NO_SKILLS_DECLARED`, kiểm tra cấu trúc mảng phản hồi (sai cấu trúc → hiển thị lỗi tải dữ liệu; `[]` hợp lệ → hiển thị trạng thái rỗng).
 
 ---
 
@@ -276,36 +281,45 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
         "skillId": 12,
         "name": "Java",
         "userProficiency": "INTERMEDIATE",
-        "requiredImportance": "ESSENTIAL"
+        "requiredImportance": "HIGH",
+        "importanceWeight": 1.00
       },
       {
         "skillId": 15,
         "name": "SQL",
         "userProficiency": "ADVANCED",
-        "requiredImportance": "ESSENTIAL"
+        "requiredImportance": "HIGH",
+        "importanceWeight": 0.85
       }
     ],
     "missingEssentialSkills": [
       {
         "skillId": 33,
         "name": "Spring Boot / Web Frameworks",
-        "requiredImportance": "ESSENTIAL",
-        "priority": "HIGH",
-        "recommendationNote": "Kỹ năng cốt lõi bắt buộc, cần ưu tiên học tập trước"
+        "requiredImportance": "HIGH",
+        "importanceWeight": 0.90,
+        "priority": "CRITICAL",
+        "recommendationNote": "Develop this skill to improve your match for this occupation."
       }
     ],
     "missingOptionalSkills": [
       {
         "skillId": 45,
         "name": "Docker & Kubernetes",
-        "requiredImportance": "OPTIONAL",
+        "requiredImportance": "MEDIUM",
+        "importanceWeight": 0.50,
         "priority": "MEDIUM",
-        "recommendationNote": "Kỹ năng bổ trợ giúp tăng lợi thế cạnh tranh"
+        "recommendationNote": "Develop this skill to improve your match for this occupation."
       }
     ]
   }
   ```
-* **Mã lỗi dự kiến:** `401 Unauthorized`, `404 Not Found`.
+* **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_PARAMETER`), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+
+> [!NOTE]
+> **Trạng thái tích hợp Frontend (đã đối chiếu mã nguồn W3-T1 trên `origin/main`):**
+> * Giao diện `/recommendations/:occupationId/skill-gap` gọi `GET /recommendations/{occupationId}/skill-gap` qua Axios client chung và kiểm tra cấu trúc `SkillGapResponse` trước khi hiển thị.
+> * Đã xác nhận với `MatchedSkillResponse` và `MissingSkillResponse` (W3-T1): trường trọng số là `importanceWeight` (kiểu `BigDecimal` → JSON number trong `[0.00, 1.00]`), `requiredImportance` nhận `HIGH | MEDIUM | LOW`, `priority` nhận `CRITICAL | HIGH | MEDIUM | LOW`. Frontend hiển thị `importanceWeight` trực tiếp khi là số hữu hạn và **không** suy diễn từ `priority` hay điền giá trị mặc định.
 
 ---
 
