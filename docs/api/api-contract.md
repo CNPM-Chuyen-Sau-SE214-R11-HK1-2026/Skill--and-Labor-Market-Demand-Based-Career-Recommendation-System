@@ -226,11 +226,11 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
 
 #### `GET /api/v1/recommendations`
 * **Mã thao tác (Operation ID):** `getPersonalizedRecommendations`
-* **Mô tả:** Tạo danh sách gợi ý nghề nghiệp cá nhân hóa dựa trên hồ sơ kỹ năng của ứng viên và chỉ báo nhu cầu thị trường.
+* **Mô tả:** Tạo danh sách gợi ý nghề nghiệp cá nhân hóa dựa trên hồ sơ kỹ năng của ứng viên và chỉ báo nhu cầu thị trường, đồng thời lưu 01 bản ghi audit vào bảng `recommendation_logs` cho ứng viên hiện tại.
 * **Module chịu trách nhiệm:** `recommendation`
 * **Quyền truy cập:** Yêu cầu xác thực (`ROLE_CANDIDATE`)
 * **Tham số truy vấn (Query Params):**
-  * `limit`: Số lượng nghề gợi ý trả về (Integer, default: 10, max: 50)
+  * `limit`: Số lượng nghề gợi ý trả về (Integer, default: `10`, min: `1`, max: `50`)
 * **Phản hồi thành công (`200 OK`):**
   ```json
   [
@@ -245,18 +245,22 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
         "skillMatchPct": 85.0,
         "demandScore": 88.5,
         "preferenceMatchPct": 90.0,
-        "formula": "0.6*SkillMatch + 0.3*Demand + 0.1*Pref"
+        "formula": "0.6 * SkillMatch + 0.3 * DemandScore + 0.1 * PrefMatch"
       },
-      "marketGrowth": "Tăng trưởng cao (+12.4%)",
+      "marketGrowth": "+12.4%",
       "matchedSkillsCount": 6,
       "totalRequiredSkillsCount": 8,
-      "explanation": "Phù hợp với 6/8 kỹ năng yêu cầu (Java, SQL, Git...). Nghề có chỉ số nhu cầu tuyển dụng rất cao và mức lương kỳ vọng tương thích."
+      "explanation": "6 of 8 required skills matched; demand and preference fit: 88.5 and 90.0."
     }
   ]
   ```
+  *(Lưu ý: `groupName` có thể `null`; `marketGrowth` trả `"N/A"` khi nghề chưa có chỉ số tăng trưởng LMI.)*
 * **Mã lỗi dự kiến:**
   * `400 Bad Request` (`NO_SKILLS_DECLARED`): Ứng viên chưa khai báo bất kỳ kỹ năng nào trong hồ sơ.
+  * `400 Bad Request` (`INVALID_LIMIT`): Tham số `limit` nằm ngoài khoảng `[1, 50]`.
+  * `400 Bad Request` (`INVALID_PARAMETER`): Tham số `limit` không phải số nguyên hợp lệ.
   * `401 Unauthorized`.
+  * `403 Forbidden`: Tài khoản không có vai trò `ROLE_CANDIDATE`.
 
 > [!NOTE]
 > **Trạng thái tích hợp Frontend (đã đối chiếu mã nguồn W3-T1 trên `origin/main`):**
@@ -314,12 +318,65 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
     ]
   }
   ```
+  *(Lưu ý: `requiredImportance` nhận `HIGH` (`>= 0.70`), `MEDIUM` (`>= 0.40`), `LOW` (`< 0.40`); `priority` nhận `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`.)*
 * **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_PARAMETER`), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
 
 > [!NOTE]
 > **Trạng thái tích hợp Frontend (đã đối chiếu mã nguồn W3-T1 trên `origin/main`):**
 > * Giao diện `/recommendations/:occupationId/skill-gap` gọi `GET /recommendations/{occupationId}/skill-gap` qua Axios client chung và kiểm tra cấu trúc `SkillGapResponse` trước khi hiển thị.
 > * Đã xác nhận với `MatchedSkillResponse` và `MissingSkillResponse` (W3-T1): trường trọng số là `importanceWeight` (kiểu `BigDecimal` → JSON number trong `[0.00, 1.00]`), `requiredImportance` nhận `HIGH | MEDIUM | LOW`, `priority` nhận `CRITICAL | HIGH | MEDIUM | LOW`. Frontend hiển thị `importanceWeight` trực tiếp khi là số hữu hạn và **không** suy diễn từ `priority` hay điền giá trị mặc định.
+
+---
+
+#### `GET /api/v1/recommendations/history`
+* **Mã thao tác (Operation ID):** `getRecommendationHistory`
+* **Mô tả:** Truy xuất lịch sử các lần sinh gợi ý nghề nghiệp của chính ứng viên đang đăng nhập từ bảng `recommendation_logs`, phân trang chuẩn `PageResponse` và sắp xếp mới nhất trước (`recommendationDate DESC, id DESC`).
+* **Module chịu trách nhiệm:** `recommendation`
+* **Quyền truy cập:** Yêu cầu xác thực (`ROLE_CANDIDATE`)
+* **Nguyên tắc bảo mật quyền sở hữu (IDOR Guarantee):** Định danh `userId` được trích xuất duy nhất từ `@AuthenticationPrincipal AuthenticatedUser` trong `SecurityContextHolder`; mọi tham số `userId` truyền qua query string đều bị bỏ qua hoàn toàn.
+* **Tham số truy vấn (Query Params):**
+  * `page`: Số trang, 0-indexed (`Integer`, default: `0`, min: `0`)
+  * `size`: Số phần tử trên mỗi trang (`Integer`, default: `20`, min: `1`, max: `100`)
+* **Phản hồi thành công (`200 OK`):** Cấu trúc phân trang `PageResponse<RecommendationHistoryItemResponse>`:
+  ```json
+  {
+    "content": [
+      {
+        "id": 55,
+        "occupationId": 101,
+        "occupationCode": "SOC-15-1252",
+        "occupationTitle": "Software Developer / Kỹ sư phần mềm",
+        "groupName": "Công nghệ thông tin",
+        "matchScore": 86.40,
+        "skillGapCount": 2,
+        "recommendationDate": "2026-11-25T10:15:30Z",
+        "createdAt": "2026-11-25T10:15:30Z",
+        "inputSnapshot": {
+          "limit": 10,
+          "userSkillIds": [12, 15],
+          "topRecommendations": [
+            {
+              "rank": 1,
+              "occupationId": 101,
+              "finalScore": 86.4
+            }
+          ]
+        }
+      }
+    ],
+    "pageNumber": 0,
+    "pageSize": 20,
+    "totalElements": 1,
+    "totalPages": 1,
+    "last": true
+  }
+  ```
+  *(Lưu ý: `groupName` và `inputSnapshot` có thể `null` nếu nghề nghiệp không thuộc nhóm nào hoặc bản ghi log không có snapshot JSON hợp lệ. Các trường thời gian ISO-8601 UTC như `recommendationDate` và `createdAt` có thể bao gồm phần thập phân giây tùy chọn theo định dạng `YYYY-MM-DDTHH:mm:ss[.SSSSSS]Z`.)*
+* **Mã lỗi dự kiến:**
+  * `400 Bad Request` (`INVALID_PAGINATION`): `page < 0`, `size < 1` hoặc `size > 100`.
+  * `400 Bad Request` (`INVALID_PARAMETER`): `page` hoặc `size` không phải số nguyên hợp lệ.
+  * `401 Unauthorized`: Thiếu hoặc sai JWT token.
+  * `403 Forbidden`: Tài khoản không có vai trò `ROLE_CANDIDATE`.
 
 ---
 
@@ -330,30 +387,62 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
 * **Mô tả:** Quản lý danh sách tài khoản người dùng trong hệ thống.
 * **Module chịu trách nhiệm:** `admin`
 * **Quyền truy cập:** Yêu cầu vai trò Quản trị viên (`ROLE_ADMIN`)
-* **Tham số:** `page`, `size`, `role`, `status`
-* **Phản hồi thành công (`200 OK`):** Danh sách người dùng phân trang.
+* **Tham số:** `page` (mặc định `0`), `size` (mặc định `20`, tối đa `100`), `email`, `role`, `active`; `status=ACTIVE|INACTIVE` được hỗ trợ tương đương `active` để tương thích hợp đồng ban đầu. Email rỗng hoặc chỉ có khoảng trắng được xem như không có filter.
+* **Phân trang:** Offset tối đa là `Integer.MAX_VALUE`. Kết quả được sắp xếp theo `createdAt DESC`, sau đó `id DESC` để ổn định thứ tự khi timestamp trùng nhau.
+* **Phản hồi thành công (`200 OK`):** `PageResponse<AdminUserResponse>` với các trường người dùng `id`, `email`, `fullName`, `role`, `active`, `createdAt`, `updatedAt`. Không trả `passwordHash`.
+* **Mã lỗi dự kiến:** `400 INVALID_PAGINATION`, `400 INVALID_ROLE`, `400 INVALID_USER_STATUS`, `400 INVALID_ADMIN_REQUEST` khi query/path parameter sai kiểu, `401 Unauthorized`, `403 Forbidden`.
+
+---
+
+#### `PATCH /api/v1/admin/users/{id}/status`
+* **Mã thao tác (Operation ID):** `adminUpdateUserStatus`
+* **Quyền truy cập:** Yêu cầu `ROLE_ADMIN`.
+* **Request Body:** `{ "active": true|false }`.
+* **Phản hồi thành công (`200 OK`):** `AdminUserResponse` sau cập nhật.
+* **Quy tắc:** Thao tác idempotent; quản trị viên không được tự vô hiệu hóa tài khoản của chính mình.
+* **Mã lỗi dự kiến:** `400 SELF_DEACTIVATION_NOT_ALLOWED`, `400 INVALID_ADMIN_REQUEST` khi ID sai kiểu, `404 USER_NOT_FOUND`, `401 Unauthorized`, `403 Forbidden`.
+
+---
+
+#### `PATCH /api/v1/admin/users/{id}/role`
+* **Mã thao tác (Operation ID):** `adminUpdateUserRole`
+* **Quyền truy cập:** Yêu cầu `ROLE_ADMIN`.
+* **Request Body:** `{ "role": "ROLE_CANDIDATE"|"ROLE_ADMIN" }`.
+* **Phản hồi thành công (`200 OK`):** `AdminUserResponse` sau cập nhật.
+* **Quy tắc:** Thao tác idempotent; quản trị viên không được tự đổi vai trò của chính mình xuống `ROLE_CANDIDATE`. Việc đổi vai trò của tài khoản khác giữ nguyên hành vi hiện có.
+* **Mã lỗi dự kiến:** `400 INVALID_ROLE`, `400 SELF_ROLE_DOWNGRADE_NOT_ALLOWED`, `400 INVALID_ADMIN_REQUEST` khi ID sai kiểu, `404 USER_NOT_FOUND`, `401 Unauthorized`, `403 Forbidden`.
+
+---
+
+#### `GET /api/v1/admin/stats`
+* **Mã thao tác (Operation ID):** `adminGetSystemStats`
+* **Quyền truy cập:** Yêu cầu `ROLE_ADMIN`.
+* **Phản hồi thành công (`200 OK`):** Tổng số `users`, `candidate_profiles`, `occupations`, `skills`, `market_demand_indicators` và `recommendation_logs` qua các trường `totalUsers`, `totalProfiles`, `totalOccupations`, `totalSkills`, `totalLmiRecords`, `totalRecommendationLogs`.
 * **Mã lỗi dự kiến:** `401 Unauthorized`, `403 Forbidden`.
 
 ---
 
 #### `POST /api/v1/admin/lmi/import`
 * **Mã thao tác (Operation ID):** `importMarketData`
-* **Mô tả:** Nhập chỉ số thị trường lao động hàng loạt từ bộ dữ liệu thống kê đã kiểm duyệt.
+* **Mô tả:** Nhập chỉ số thị trường lao động hàng loạt (upsert theo khóa tự nhiên `(occupation_id, region, snapshot_date)`). Xem đặc tả đầy đủ tại [Hợp đồng Phân hệ LMI (docs/api/lmi.md)](./lmi.md).
 * **Module chịu trách nhiệm:** `admin` & `lmi`
 * **Quyền truy cập:** Yêu cầu vai trò Quản trị viên (`ROLE_ADMIN`)
-* **Request Body:**
+* **Request Body (`LmiImportRequest`, bắt buộc bọc trong `{ "items": [...] }`):** Xem quy tắc đầy đủ tại [Hợp đồng LMI](./lmi.md#21-post-apiv1adminlmiimport).
   ```json
-  [
-    {
-      "occupationCode": "SOC-15-1252",
-      "demandScore": 88.5,
-      "growthRatePct": 12.4,
-      "shortageLevel": "HIGH",
-      "openingsCount": 1250,
-      "dataPeriod": "2025-2026",
-      "sourceName": "Cục Thống kê & WEF 2025"
-    }
-  ]
+  {
+    "items": [
+      {
+        "occupationId": 1,
+        "occupationCode": "SOC-15-1252",
+        "region": "HCMC",
+        "demandScore": 88.50,
+        "growthRatePct": 12.40,
+        "openJobPostingsCount": 1250,
+        "competitiveIndex": 2.80,
+        "snapshotDate": "2026-11-01"
+      }
+    ]
+  }
   ```
 * **Phản hồi thành công (`200 OK`):**
   ```json
@@ -361,7 +450,27 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
     "totalRecordsProcessed": 1,
     "recordsInserted": 0,
     "recordsUpdated": 1,
-    "timestamp": "2026-10-22T15:45:00Z"
+    "timestamp": "2026-11-19T12:00:00Z"
   }
   ```
-* **Mã lỗi dự kiến:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`.
+* **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_LMI_REQUEST`, `INVALID_OCCUPATION`), `401 Unauthorized`, `403 Forbidden`, `409 Conflict` (`LMI_CONCURRENT_CONFLICT`).
+
+---
+
+#### Quản trị Danh mục Nghề nghiệp, Kỹ năng & Ánh xạ (`/api/v1/admin/occupations*`, `/api/v1/admin/skills*` — `W4-T3`)
+* **Module chịu trách nhiệm:** `taxonomy` (`AdminTaxonomyController`)
+* **Quyền truy cập:** Yêu cầu vai trò Quản trị viên (`ROLE_ADMIN`)
+* **Danh mục endpoints:**
+  * `POST /api/v1/admin/occupations` (`201 Created`), `PUT /api/v1/admin/occupations/{id}` (`200 OK`), `DELETE /api/v1/admin/occupations/{id}` (`204 No Content`), `GET /api/v1/admin/occupation-groups` (`200 OK`).
+  * `POST /api/v1/admin/skills` (`201 Created`), `PUT /api/v1/admin/skills/{id}` (`200 OK`), `DELETE /api/v1/admin/skills/{id}` (`204 No Content`), `GET /api/v1/admin/skill-categories` (`200 OK`).
+  * `GET /api/v1/admin/occupations/{id}/skills` (`200 OK`), `POST /api/v1/admin/occupations/{id}/skills` (`201 Created` / `200 OK` upsert với `skillId`, `importanceWeight` trong `[0.00, 1.00]`, `isRequired`), `PUT /api/v1/admin/occupations/{id}/skills/{skillId}` (`200 OK`), `DELETE /api/v1/admin/occupations/{id}/skills/{skillId}` hoặc `?skillId=...` (`204 No Content`).
+* **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_OCCUPATION_REQUEST`, `INVALID_SKILL_REQUEST`, `INVALID_OCCUPATION_SKILL_REQUEST`, `INVALID_PARAMETER`), `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (`RESOURCE_NOT_FOUND`), `409 Conflict` (`OCCUPATION_CODE_ALREADY_EXISTS`, `SKILL_CODE_ALREADY_EXISTS`, `OCCUPATION_SKILL_CONFLICT`).
+* **Đặc tả Request/Response chi tiết:** Xem [Hợp đồng Phân hệ Taxonomy (docs/api/taxonomy.md#3)](./taxonomy.md#3-phân-hệ-quản-trị-danh-mục-nghề-nghiệp-kỹ-năng--ánh-xạ-apiv1admin--w4-t3).
+
+---
+
+### 2.6. Tích hợp giao diện Admin W4-T5
+
+Xem [hướng dẫn nghiệm thu và hợp đồng adapter dự kiến](../development/w4-t5-admin-portal.md).
+Các DTO Users/Stats và Taxonomy ghi chưa có trong snapshot triển khai W4-T5;
+phải đối chiếu với W4-T2/W4-T3 trước khi xác nhận tích hợp thật.
