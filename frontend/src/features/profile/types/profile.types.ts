@@ -68,12 +68,6 @@ export interface SkillCatalogItem {
   standardSource: string;
 }
 
-export interface ProfileApiError {
-  status: number;
-  error: string;
-  message: string;
-}
-
 export type ToastType = 'success' | 'error' | 'info';
 
 export interface ToastMessage {

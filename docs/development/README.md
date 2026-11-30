@@ -353,6 +353,8 @@ Trước khi gửi Pull Request hoặc hoàn tất tác vụ, cần thực hiệ
 | Kiểm tra container | Thư mục gốc | `docker compose ps` | Các service ở trạng thái mong đợi |
 | Kiểm tra Git | Thư mục gốc | `git status -sb` | Chỉ có các thay đổi dự kiến |
 
+Khi thay đổi Header hoặc bố cục ứng viên, kiểm tra ở 390 × 844 với chế độ mô phỏng cảm ứng. Trang cần vừa chiều rộng màn hình và Header không được đè lên thanh điều hướng ứng viên. Với backend thật, chạm **Khởi tạo hồ sơ** và **Thêm kỹ năng** để xác nhận hai thao tác lưu trước khi mở Top 10 và Skill Gap.
+
 ### 5.1. Kết quả kiểm thử môi trường W1-T6
 
 **Ngày kiểm thử:** 30/10/2026.
