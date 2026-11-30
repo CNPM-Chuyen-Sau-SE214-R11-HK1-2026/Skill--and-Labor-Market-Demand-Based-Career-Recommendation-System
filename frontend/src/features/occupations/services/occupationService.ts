@@ -1,6 +1,7 @@
 import { apiClient } from '../../../api/client';
 import type {
   OccupationDetail,
+  OccupationMarketPoint,
   OccupationSearchParams,
   OccupationSummary,
   PageResponse,
@@ -37,6 +38,15 @@ export async function getOccupationDetail(
   signal?: AbortSignal
 ): Promise<OccupationDetail> {
   const response = await apiClient.get<OccupationDetail>(`/occupations/${id}`, { signal });
+  return response.data;
+}
+
+export async function getOccupationLmiHistory(
+  id: number,
+  signal?: AbortSignal,
+): Promise<OccupationMarketPoint[]> {
+  const response = await apiClient.get<OccupationMarketPoint[]>(`/occupations/${id}/lmi-history`, { signal });
+  if (!Array.isArray(response.data)) throw new Error('Phản hồi lịch sử LMI không hợp lệ.');
   return response.data;
 }
 

@@ -101,3 +101,40 @@
   background-color: var(--color-primary-hover);
   text-decoration: none;
 }
+
+@media (max-width: 900px) {
+  .header {
+    position: static;
+  }
+
+  .headerContainer {
+    height: auto;
+    min-height: 64px;
+    flex-wrap: wrap;
+    gap: 0.65rem 1rem;
+    padding-block: 0.65rem;
+  }
+
+  .nav,
+  .userSection,
+  .guestSection {
+    flex-wrap: wrap;
+    gap: 0.5rem 0.85rem;
+    min-width: 0;
+  }
+
+  .authSection {
+    min-width: 0;
+  }
+
+  .userName {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 540px) {
+  .nav,
+  .authSection {
+    flex-basis: 100%;
+  }
+}

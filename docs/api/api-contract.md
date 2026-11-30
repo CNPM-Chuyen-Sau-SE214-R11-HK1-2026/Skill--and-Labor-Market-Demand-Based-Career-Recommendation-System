@@ -459,8 +459,12 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
 
 ---
 
-### 2.6. Tích hợp giao diện Admin W4-T5
+### 2.6. Tích hợp giao diện Admin và lịch sử LMI W5-T5
 
-Xem [hướng dẫn nghiệm thu và hợp đồng adapter dự kiến](../development/w4-t5-admin-portal.md).
-Các DTO Users/Stats và Taxonomy ghi chưa có trong snapshot triển khai W4-T5;
-phải đối chiếu với W4-T2/W4-T3 trước khi xác nhận tích hợp thật.
+Admin Portal gọi trực tiếp các API Users, Stats, Taxonomy và LMI. Hai API
+`GET /api/v1/admin/occupations/{id}` và `GET /api/v1/admin/skills/{id}` trả
+DTO đầy đủ để điền biểu mẫu chỉnh sửa. API công khai
+`GET /api/v1/occupations/{id}/lmi-history` trả chuỗi theo ngày và vùng.
+
+Xem [hợp đồng Taxonomy](./taxonomy.md), [hợp đồng nạp LMI](./lmi.md)
+và [hướng dẫn nghiệm thu](../development/w4-t5-admin-portal.md).

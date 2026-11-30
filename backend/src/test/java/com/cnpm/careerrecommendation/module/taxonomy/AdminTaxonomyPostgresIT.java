@@ -142,6 +142,72 @@ class AdminTaxonomyPostgresIT {
     }
 
     @Test
+    void readsAdminDetailsAndPublicLmiHistory() throws Exception {
+        String suffix = UUID.randomUUID().toString();
+        HttpResponse<String> occupation = send("POST", "/api/v1/admin/occupations",
+                """
+                {"code":"IT-%s","title":"LMI history","industry":"Technology","entrySalaryAvg":1000}
+                """.formatted(suffix), adminUser);
+        assertThat(occupation.statusCode()).isEqualTo(201);
+        long occupationId = mapper.readTree(occupation.body()).path("id").asLong();
+        createdOccupationIds.add(occupationId);
+
+        HttpResponse<String> skill = send("POST", "/api/v1/admin/skills",
+                """
+                {"code":"IT-%s","name":"Test skill","skillType":"DOMAIN","description":"Detail test"}
+                """.formatted(suffix), adminUser);
+        assertThat(skill.statusCode()).isEqualTo(201);
+        long skillId = mapper.readTree(skill.body()).path("id").asLong();
+        createdSkillIds.add(skillId);
+
+        String adminOccupationPath = "/api/v1/admin/occupations/" + occupationId;
+        String adminSkillPath = "/api/v1/admin/skills/" + skillId;
+        var occupationDetail = send("GET", adminOccupationPath, null, adminUser);
+        assertThat(occupationDetail.statusCode()).isEqualTo(200);
+        assertThat(mapper.readTree(occupationDetail.body()).path("entrySalaryAvg").asInt()).isEqualTo(1000);
+        assertThat(mapper.readTree(occupationDetail.body()).path("groupId").isNull()).isTrue();
+
+        var skillDetail = send("GET", adminSkillPath, null, adminUser);
+        assertThat(skillDetail.statusCode()).isEqualTo(200);
+        assertThat(mapper.readTree(skillDetail.body()).path("skillType").asText()).isEqualTo("DOMAIN");
+        assertThat(mapper.readTree(skillDetail.body()).path("description").asText()).isEqualTo("Detail test");
+        assertThat(send("GET", adminOccupationPath, null, candidateUser).statusCode()).isEqualTo(403);
+        assertThat(send("GET", adminSkillPath, null, candidateUser).statusCode()).isEqualTo(403);
+
+        String historyPath = "/api/v1/occupations/" + occupationId + "/lmi-history";
+        var empty = send("GET", historyPath, null, null);
+        assertThat(empty.statusCode()).isEqualTo(200);
+        assertThat(mapper.readTree(empty.body()).isEmpty()).isTrue();
+        assertThat(send("GET", "/api/v1/occupations/0/lmi-history", null, null).statusCode()).isEqualTo(400);
+        assertThat(send("GET", "/api/v1/occupations/" + Long.MAX_VALUE + "/lmi-history", null, null)
+                .statusCode()).isEqualTo(404);
+
+        Occupation row = occupations.findById(occupationId).orElseThrow();
+        LocalDate earlier = LocalDate.of(2026, 10, 1);
+        LocalDate later = LocalDate.of(2026, 11, 1);
+        MarketDemandIndicator zeroOpenings = new MarketDemandIndicator(row, "HCMC", BigDecimal.TEN, later);
+        zeroOpenings.setOpenJobPostingsCount(0);
+        indicators.saveAllAndFlush(List.of(
+                zeroOpenings,
+                new MarketDemandIndicator(row, "NATIONAL", BigDecimal.TEN, earlier),
+                new MarketDemandIndicator(row, "HCMC", BigDecimal.ONE, earlier)));
+
+        var history = send("GET", historyPath, null, null);
+        assertThat(history.statusCode()).isEqualTo(200);
+        JsonNode points = mapper.readTree(history.body());
+        assertThat(points.size()).isEqualTo(3);
+        assertThat(points.get(0).path("snapshotDate").asText()).isEqualTo("2026-10-01");
+        assertThat(points.get(1).path("region").asText()).isEqualTo("NATIONAL");
+        assertThat(points.get(2).path("snapshotDate").asText()).isEqualTo("2026-11-01");
+        assertThat(points.get(2).path("openJobPostingsCount").asInt(-1)).isZero();
+
+        var filtered = send("GET", historyPath + "?region=%20hcmc%20", null, null);
+        assertThat(filtered.statusCode()).isEqualTo(200);
+        assertThat(mapper.readTree(filtered.body()).size()).isEqualTo(2);
+        assertThat(filtered.body()).doesNotContain("NATIONAL");
+    }
+
+    @Test
     void crudLifecycleAndMappingsReflectImmediatelyInPublicOccupationsAndRecommendations() throws Exception {
         String suffix = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String skillCode = "SK-IT-" + suffix;

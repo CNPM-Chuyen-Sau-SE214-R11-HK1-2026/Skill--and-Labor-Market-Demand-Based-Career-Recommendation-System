@@ -19,6 +19,10 @@ public interface MarketDemandIndicatorRepository extends JpaRepository<MarketDem
 
     List<MarketDemandIndicator> findByOccupationId(Long occupationId);
 
+    List<MarketDemandIndicator> findByOccupationIdOrderBySnapshotDateAscRegionAsc(Long occupationId);
+
+    List<MarketDemandIndicator> findByOccupationIdAndRegionOrderBySnapshotDateAsc(Long occupationId, String region);
+
     Optional<MarketDemandIndicator> findByOccupationIdAndRegionAndSnapshotDate(Long occupationId, String region, LocalDate snapshotDate);
 
     List<MarketDemandIndicator> findByOccupationIdInAndSnapshotDateIn(Collection<Long> occupationIds, Collection<LocalDate> snapshotDates);
