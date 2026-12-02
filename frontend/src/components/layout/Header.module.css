@@ -102,39 +102,56 @@
   text-decoration: none;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 56rem) {
   .header {
     position: static;
   }
 
   .headerContainer {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--spacing-sm) var(--spacing-md);
     height: auto;
-    min-height: 64px;
-    flex-wrap: wrap;
-    gap: 0.65rem 1rem;
-    padding-block: 0.65rem;
+    padding-top: var(--spacing-sm);
+    padding-bottom: var(--spacing-sm);
   }
 
-  .nav,
-  .userSection,
-  .guestSection {
+  .nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
     flex-wrap: wrap;
-    gap: 0.5rem 0.85rem;
-    min-width: 0;
+    gap: var(--spacing-xs) var(--spacing-md);
+  }
+
+  .navLink {
+    padding-block: var(--spacing-xs);
   }
 
   .authSection {
+    justify-self: end;
     min-width: 0;
+    max-width: 100%;
+  }
+
+  .userSection {
+    min-width: 0;
+    gap: var(--spacing-sm);
   }
 
   .userName {
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-}
 
-@media (max-width: 540px) {
-  .nav,
-  .authSection {
-    flex-basis: 100%;
+  .logoutBtn,
+  .loginBtn,
+  .registerBtn {
+    white-space: nowrap;
+  }
+
+  .loginBtn,
+  .registerBtn {
+    padding-inline: var(--spacing-sm);
   }
 }

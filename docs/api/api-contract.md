@@ -262,6 +262,11 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
   * `401 Unauthorized`.
   * `403 Forbidden`: Tài khoản không có vai trò `ROLE_CANDIDATE`.
 
+> [!NOTE]
+> **Trạng thái tích hợp Frontend (đã đối chiếu mã nguồn W3-T1 trên `origin/main`):**
+> * Giao diện `/recommendations` gọi `GET /recommendations?limit=10` qua Axios client chung (`VITE_API_BASE_URL` chứa sẵn `/api/v1`).
+> * Đã xác nhận với `RecommendationServiceImpl` (W3-T1): HTTP `400` khi chưa khai báo kỹ năng trả `error: "NO_SKILLS_DECLARED"` (tách biệt với `INVALID_LIMIT` và `INVALID_PARAMETER`). Frontend kiểm tra chính xác mã `NO_SKILLS_DECLARED`, kiểm tra cấu trúc mảng phản hồi (sai cấu trúc → hiển thị lỗi tải dữ liệu; `[]` hợp lệ → hiển thị trạng thái rỗng).
+
 ---
 
 #### `GET /api/v1/recommendations/{occupationId}/skill-gap`
@@ -315,6 +320,11 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
   ```
   *(Lưu ý: `requiredImportance` nhận `HIGH` (`>= 0.70`), `MEDIUM` (`>= 0.40`), `LOW` (`< 0.40`); `priority` nhận `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`.)*
 * **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_PARAMETER`), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+
+> [!NOTE]
+> **Trạng thái tích hợp Frontend (đã đối chiếu mã nguồn W3-T1 trên `origin/main`):**
+> * Giao diện `/recommendations/:occupationId/skill-gap` gọi `GET /recommendations/{occupationId}/skill-gap` qua Axios client chung và kiểm tra cấu trúc `SkillGapResponse` trước khi hiển thị.
+> * Đã xác nhận với `MatchedSkillResponse` và `MissingSkillResponse` (W3-T1): trường trọng số là `importanceWeight` (kiểu `BigDecimal` → JSON number trong `[0.00, 1.00]`), `requiredImportance` nhận `HIGH | MEDIUM | LOW`, `priority` nhận `CRITICAL | HIGH | MEDIUM | LOW`. Frontend hiển thị `importanceWeight` trực tiếp khi là số hữu hạn và **không** suy diễn từ `priority` hay điền giá trị mặc định.
 
 ---
 
