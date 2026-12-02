@@ -3,8 +3,7 @@ import type { PageResponse, OccupationSummary } from '../occupations/types/occup
 import type { AdminUser, Stats, LmiItem, OccupationInput, SkillInput } from './model';
 import { parseLmiResult } from './model';
 export const demoMode = import.meta.env.DEV && import.meta.env.VITE_ADMIN_DEMO === 'true';
-// W4-T2/T3 request/response DTOs are not present in the supplied snapshot.
-// Keep the proposed integration shapes isolated here; never fall back on failure.
+// Keep API field mappings here; never fall back to demo data on failure.
 export const adminApi = {
     importLmi: async (items: LmiItem[]) => parseLmiResult((await apiClient.post<unknown>('/admin/lmi/import', { items })).data),
     users: async (params: {
@@ -13,7 +12,7 @@ export const adminApi = {
         active: string;
         page: number;
         size: number;
-    }, signal?: AbortSignal) => (await apiClient.get<PageResponse<AdminUser>>('/admin/users', { params: { query: params.query || undefined, role: params.role || undefined, active: params.active === '' ? undefined : params.active === 'true', page: params.page, size: params.size }, signal })).data,
+    }, signal?: AbortSignal) => (await apiClient.get<PageResponse<AdminUser>>('/admin/users', { params: { email: params.query || undefined, role: params.role || undefined, active: params.active === '' ? undefined : params.active === 'true', page: params.page, size: params.size }, signal })).data,
     stats: async (signal?: AbortSignal) => (await apiClient.get<Stats>('/admin/stats', { signal })).data,
     status: async (id: number, active: boolean) => { await apiClient.patch(`/admin/users/${id}/status`, { active }); },
     occupations: async (query: string, page: number, signal?: AbortSignal) => (await apiClient.get<PageResponse<OccupationSummary>>('/occupations', { params: { query: query || undefined, page, size: 10, sort: 'title,asc' }, signal })).data,

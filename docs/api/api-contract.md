@@ -80,6 +80,10 @@ W1-T5 chỉ đặt quy tắc Security cho các nhóm URL đó.
 `expiresIn` tính bằng giây theo `JWT_EXPIRATION_MS`.
 Mỗi request đọc lại `users` để từ chối tài khoản không tồn tại, bị khóa, đổi email
 hoặc đổi vai trò kể từ lúc cấp token. Token sai/hết hạn trả 401 JSON.
+Nếu bước kiểm tra tài khoản trong JWT filter không truy cập được database hoặc không mở được
+transaction, trả **503 Service Unavailable** theo ErrorResponse, giữ `path` request gốc và
+không thêm `WWW-Authenticate`. Đây là lỗi dịch vụ, không phải bằng chứng JWT hết hạn;
+client không được xóa phiên như khi nhận 401. Không lộ SQL hoặc thông tin kết nối.
 
 **Dữ liệu đầu vào:** Email được trim và chuyển chữ thường; fullName/phone được trim.
 Không trim mật khẩu. Mật khẩu dài 8–64 ký tự và tối đa 72 byte UTF-8, không chứa NUL.
@@ -205,6 +209,9 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
 > - POST /api/v1/profile/skills: Thêm kỹ năng cá nhân (tham chiếu common.entity.Skill).
 > - PUT /api/v1/profile/skills/{skillId}: Cập nhật mức độ thành thạo / số năm kinh nghiệm.
 > - DELETE /api/v1/profile/skills/{skillId}: Xóa kỹ năng khỏi hồ sơ (204 No Content).
+> - GET /api/v1/profile/saved-occupations: Mảng nghề quan tâm của ứng viên hiện tại.
+> - POST /api/v1/profile/saved-occupations/{occupationId}: Lưu nghề idempotent (200), giữ nguyên thời điểm khi lưu lại.
+> - DELETE /api/v1/profile/saved-occupations/{occupationId}: Bỏ lưu nghề chính chủ (204); chưa lưu trả 404.
 
 ---
 

@@ -1,0 +1,66 @@
+﻿2026-12-01T10:34:31.315Z  INFO 1 --- [career-recommendation-system] [ionShutdownHook] j.LocalContainerEntityManagerFactoryBean : Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-12-01T10:34:31.361Z  INFO 1 --- [career-recommendation-system] [ionShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
+2026-12-01T10:34:31.466Z  INFO 1 --- [career-recommendation-system] [ionShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.3.4)
+
+2026-12-01T10:34:54.253Z  INFO 1 --- [career-recommendation-system] [           main] c.c.c.CareerRecommendationApplication    : Starting CareerRecommendationApplication v0.0.1-SNAPSHOT using Java 17.0.21.1 with PID 1 (/app/app.jar started by appuser in /app)
+2026-12-01T10:34:54.268Z  INFO 1 --- [career-recommendation-system] [           main] c.c.c.CareerRecommendationApplication    : No active profile set, falling back to 1 default profile: "default"
+2026-12-01T10:35:10.636Z  INFO 1 --- [career-recommendation-system] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-01T10:35:12.666Z  INFO 1 --- [career-recommendation-system] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 1881 ms. Found 11 JPA repository interfaces.
+2026-12-01T10:35:25.212Z  INFO 1 --- [career-recommendation-system] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8080 (http)
+2026-12-01T10:35:25.560Z  INFO 1 --- [career-recommendation-system] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-01T10:35:25.562Z  INFO 1 --- [career-recommendation-system] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.30]
+2026-12-01T10:35:25.879Z  INFO 1 --- [career-recommendation-system] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-01T10:35:25.891Z  INFO 1 --- [career-recommendation-system] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 30581 ms
+2026-12-01T10:35:29.868Z  INFO 1 --- [career-recommendation-system] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-01T10:35:33.606Z  INFO 1 --- [career-recommendation-system] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@1c5d3a37
+2026-12-01T10:35:33.640Z  INFO 1 --- [career-recommendation-system] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-01T10:35:37.658Z  INFO 1 --- [career-recommendation-system] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://postgres:5432/career_recommendation_db (PostgreSQL 16.15)
+2026-12-01T10:35:39.007Z  INFO 1 --- [career-recommendation-system] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 6 migrations (execution time 00:00.719s)
+2026-12-01T10:35:39.229Z  INFO 1 --- [career-recommendation-system] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 6
+2026-12-01T10:35:39.301Z  INFO 1 --- [career-recommendation-system] [           main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-12-01T10:35:41.222Z  INFO 1 --- [career-recommendation-system] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-01T10:35:42.425Z  INFO 1 --- [career-recommendation-system] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-12-01T10:35:44.035Z  INFO 1 --- [career-recommendation-system] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-12-01T10:35:54.500Z  INFO 1 --- [career-recommendation-system] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-01T10:35:55.384Z  WARN 1 --- [career-recommendation-system] [           main] org.hibernate.orm.deprecation            : HHH90000025: PostgreSQLDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-12-01T10:36:11.908Z  INFO 1 --- [career-recommendation-system] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-01T10:36:12.382Z  INFO 1 --- [career-recommendation-system] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-01T10:36:18.709Z  INFO 1 --- [career-recommendation-system] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-01T10:36:33.442Z  INFO 1 --- [career-recommendation-system] [           main] o.s.boot.web.servlet.RegistrationBean    : Filter corsFilterRegistration was not registered (disabled)
+2026-12-01T10:36:44.813Z  INFO 1 --- [career-recommendation-system] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name userDetailsService
+2026-12-01T10:36:54.159Z  INFO 1 --- [career-recommendation-system] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8080 (http) with context path '/'
+2026-12-01T10:36:54.436Z  INFO 1 --- [career-recommendation-system] [           main] c.c.c.CareerRecommendationApplication    : Started CareerRecommendationApplication in 131.572 seconds (process running for 139.904)
+2026-12-01T10:36:55.934Z  INFO 1 --- [career-recommendation-system] [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-01T10:36:55.960Z  INFO 1 --- [career-recommendation-system] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-01T10:36:56.020Z  INFO 1 --- [career-recommendation-system] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 20 ms
+2026-12-01T10:37:01.956Z  WARN 1 --- [career-recommendation-system] [nio-8080-exec-4] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@4346e2b2 (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-12-01T10:37:01.970Z  WARN 1 --- [career-recommendation-system] [nio-8080-exec-4] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@5030882e (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-12-01T10:37:01.976Z  WARN 1 --- [career-recommendation-system] [nio-8080-exec-4] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@2417b3e8 (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-12-01T10:37:01.977Z  WARN 1 --- [career-recommendation-system] [nio-8080-exec-4] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@78342316 (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-12-01T10:37:01.981Z  WARN 1 --- [career-recommendation-system] [nio-8080-exec-4] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@f24cd13 (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-12-01T10:37:01.983Z  WARN 1 --- [career-recommendation-system] [nio-8080-exec-4] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@5b014521 (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-12-01T10:37:01.986Z  WARN 1 --- [career-recommendation-system] [nio-8080-exec-4] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@4290355a (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-12-01T10:37:02.007Z  WARN 1 --- [career-recommendation-system] [nio-8080-exec-4] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@1b65828d (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-12-01T10:37:02.022Z  WARN 1 --- [career-recommendation-system] [nio-8080-exec-4] com.zaxxer.hikari.pool.PoolBase          : HikariPool-1 - Failed to validate connection org.postgresql.jdbc.PgConnection@320088a7 (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-12-01T10:37:04.910Z  WARN 1 --- [career-recommendation-system] [nio-8080-exec-4] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 08003
+2026-12-01T10:37:04.910Z ERROR 1 --- [career-recommendation-system] [nio-8080-exec-4] o.h.engine.jdbc.spi.SqlExceptionHelper   : HikariPool-1 - Connection is not available, request timed out after 3001ms (total=1, active=1, idle=0, waiting=0)
+2026-12-01T10:37:04.911Z ERROR 1 --- [career-recommendation-system] [nio-8080-exec-4] o.h.engine.jdbc.spi.SqlExceptionHelper   : This connection has been closed.
+2026-12-01T10:37:08.030Z  WARN 1 --- [career-recommendation-system] [nio-8080-exec-5] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 08001
+2026-12-01T10:37:08.034Z ERROR 1 --- [career-recommendation-system] [nio-8080-exec-5] o.h.engine.jdbc.spi.SqlExceptionHelper   : HikariPool-1 - Connection is not available, request timed out after 3003ms (total=1, active=1, idle=0, waiting=0)
+2026-12-01T10:37:08.035Z ERROR 1 --- [career-recommendation-system] [nio-8080-exec-5] o.h.engine.jdbc.spi.SqlExceptionHelper   : The connection attempt failed.
+2026-12-01T10:37:11.311Z  WARN 1 --- [career-recommendation-system] [nio-8080-exec-6] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 08001
+2026-12-01T10:37:11.319Z ERROR 1 --- [career-recommendation-system] [nio-8080-exec-6] o.h.engine.jdbc.spi.SqlExceptionHelper   : HikariPool-1 - Connection is not available, request timed out after 3001ms (total=1, active=1, idle=0, waiting=0)
+2026-12-01T10:37:11.323Z ERROR 1 --- [career-recommendation-system] [nio-8080-exec-6] o.h.engine.jdbc.spi.SqlExceptionHelper   : The connection attempt failed.
+2026-12-01T10:37:11.348Z ERROR 1 --- [career-recommendation-system] [nio-8080-exec-6] c.c.c.c.e.GlobalExceptionHandler         : Unexpected request failure: CannotCreateTransactionException
+2026-12-01T10:37:16.133Z  WARN 1 --- [career-recommendation-system] [io-8080-exec-10] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Error: 0, SQLState: 08001
+2026-12-01T10:37:16.171Z ERROR 1 --- [career-recommendation-system] [io-8080-exec-10] o.h.engine.jdbc.spi.SqlExceptionHelper   : HikariPool-1 - Connection is not available, request timed out after 3006ms (total=1, active=1, idle=0, waiting=0)
+2026-12-01T10:37:16.172Z ERROR 1 --- [career-recommendation-system] [io-8080-exec-10] o.h.engine.jdbc.spi.SqlExceptionHelper   : The connection attempt failed.

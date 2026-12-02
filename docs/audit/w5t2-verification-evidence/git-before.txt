@@ -1,0 +1,22 @@
+﻿ M backend/pom.xml
+ M backend/src/test/java/com/cnpm/careerrecommendation/module/admin/controller/AdminUserControllerTest.java
+ M backend/src/test/java/com/cnpm/careerrecommendation/module/admin/service/AdminServiceTest.java
+ M backend/src/test/java/com/cnpm/careerrecommendation/module/auth/AuthPostgresIT.java
+ M docs/api/api-contract.md
+ M docs/api/profile.md
+ M docs/architecture/system-architecture.md
+ M docs/database/database-design.md
+ M docs/development/w4-t5-admin-portal.md
+ M frontend/src/features/admin/adminApi.ts
+?? backend/src/main/java/com/cnpm/careerrecommendation/module/profile/controller/SavedOccupationController.java
+?? backend/src/main/java/com/cnpm/careerrecommendation/module/profile/dto/SavedOccupationResponse.java
+?? backend/src/main/java/com/cnpm/careerrecommendation/module/profile/entity/
+?? backend/src/main/java/com/cnpm/careerrecommendation/module/profile/repository/
+?? backend/src/main/java/com/cnpm/careerrecommendation/module/profile/service/SavedOccupationService.java
+?? backend/src/main/resources/db/migration/V6__add_saved_occupations.sql
+?? backend/src/test/java/com/cnpm/careerrecommendation/module/profile/SavedOccupationPostgresIT.java
+?? backend/src/test/java/com/cnpm/careerrecommendation/module/profile/SavedOccupationServiceTest.java
+?? backend/src/test/runtime/
+?? docs/development/w5-t2-execution-prompt.md
+?? docs/development/w5-t2-validation.md
+?? docs/devlogs/2026-12-01-w5-t2-saved-occupations.md

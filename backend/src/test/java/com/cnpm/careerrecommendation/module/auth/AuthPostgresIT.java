@@ -61,7 +61,14 @@ class AuthPostgresIT {
     @Test
     void migratesRealPostgresSchemaAndValidatesHibernateMappings() {
         assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where success and version in ('1','2')", Integer.class)).isEqualTo(2);
-        assertThat(jdbc.queryForObject("select count(*) from information_schema.tables where table_schema='public' and table_name <> 'flyway_schema_history'", Integer.class)).isEqualTo(10);
+        assertThat(jdbc.queryForList(
+                "select table_name from information_schema.tables where table_schema='public'", String.class))
+                .contains("users", "candidate_profiles", "skill_categories", "skills", "user_skills",
+                        "occupation_groups", "occupations", "occupation_skills", "market_demand_indicators",
+                        "recommendation_logs", "saved_occupations");
+        assertThat(jdbc.queryForObject(
+                "select count(*) from flyway_schema_history where success and version='6'", Integer.class))
+                .isEqualTo(1);
         assertThat(jdbc.queryForObject("select character_maximum_length from information_schema.columns where table_name='users' and column_name='phone'", Integer.class)).isEqualTo(20);
     }
 

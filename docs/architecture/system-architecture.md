@@ -96,6 +96,9 @@ principal không chứa password hash để các module nhận qua `@Authenticat
 JWT filter xác minh chữ ký/claim, kiểm tra User còn active và role/email khớp DB,
 rồi đưa principal vào SecurityContext. Security stateless, không phát session cookie,
 không bật HTTP Basic/form login; CSRF tắt vì dùng Bearer header, không cookie auth.
+Lỗi truy cập DB/transaction khi kiểm tra User trong filter được trả trực tiếp bằng
+SecurityErrorHandler thành 503 ErrorResponse tại path gốc, context được xóa và chain dừng.
+JWT sai/hết hạn vẫn 401; RBAC vẫn 403. Không mở public `/error` hoặc thay matcher để né lỗi DB.
 CORS theo danh sách origin cấu hình; không dùng wildcard credentials.
 Chỉ POST register/login và GET health/taxonomy được công khai; admin cần ADMIN,
 profile/recommendation cần CANDIDATE; endpoint khác mặc định bị chặn.
@@ -187,6 +190,20 @@ sequenceDiagram
         end
     end
 ```
+
+#### 4.2.1. Lưu nghề quan tâm (W5-T2 / FR-19)
+
+`SavedOccupationController` lấy userId từ `AuthenticatedUser`, chỉ cho Candidate truy cập.
+`SavedOccupationService` truy vấn theo owner trong `SavedOccupationRepository`, tái sử dụng
+`User` và `Occupation` hiện có; không gọi implementation của Taxonomy.
+GET dùng JOIN FETCH occupation, trả DTO và không yêu cầu CandidateProfile.
+POST/DELETE chạy trong transaction, khóa User bằng PESSIMISTIC_WRITE giống luồng ghi Profile,
+giúp hai request lưu đầu tiên cho cùng user không tạo trùng.
+V6 bổ sung unique(user_id, occupation_id) và FK cascade.
+POST lặp trả cùng DTO 200, DELETE chỉ tìm bản ghi chính chủ và trả 404 nếu chưa lưu.
+Controller từ chối mọi body không rỗng trước service, đọc tối đa một byte để phát hiện
+cả chunked body mà không buffer payload hoặc chỉ tin Content-Length.
+Hợp đồng chi tiết: [profile.md](../api/profile.md#3-lưu-nghề-quan-tâm--fr-19--uc-20-w5-t2).
 
 ### 4.3. Luồng Gợi ý Nghề nghiệp & Chẩn đoán Khoảng cách Kỹ năng (Recommendation & Skill Gap)
 

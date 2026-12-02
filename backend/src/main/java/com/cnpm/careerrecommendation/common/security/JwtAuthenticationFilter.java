@@ -11,12 +11,14 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.transaction.TransactionException;
 
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenProvider tokens;
@@ -65,6 +67,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         } catch (JwtException | IllegalArgumentException | BadCredentialsException ex) {
             SecurityContextHolder.clearContext();
             errors.commence(request, response, new BadCredentialsException("Invalid bearer token"));
+            return;
+        } catch (DataAccessException | TransactionException ex) {
+            // A failed account lookup is not evidence that the caller's JWT is invalid.
+            SecurityContextHolder.clearContext();
+            errors.serviceUnavailable(request, response);
             return;
         }
         chain.doFilter(request, response);

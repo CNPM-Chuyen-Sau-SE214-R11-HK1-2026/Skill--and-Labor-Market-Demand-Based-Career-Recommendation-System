@@ -1,0 +1,14 @@
+﻿[
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\security\\JwtAuthenticationFilter.java",
+        "Hash":  "68F4852514884579E6FAE474E6926755B53225E51F605E376B3C3DE480315BB7"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\security\\SecurityErrorHandler.java",
+        "Hash":  "83231DD08D84BBF32454B8ECBB59ED36CE885C37E965BFD1B7B528ECD9458CAD"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\controller\\SavedOccupationController.java",
+        "Hash":  "33FE2ED883F75DF84342777C04DB2B85F6F83936BD6C39DD86CAD6E6F78A2A12"
+    }
+]

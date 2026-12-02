@@ -16,7 +16,7 @@ Phạm vi: giao diện quản trị và tích hợp danh mục nghề nghiệp. 
 |---|---|---|
 | `POST /admin/lmi/import` | Có, [LMI](../api/lmi.md) | `{items: [...]}`; `totalRecordsProcessed`, `recordsInserted`, `recordsUpdated`, `timestamp` |
 | `GET /occupations`, `/occupations/{id}`, `/skills` | Có, [Taxonomy](../api/taxonomy.md) | Đọc thật, phân trang nghề và lọc kỹ năng |
-| `GET /admin/users` | Chưa có controller | Dự kiến `query`, `role`, `active`, `page`, `size`; PageResponse có `id`, `email`, `fullName`, `role`, `active` |
+| `GET /admin/users` | Đã có W4-T2; adapter đồng bộ trong kiểm chứng W5-T2 | `email`, `role`, `active`, `page`, `size`; PageResponse có `id`, `email`, `fullName`, `role`, `active`. State UI `query` ánh xạ sang query parameter `email`. |
 | `PATCH /admin/users/{id}/status` | Chưa có controller | Dự kiến `{active: boolean}`; chặn tự vô hiệu hóa tại UI, backend phải chặn độc lập |
 | `GET /admin/stats` | Chưa có controller | Dự kiến `totalUsers`, `totalProfiles`, `totalOccupations`, `totalSkills`, `totalLmiRecords`, `totalRecommendationLogs` |
 | `POST /admin/occupations`, `PUT /admin/occupations/{id}` | Chưa có controller | Dự kiến `code`, `title`, `description`, `groupId`, `industry`, `entrySalaryAvg`, `midSalaryAvg` |

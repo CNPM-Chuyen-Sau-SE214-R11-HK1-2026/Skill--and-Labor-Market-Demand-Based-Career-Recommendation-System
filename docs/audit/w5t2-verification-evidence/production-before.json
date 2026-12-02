@@ -1,0 +1,990 @@
+﻿[
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\vite-env.d.ts",
+        "Hash":  "424FAF9241DD699DDA995B367ED36665732DA1E6EC1F33B2FD40394488ECAC92"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\utils\\tokenStorage.ts",
+        "Hash":  "64BB88BE889E01112AA8D73D7E1E17CE8599DC34FC53F001047681277E7C0177"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\utils\\jwt.ts",
+        "Hash":  "57B6EA621CF89EE931618D00C74CDC1B7E0AD2A444BC0B95139DFEFE180CAD28"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\types\\auth.ts",
+        "Hash":  "20E9F3AAB3C34E47786B92C63B2B5BA2CBA971BF8E5AA783D90C909A614E6BCB"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\types\\api.ts",
+        "Hash":  "0620D89BAE933EE4FCE3DFD1EE39D48D92F854A9F1D8426199F1323245FF64E5"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\styles\\variables.css",
+        "Hash":  "8521681325C04A1C8B3BAD2AB2AC3BB832B100F1B1AC24E8C3B0BC7062320255"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\styles\\global.css",
+        "Hash":  "5A90403570BFDD457DF0B500EF361D2FADC053D2C8E4D1FB69CE797B4DC2B1A3"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\resources\\application.yml",
+        "Hash":  "59149A8F7725A8A5A3D3BEC77489E950E06145D998D9DEE7EC6D062F987404E8"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\services\\realAuthService.ts",
+        "Hash":  "B7D171010A51A54496DC00FFAE92178507C924BE7FF7E350F056F7AB252382B6"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\hooks\\useAuth.ts",
+        "Hash":  "81A38D2CAB105036991B73E3AEDAE8D1573856308E6508340FDF7D692DF8346F"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\resources\\db\\migration\\V6__add_saved_occupations.sql",
+        "Hash":  "CD5E4D8FE539C0C92B4F240C25BDC14E8031FB14DCE25C02F4B4A69735CD6B93"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\resources\\db\\migration\\V5__seed_demo_accounts.sql",
+        "Hash":  "EAFECCF8123B01E769022D39C3810B130C3D10BDAE833F9E75DE7F1FC550DB36"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\resources\\db\\migration\\V4__seed_market_demand_and_test_data.sql",
+        "Hash":  "17C86240CA1849785D0CFF8096AF76F9A24C8DB47ECC84F9A23D641E89D39927"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\resources\\db\\migration\\V3__seed_taxonomy_and_occupations.sql",
+        "Hash":  "0831BCDEF97CF5E2DB37CC5C1BC38D9E49C49964537BF1075991895232B8555E"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\resources\\db\\migration\\V2__auth_phone_and_email_uniqueness.sql",
+        "Hash":  "9DCBEFAA3791295C2CF60695809D504A763B18C9BAA49E6B946A572281AF1CA4"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\resources\\db\\migration\\V1__initial_schema.sql",
+        "Hash":  "9B2762189623A4AB9ED4B5279735D286866445328E9808A85C1ED027EDBE481A"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\services\\api.ts",
+        "Hash":  "9D89E4862CAEDCC89295CCC6832FD55204C8AADB0F3E027B8EB0DC503FBAF667"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\App.tsx",
+        "Hash":  "D369BA5A9547C217054849EE5465253861AEF3B964484226722000F6AA9E7013"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\App.css",
+        "Hash":  "3F6A34BCB9E9B54B3EFA1AA91E6E9AE42252A037C6546A467EB95A9B01BCEA38"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\services\\authService.ts",
+        "Hash":  "78874DBD621FC6BCD08FF4697EBFE9E44E1BF219006740D9F98B106AB5CA3D80"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\pages\\NotFoundPage.tsx",
+        "Hash":  "AAE3F9F9A0600EDE78087502CF2C2CE08E76812AD7706A8D9D5CABD547AAFFD6"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\api\\client.ts",
+        "Hash":  "8E72D961B3E992DF036BA11D9E968C20F88C9F56AC3D3418526C1A016E9E21A5"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\main.tsx",
+        "Hash":  "00871897C945E6FE6C604F48EB80897825493FE8E69D75EBD87B21727D989D83"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\pages\\home\\HomePage.tsx",
+        "Hash":  "288502E46B80B3CB0A56E01DB0BD5DA1BBB9277A748DDEF0BF4B22E20FCB88A4"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\pages\\home\\HomePage.module.css",
+        "Hash":  "9004D32FFB2DAF5AB0D3350315A142D2F31A50375BF1E889337D3273C16DC7F2"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\routes\\ProtectedRoute.tsx",
+        "Hash":  "9A7203A209D0D02C4A92E443780CBF642B6C8CF83D2D6A22993F532107336255"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\routes\\index.tsx",
+        "Hash":  "B00F03E24059506A53D8E2366ED1AA280277765C79B94C35585F15D3DF43FC43"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\routes\\GuestRoute.tsx",
+        "Hash":  "1958E84DB1AC1559496381E38A3DBEC9E7CD81E3E8EA8B8B64C1015C4EDF7053"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\routes\\AppRoutes.tsx",
+        "Hash":  "C89F4C985533977AAED6BAF73CCF5BC299B95C0F3B23F7AEE90BD29AD16B686D"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\pages\\candidate\\DashboardPage.tsx",
+        "Hash":  "FB75E48CD8B6075618D94D6882FF256C4F0B18C5F07137ECDA97C9F23F83831E"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\pages\\candidate\\DashboardPage.module.css",
+        "Hash":  "5608CEA96AAF1F7240E1B7DF0746A6AC92920C03AA5F5CAFB28CDCC71F55E25B"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\config\\env.ts",
+        "Hash":  "6EDD43265259F73073B72055AF503DD3B6E9A3BE58A68D815AE0834736FE138B"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\layouts\\CandidateLayout.tsx",
+        "Hash":  "E009D308989F35032947402294B78717C155EDD79047081B2552A75ACAF95135"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\layouts\\CandidateLayout.module.css",
+        "Hash":  "12F2C2AA7F89F0506DE2F255659CE54860FB7899A1CA9FB32C0497F228C67792"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\types\\recommendation.types.ts",
+        "Hash":  "44C92EC51E14D2CDB118EB392FDFC1CD5328C8E57D060A6F79F7A98A21935D9A"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\layouts\\AdminLayout.tsx",
+        "Hash":  "7F50B7B9D79BAD920B6CC31C43146727F70F9C05415B18E9AD753B5369D4803E"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\layouts\\AdminLayout.module.css",
+        "Hash":  "7CB0693CF8F70660D29272509F9638344C0E433B34D5C165727088AE7D0F5253"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\index.css",
+        "Hash":  "97FFB60852E063A66C96789AB21FE9C61A845F6BF7F86F18DB551F4A179F8E51"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\pages\\auth\\LoginPage.module.css",
+        "Hash":  "0B02A9E15F6776EAB616FE136F2B2FF07F435552E7BFF59FD20F2B795321AC24"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\admin\\adminRoutes.tsx",
+        "Hash":  "3D7CE2A0E7B4BFB4A37196437E820C2681C7539DE4F654EF5DD1DA665A02A893"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\admin\\AdminHome.tsx",
+        "Hash":  "18C00A6A7CD400BF94A91E237FE8795AD0B06BB8BB792649762C87BFB6C5FC84"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\admin\\adminApi.ts",
+        "Hash":  "6DF41AD367356A3B2E604CA1CFB40FA6EEBFCC75FD6288DE9DB1B9D2B02B9DCD"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\admin\\Admin.module.css",
+        "Hash":  "FEA6272538CA2AA127D174246D0870BF8927866AA93067673F4412A637D227C8"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\admin\\UsersPage.tsx",
+        "Hash":  "A874AB6FBC850E6B2FDF5AF34AB61DA4145AE65356C9EE99A0BCE8459ACB1E5C"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\admin\\TaxonomyPage.tsx",
+        "Hash":  "E1010FC25FE1434630701D373C47ECD17CE1F5EBC0069BE1AEC01AE44AE117FF"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\admin\\model.ts",
+        "Hash":  "B22FB8D6629A7AC6A2C3C826AA97A9533074A7E1551016840C00A0BEF88C90B3"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\admin\\LmiPage.tsx",
+        "Hash":  "434B83DBAEB692F0DF11C61FE8CF4B5046C3A60F4618DF91ADB390678D4BDB8E"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\pages\\auth\\RegisterPage.tsx",
+        "Hash":  "3BE9CC32A5BC618B16383B6EE1BE0070862A68A20A4AEBBE4A2B46407E51EA95"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\pages\\auth\\RegisterPage.module.css",
+        "Hash":  "ABE4F4646DE014F4DC2304544C80386964E0FECF18900573B72E13711398FD70"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\pages\\auth\\LoginPage.tsx",
+        "Hash":  "8F95199E6DC7248886759CA35C2703EEE6FD0E5DA37BC07F1D3B5EF1B971751C"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\services\\recommendationService.ts",
+        "Hash":  "86C4CDDFC45D1B71EA7ABDBCD54D066AC2DF74EB7B12C42A54A4094AF20A6ACD"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\recommendationsRoutes.tsx",
+        "Hash":  "040B587457256F49CE26F99B42B42436071841B011D99741217B98C0B7A04DC3"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\context\\AuthContext.tsx",
+        "Hash":  "EBD8F0383F8B5A808838B47591B23257C8A1F5D9C1BD6E70E328F3541314C863"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\mocks\\occupations.mock.ts",
+        "Hash":  "5277E533E2E139F6265206D28DE38AA344D89E30FAF2D7D3453D58E0F32533EA"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\mocks\\occupationMocks.ts",
+        "Hash":  "E27ECD49B0FCF4B7B0B1203F43954A00705BCC3BC52ED0AFC4F05C48E50E54CD"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\mocks\\occupationDetailMocks.ts",
+        "Hash":  "E03D167C2F3B6972702E597A91F048ADBAE6322FBE22D127833FBEC338DA4CE0"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\index.ts",
+        "Hash":  "8713A094ACC862F7A606870150B3ECF58898EEE66D90FA6496C73BBDA067A214"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\utils\\formatters.ts",
+        "Hash":  "28380C92C65D45EAE52E0865FF148C6260202BF116DBB33A5A2C39F6284B964F"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\utils\\apiError.ts",
+        "Hash":  "D92B9F1244112FB333E5C478BEFE716AB170652D706D1BD31E55FC2C4CE1960C"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\layout\\MainLayout.tsx",
+        "Hash":  "71739307474779271F22A85F5C63E1A07A99D767D9E026A76EA07089CD89918F"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\layout\\MainLayout.module.css",
+        "Hash":  "D00439E13BF2AF241FB178851D89419FD8F09745076881133D67E9017B95ADDC"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\layout\\Header.tsx",
+        "Hash":  "4783E0FC4D09D9AE1C8B31098E8C2D8A3EA4F50F4A4C81FD1CC34D767C8FD3DC"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\layout\\Header.module.css",
+        "Hash":  "B54285A435A406DCA390CEB0A91B41AB5E36F954789173C43AFD3C4D2793C0D9"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\layout\\Footer.tsx",
+        "Hash":  "ACED51BF37E33D55E7A6C7D7441A910EA3975B9C783D7B86CC2051A1621AB0F1"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\layout\\Footer.module.css",
+        "Hash":  "626CFEB43EC4877257B645A490AE0F939B0017B870387D68000C6C6CE37C83B6"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\components\\SearchBar.tsx",
+        "Hash":  "95DBAB531A73E00641AE438574A3778F7A70A06A2FABACF95A14E419BD6C93ED"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\components\\OccupationUi.tsx",
+        "Hash":  "56489CAEB5E95150E4CE166867AE00E0F6AFF8A351C5FB16E8D3375B82A4A2AC"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\components\\OccupationCard.tsx",
+        "Hash":  "F22C4EFC4D692073F04FC6DC7C556E0CF797DABB5E7392D66666EAEE6BE2D238"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\components\\OccupationCard.module.css",
+        "Hash":  "8CE2150C61F7EFE80F3D890BFDF7100F50593DE2CCDC6DC48AB080F71C4B1078"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\components\\LmiChart.tsx",
+        "Hash":  "E001A18E8E005AC305C7CBE9E640F223D661B6848EE887CBD4E7E1C8875B8909"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\components\\LmiChart.module.css",
+        "Hash":  "BBD53CE478B66F92DFFD5787BF886F34221CE6B08E69E8CC4D780B93419239A6"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\components\\Card.tsx",
+        "Hash":  "B06C388EC70418148202F72113C9A411643A0DE87E5F091BC3D63A7F2D7CB9BD"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\components\\Badge.tsx",
+        "Hash":  "783F3FF114641FFFF639EA9723A1B5A447D851E3DBE234FFF874123D1A492B5B"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\occupationTheme.css",
+        "Hash":  "4B49870E1D1AA2FC276D7DAC72EFBF2F5D0E699F68B8C1580FFC2977DBB6F45F"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\occupationsRoutes.tsx",
+        "Hash":  "2E7C10D94A86CE96145EFED1E508995DE9D4C92D8E2E4D3BD82FFA05CD7293BD"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\occupations.css",
+        "Hash":  "19330FD228D0E3A1EAEE8D358B034E26BEFF3B78321426DA9CB7800984483D2C"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\README.md",
+        "Hash":  "FC05DFDFF80FAABC9C7AB3718F07421EE00AC2D82757B6750114F9941AA860FB"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\types\\occupation.types.ts",
+        "Hash":  "8E52265754446AD93701C20168D6112FF8CD1B2C1DE0500E20B4C99995630BFD"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\hooks\\useOccupations.ts",
+        "Hash":  "45A70C74C42494745103C05298CE95A7ECF469ACEA2CC690CE97A3EE3B868B65"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\hooks\\useOccupationDetail.ts",
+        "Hash":  "F66000B7250AE594C8FF8E22581AB521C8EC83BA7FAF081FF1078EAAB50B578B"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\hooks\\useDebouncedValue.ts",
+        "Hash":  "EDE3CB23BB0B8DF31826CF865F5BB2A7A7E72930347478D147B54746BED373BA"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\pages\\SkillGapPage.tsx",
+        "Hash":  "9428451EFB0D3E5F250E5061FA5DF6953E55D5476F1AC2BA976F2AD5DE9E31E6"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\pages\\SkillGapPage.module.css",
+        "Hash":  "376496E111476308C23BA1C45A09419148C085350A9DDEE8E07F4AD6627366E8"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\pages\\RecommendationsPage.tsx",
+        "Hash":  "A2605FFD13DCFCC6FF51C52B7BD90A34FF206DCC662FFAF21CF0BCDACF8CA526"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\pages\\RecommendationsPage.module.css",
+        "Hash":  "651C251903AF4074B0537280F5C646D40666DEDA7F1CC34476CD9B63C5F6833E"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\index.ts",
+        "Hash":  "8A4F5B94B541E7E064E901D006BB893BE730D6A3A4C5063360596AFA1165B926"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\service\\package-info.java",
+        "Hash":  "818A94879998C2A307B10275A5541C42D9CF4E064436B94FD5EBCC86FFBCF07E"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\auth\\RegisterPage.tsx",
+        "Hash":  "8821742323E687A5743FB7964783403EF7D204EF632A4A415570C85FC57FD0B6"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\auth\\RegisterPage.module.css",
+        "Hash":  "ABE4F4646DE014F4DC2304544C80386964E0FECF18900573B72E13711398FD70"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\auth\\LoginPage.tsx",
+        "Hash":  "42FA04765FAFD3783989FD645C2A1E09C67B13AB3E0E9832BB1F8B4CDA8168E9"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\auth\\LoginPage.module.css",
+        "Hash":  "0B02A9E15F6776EAB616FE136F2B2FF07F435552E7BFF59FD20F2B795321AC24"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\auth\\index.ts",
+        "Hash":  "83A12FF232FE9805EBD685E36CFCB9E16B2F4CB181FD27A4C99741848482E3F9"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\auth\\authRoutes.tsx",
+        "Hash":  "48A626FA150BE489FD9DFB93276C5C8F5953C15C4FC50EA21F7B8B03BD28AC45"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\services\\occupationService.ts",
+        "Hash":  "69907475AE7F79E842525859BE38292F8EE6FBACA6F83C3EF7DC7009A6153C36"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\hooks\\useSkillGap.ts",
+        "Hash":  "4445FCEECC8FDB6C9475E1C2223841037EAE7BB5954629B4DC78F83708E0334E"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\hooks\\useRecommendations.ts",
+        "Hash":  "8410771030CA7E51FFACD8063E96E4F7659E3B506C138EB68C6DED106401A4E0"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\pages\\OccupationsPage.tsx",
+        "Hash":  "0A919D20B4AB5A2D4766BCEDAE8F685F5979E7A70B3EFC4786A6275465AA2270"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\pages\\OccupationsPage.module.css",
+        "Hash":  "CB379ECFEAD2F101DB5D2680136D8CB69EEEAE65460B3CF1C8598BBBC6CB1E7F"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\pages\\OccupationListPage.tsx",
+        "Hash":  "3EF113CA9627EB579F4A5373BD50B6367F2040AF659634EDFE42F959FB8D5AC5"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\pages\\OccupationDetailPage.tsx",
+        "Hash":  "801BA120F4C17181BDEDFB921819BED7BEEA5AD4195DF7AED3CF5AAE4A4B15E7"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\occupations\\pages\\OccupationDetailPage.module.css",
+        "Hash":  "B7A739C09A80DF030BB2E9D56D413D2B3632D10132D1EA5E4945287D93472B0A"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\Alert.module.css",
+        "Hash":  "8F1F5C507E1F67B63D145C6DA628C3C8B78B81F1B2D63059DBB3646FB41DF6BB"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\CareerRecommendationApplication.java",
+        "Hash":  "9F711C513278FBE17B405C953FCF4E9B95DB3D2264AEEF7067534B643525D316"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\components\\ScoreBar.tsx",
+        "Hash":  "3BD2FF9175550DF0AABE67CE52829C7F0629D4BB4A7B68DDBF3AC06C5346A910"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\components\\ScoreBar.module.css",
+        "Hash":  "E89FC76E0DB9350133CC5E83FC44CC7623A7F2DA3516CFA1DE265E1ECDC709DE"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\components\\RecommendationCard.tsx",
+        "Hash":  "D6F2B231A287F9702D991916B214E59C9A40737E8F2524F39ED5EBC02CDFC9E5"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\recommendations\\components\\RecommendationCard.module.css",
+        "Hash":  "ECA3538A704BCED77C8BE6DCEA03FCB7E9945DFEDDDF5DE1F9ECB5637233CAA4"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\repository\\UserSkillRepository.java",
+        "Hash":  "F1F1331C9EE7DD90CEE379BC66CCC148FF883ACB2440CDE15D86F2A76D945CC0"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\repository\\RecommendationLogRepository.java",
+        "Hash":  "AA6674F5B401D8015C9F29D237D9A21958DBCB2388327CE2EAF26131EA980F48"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\repository\\package-info.java",
+        "Hash":  "44672B996A4A590E53AD08CC90F9A9906414A53CC2EFBA3C4DA338B31F5ACF6D"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\repository\\OccupationSkillRepository.java",
+        "Hash":  "06459B5739774FC541E7C9779C3BA5358743049CCAC53B56192F241C7F024416"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\repository\\OccupationRepository.java",
+        "Hash":  "540A949A86DBC277588E4CCC96058E050B31FC1B5817F7966811EC25E12C7747"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\repository\\OccupationGroupRepository.java",
+        "Hash":  "067F61C73FEB9D126797925E9F7A6FEE1B4641B42E0BCF62A242E2D837217544"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\repository\\MarketDemandIndicatorRepository.java",
+        "Hash":  "9FCAA1210882582936FD11C0DD3360A4CB4CC4A846E8BC15F28B7E89EBD15209"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\repository\\CandidateProfileRepository.java",
+        "Hash":  "1F7E8D174500E177061A9674A09E91FABE2EB9EC28481DFE0D17D86A85B7F76A"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\config\\WebMvcConfig.java",
+        "Hash":  "C11A1760DFAB67F142FF2E898CCB511DAAED9AC62D3798E3D56C500E16CD5F92"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\config\\SecurityConfig.java",
+        "Hash":  "88C6BD73F4BED1E48CA931F548457EFD9D7B6B354E4B7FAF940902DF246DC999"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\config\\package-info.java",
+        "Hash":  "C185EA94C3529F582B15FE72BF8E040B2B349BB00285D75A5D9A493543A22CFB"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\config\\CorsProperties.java",
+        "Hash":  "F6F45C45C130B99E5AB5EA0340464A115451F160400E888AA6219E42D341D056"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\Card.tsx",
+        "Hash":  "593CDF435D4665B30E401D336339246F02DCB7E2F6C5825480938D4CC67CCF98"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\Card.module.css",
+        "Hash":  "0BDAB26648BAE5D6D1F26DCB1FAC7A438375D29AB9BAF2E6DE3894BE1F4898E6"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\Button.tsx",
+        "Hash":  "14844B89AF8951E6F0D3B69477D68DD536FC00BC3D6963FF55496C77B767360B"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\Button.module.css",
+        "Hash":  "F478363BC6E5662A17B2F91768D57EE398154BE82B0A30864168114E0B9AEBF5"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\Badge.tsx",
+        "Hash":  "1D04975871FC8417D1AEAF783144727AB368F67180E165C3807AB15412E3B835"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\Badge.module.css",
+        "Hash":  "253048008A5D4B81DB069BC3AFDBE71C402EBE8F06C70AF7F570B918B3C2A69B"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\Alert.tsx",
+        "Hash":  "F5B1D43A948A9503584A61C03BFC472C782A12A69D1B5718E5DE4DBB93CF8DE3"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\LoadingSpinner.tsx",
+        "Hash":  "57C1D09218E537627B4D427153588D5BE8A84D812F70F49BB9E80670D3F567C9"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\LoadingSpinner.module.css",
+        "Hash":  "8B7780941DF7D2E4934337BAB7B9CB174A44875B4420B4A581B46E0BF100CCD8"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\Input.tsx",
+        "Hash":  "261A083B4EEC158E645968A90B1828AE025DF5E7ED0F9780FF691D9B904E5825"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\Input.module.css",
+        "Hash":  "BA358CA3C0E6EF443A33EAFE829680C7FC3F2F2D9850A6D3305624A3CCC10C4D"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\SearchBar.module.css",
+        "Hash":  "AAF6FE4051802CB059CDF2EE077697D80D2F608ACD034D36FF12DCD182542737"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\PaginationControl.tsx",
+        "Hash":  "15D8E21A59251DF40D833270ECD140AE6C7ABB508578D2F17E68CD9328A6FED9"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\PaginationControl.module.css",
+        "Hash":  "92FE01A6AA8BF1FDAE7598C7940F5FF69E5F8498AF8C794D0B4BCC44717D896D"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\SearchBar.tsx",
+        "Hash":  "787F242E02554C4FFA05179C6242995077A251066AE84BBDBE698AF2CC5BB8DA"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\Spinner.module.css",
+        "Hash":  "F9BD8A1F2A5A08929E9B5EB0ED1DF66A056BBCEF0D0115E3A7BD7CB89D8D03CA"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\components\\common\\Spinner.tsx",
+        "Hash":  "715785574D69969365D170EFDBCFC0A69F70EFE0BE18AC940FD4F2BA1340EBBA"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\types\\profile.types.ts",
+        "Hash":  "D24B18DDAD0F964C282B88E244EE0E1876B9BC01861B06A2698B8C17C31C9058"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\validation\\Utf8PasswordValidator.java",
+        "Hash":  "39317CF577699E9BAC1FD592ACA40773AF6EE35948F9C8A82DFBB9469BB3BDD4"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\validation\\Utf8Password.java",
+        "Hash":  "30F41AC71BE5FCDD6F2A46BDEF091BCE34B0D373E67AD364E625F356397EDA98"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\exception\\ResourceNotFoundException.java",
+        "Hash":  "0226078E4C1615EE4A7B31F52CA396B700CB941977F49B21EE27EDBC6FEA71BF"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\exception\\GlobalExceptionHandler.java",
+        "Hash":  "EC8A8ECF7FF0AA068CB2A8E4F00474297D45AE1CF74620119191370C0157ABA9"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\exception\\ApiException.java",
+        "Hash":  "418A73DBBB04966D01BE51F0B0C70F4E6F61A443411BAD906347BC2DDA197F93"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\services\\profileService.ts",
+        "Hash":  "B663387AD55C24F1773149797ED8302A2058C0135D6BEBD44085C7E362CA1F24"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\profileRoutes.tsx",
+        "Hash":  "8CE8C690D0958156C48CE868C0753268AFAA24EF69888CE8903EBD093DAC69CD"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\dto\\PageResponse.java",
+        "Hash":  "D14689C96E5D779D48EBD70C77D34B55A152497DCADEC1938EE2FB43FB90A27E"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\dto\\ErrorResponse.java",
+        "Hash":  "4D214B319E3644035929587D068EAE6D80C21115245B91676600E818E8512886"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\entity\\Skill.java",
+        "Hash":  "313B18F5257536B7C21F96BCDFD565B9E8FFA76F652C9CADCC7F9184C140F1D2"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\entity\\Role.java",
+        "Hash":  "0F1A880E1A8A681361291BBF44909DD60C8B565AAECDA948BFF2E6E29DEE1479"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\entity\\SkillCategory.java",
+        "Hash":  "4F1D2D04E9DAB47D2EE5A5CB43EBE5BE51CA758626B355648BFAA78E69CC348D"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\controller\\HealthController.java",
+        "Hash":  "CD8792849640682CE09C7526B241119AA27E66C571CF0FD713147393E39FB1F5"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\entity\\User.java",
+        "Hash":  "FBDB64D3C58CF68669B28FB5B746542DAE1B154AAD9AE1CFF137FED05DDE2094"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\controller\\package-info.java",
+        "Hash":  "51F626C9EE4CA7DE26C2DD6B6E76C995A847CDBB5236C31082E79B47695E1490"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\index.ts",
+        "Hash":  "95C3727D5E84A6E4E9DAFCD14F6F4AD9513D764C95C1870F54BCB6A1D5F3218B"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\repository\\UserRepository.java",
+        "Hash":  "2D4C77449EA27F3E579F92A057744FBE2250A446A4B559D025928767DBAA858A"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\repository\\SkillRepository.java",
+        "Hash":  "FD01BE1595C8AA0169B910AD2CE3956F29953404AC7D6CD66E5683C2FEF40AD8"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\repository\\SkillCategoryRepository.java",
+        "Hash":  "4DD8E9C95C2C78A04072B31B0628C1AFDF2F9E77ECAED61D5E3BB1E899E11754"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\pages\\ProfilePage.tsx",
+        "Hash":  "2615C70CF70CF090650344D7C001D5A7F20946E4263445050F697F71AC5BA910"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\pages\\ProfilePage.module.css",
+        "Hash":  "30BD30026431CCF5FCC1B40129B49C49414C76310CBC7ADE4D854EC889B34C15"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\services\\mock\\mockAuthService.ts",
+        "Hash":  "A644F121EF976FBC83DF1186990E6E1A36FCAAA2AE90AEBC6D3439EDF17E8568"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\hooks\\useToast.ts",
+        "Hash":  "EC0372AA43A65E49BD9745AEC98B23BCEA34A281116BCF31F9455027557213CD"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\hooks\\useSkillSearch.ts",
+        "Hash":  "8573E4888267C2B19E26DC9AF250880E1073E3E8AFBDFBC51533EDB11FE722AF"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\hooks\\useCandidateSkills.ts",
+        "Hash":  "480FC41B0ED72BFF093BF55BA9A98A7F6669F6D17927B6CD7568A0A2C3052153"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\hooks\\useCandidateProfile.ts",
+        "Hash":  "EAB7CFFFD4CA036E6D937948F0541D7FD89E99A9A201DF3BA2A3FF1624167F2A"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\entity\\UserSkill.java",
+        "Hash":  "A58C24B2A1CD83DA44F89FBBC7080246760C7EF196AC3449B307A6F8C0C5C6DF"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\entity\\RecommendationLog.java",
+        "Hash":  "8A4BF738040B019E8649043829314C8C6670D17E80C638107AC65619B5E88088"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\entity\\package-info.java",
+        "Hash":  "A0FE1E9FAF3033C741EECBA5C4A211E186B6320D48E5F8D067316902B999210D"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\entity\\OccupationSkill.java",
+        "Hash":  "0DC26D2772ED3589BED80A940F2963BEB1520C1478E4D703AF8B3375EE26DF02"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\entity\\OccupationGroup.java",
+        "Hash":  "1528987520DD4858D891B5874F53364FE6E76F7A06BFD3E5BF5E9065F73D3532"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\entity\\Occupation.java",
+        "Hash":  "870C71BF7E77FCD72AC95A38984B5034A52069929D02F6636CF8D8777B68E4AA"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\entity\\MarketDemandIndicator.java",
+        "Hash":  "A5E554072F4259C2029F851531B0A07316025F9681B9CBB0AFFC6A41954AA94E"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\entity\\CandidateProfile.java",
+        "Hash":  "F1DF0C75D1B3D345212656F761DB9417FDCBA36B89C11AA97D3D94B96A37EACE"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\lmi\\service\\LmiIngestionService.java",
+        "Hash":  "AAEFBC994720D36D5CE7B2E4C52CC2F91EB56CD7F91DF0A84DF757D712B0922F"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\auth\\service\\AuthService.java",
+        "Hash":  "1A3EB3E5AAFA393A1811C9834F49190398B08B08ACEB62103DBD27FFB2F991A4"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\service\\TaxonomyService.java",
+        "Hash":  "3EFDA5B2E5A744D46C479A40E0CC315B47B907D75C8D476E128E7CD960C54F3B"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\service\\AdminTaxonomyService.java",
+        "Hash":  "088551C0973C2C4DC9FB529ADA6444AC03D8081F6BB7C9B0645B863287C7AB2A"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\admin\\service\\AdminServiceImpl.java",
+        "Hash":  "9E630F8EA9A194A039C86BAF315724D5B29BF98C9511E2A60F2282E355D94D26"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\lmi\\dto\\LmiImportResponse.java",
+        "Hash":  "4D28A1CA5FA53B9C6D10BB017DF7D974F21D93EF536CF2A50DC6311C8CD8A576"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\admin\\service\\AdminService.java",
+        "Hash":  "67F3970B5A49A09C22F33B12C79DC6518A2087F9FC7679044A2AFFA3FC490167"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\lmi\\dto\\LmiImportRequest.java",
+        "Hash":  "1D477499D54CEDED05B06BCA30816D83CEAEFD7BA59CF79DBE5E7CD575338350"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\lmi\\dto\\LmiBatchItemDto.java",
+        "Hash":  "56EA6B8376D0A4C6C932F35CEA7B6BAD945ED515E93C36844EA965FEAB64C8F1"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\lmi\\controller\\AdminLmiController.java",
+        "Hash":  "99295A7919F5F05399D2F961BB0C0538C60774DEF107FCD4FDF0240C668472AF"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\dto\\UpdateOccupationSkillRequest.java",
+        "Hash":  "425045565E79910DB40F307F686B766584612D7B4318A20A461034CCD06D145C"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\dto\\SkillDictionaryResponse.java",
+        "Hash":  "63D3BC853A9751A1492BA18EE47ABC3A35B0006FD7E88CC6F6C91A53F39F2A20"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\dto\\SkillCategoryResponse.java",
+        "Hash":  "CB1884115420243F5C1C9218DFB9E5A58461868AD437B3B49FA109F3DA249515"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\dto\\OccupationSummaryResponse.java",
+        "Hash":  "F7F5D91B3E0062B9D094A9D91AA0966725B3AEE12CB84BA68AB7099BE6E32882"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\dto\\OccupationSkillRequest.java",
+        "Hash":  "22BEE3BCAABC25F6C0AFBBCB193B07DAC3E555E83E4F3978CA04AA6003BD6794"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\dto\\OccupationSkillMappingResponse.java",
+        "Hash":  "B21D8F9E890C0C8D245C3A2DDDF0116B79C8F7E338155792B2B33A22A9E31C53"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\dto\\OccupationGroupResponse.java",
+        "Hash":  "E34A4585E2D340200AD042739A09CC5BCF0FAB0B2DB8A36AA0560E3B17A1C06B"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\dto\\OccupationDetailResponse.java",
+        "Hash":  "D8FD6F69D068E9D15087C02C09B0035A49747C486C417CA0F0498085572185E6"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\dto\\AdminSkillResponse.java",
+        "Hash":  "5F9C5FC89BE99312059CA80EDBA687412D468F930FCE06BE33BB6B5EFCEF3E46"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\dto\\AdminSkillRequest.java",
+        "Hash":  "C0344ED4F968A9EA94A0E4C8914DF4D337509E392D472CC22C308720A6EC26B3"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\dto\\AdminOccupationResponse.java",
+        "Hash":  "50913337E1981866BF345BCBDB0B6D44F89D4AEAE46F7033C1CCE2B72708EF7B"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\dto\\AdminOccupationRequest.java",
+        "Hash":  "A4D4DF3A0AC40D84A5C7943E0C74DF96CB3F0EF1A77F25D1A2E2DBEA80069943"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\auth\\controller\\AuthController.java",
+        "Hash":  "4414E49A52A49BD222FB410FF10A98D16EC559EC74D66E678724ABA0B481D80D"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\admin\\dto\\AdminStatsResponse.java",
+        "Hash":  "30C9F2D5491052DA2487A0C17C2FAFE202AFADCFB166D3FFBA587BF940E79A33"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\admin\\dto\\UpdateUserStatusRequest.java",
+        "Hash":  "1B0DE63B1ECB57B5A0B6F1551EEC34C663F287562F6E2FC105F398A18388C4A0"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\admin\\dto\\UpdateUserRoleRequest.java",
+        "Hash":  "AA3929310B97B85B417133FA5C0358E41DC33FAFCC5D17A911FC1086DDDFA930"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\admin\\dto\\AdminUserResponse.java",
+        "Hash":  "E484C271DD9523F905705701723EC75E596D77D8FC60B68F842F9B94795E0555"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\controller\\TaxonomyController.java",
+        "Hash":  "A0CFD29B43B0D7936205B6A38B10183ABAECFFFD526FA752A86668495669D39A"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\components\\SkillModal.module.css",
+        "Hash":  "6F589349C05D22D3B461EB965A2A8A8C39CD95C7F108C230B59C6AFD1E04DA9C"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\taxonomy\\controller\\AdminTaxonomyController.java",
+        "Hash":  "E8D75DA4B54A2F6310870A53A2671EA625A2B81AA0ED472052440ADCC4A92327"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\admin\\controller\\AdminUserController.java",
+        "Hash":  "8D098D61E8E2F0060922DCB03DE5E682FA19DAF31004FFB6F90822BAAD1DA113"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\components\\SkillBadgeList.tsx",
+        "Hash":  "4AFCE85DCC7FC672A1FC612D80E1D8003038BAEFFCDB3A0CA9AA5A07DAEF7BE3"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\components\\ProfileEditForm.tsx",
+        "Hash":  "42BFF868F944AC44F845517AA08F98B9B6C5C14CAB8B227A753E2252FB207235"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\components\\ProfileEditForm.module.css",
+        "Hash":  "8CF3C5C3FC4F71B86B5B1F86004221F30A73EA22E3ECF78F3BB5FB9417A358FB"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\components\\SkillBadgeList.module.css",
+        "Hash":  "49D261BFC4711B19A5F3ADAEC00086D76FCF96C8FF397B3813E3598A8DFFCF5A"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\components\\SkillSelector.module.css",
+        "Hash":  "425A92BC0938F2AB0B1F8F527F511F329AD21F6365F6AEBB860FB28E5CDFEFB7"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\components\\SkillModal.tsx",
+        "Hash":  "82DF5C73B554D873B0D45AB226230E71E5B27C5F16EEE41408D7A65D313D181B"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\components\\SkillSelector.tsx",
+        "Hash":  "ABCC781CB1D86E0FEC86EEBC8D37467E6AC5EB10552F0E87671881C2F5578E20"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\components\\Toast.module.css",
+        "Hash":  "53C311601CFF37DB7AF08116A32E3B65107B781922D7BFD517E3FD9A1E97AA95"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\recommendation\\service\\RecommendationServiceImpl.java",
+        "Hash":  "7E4359EBABABA222E309FC0553A511E94DDFA9FA1E17C40AD340CD51B2F10FF4"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\recommendation\\service\\RecommendationService.java",
+        "Hash":  "65B0E6E402A01CE6B43DBE5B2B10501592574202A54709ACD5A0E4CD9F02CE4F"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\recommendation\\service\\RecommendationEngine.java",
+        "Hash":  "9782942C454A8A49E19101E5CC4E90343EDCBCBF9F77B99BA5BAB0BD74860AD3"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\service\\SavedOccupationService.java",
+        "Hash":  "81CBF09E161E69310EBDDB4D24BDC1A5EFBD29D5095F71FB9A4BB2661D26B956"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\service\\ProfileService.java",
+        "Hash":  "5F346226CB5B6E3DD1E6FECB6470F0EEA57CF1D269790BDB2F63AF0FA0C5A1D9"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\repository\\SavedOccupationRepository.java",
+        "Hash":  "F1FBD5A57FBB0E40C89F8D9668DB1A533D10D544AF41E3B276A6AF1F458A18A4"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\recommendation\\dto\\SkillGapResponse.java",
+        "Hash":  "9EB4D047A31B88EACBE065AE006A3F72897FDC8033C58EAB4542565587E653AA"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\recommendation\\dto\\ScoreBreakdownResponse.java",
+        "Hash":  "145D799A7ECBCECD6D280FD71E46C7308C044689FA9EAA0FE860C6563ECD3281"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\recommendation\\dto\\RecommendationResponse.java",
+        "Hash":  "CF44D8EFCC0CBED8336FE3A2B320AFDB1F4E716AA0EAE532BB918477195CBBD4"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\recommendation\\dto\\RecommendationHistoryItemResponse.java",
+        "Hash":  "89C85615838173567816713C78F9B6C801A67818D82CC8348973AE67546B87B4"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\recommendation\\dto\\MissingSkillResponse.java",
+        "Hash":  "587F3E0B0075BEE4CCD046B4F208401CE395B571A4B790412943A9DCA99B84BB"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\recommendation\\dto\\MatchedSkillResponse.java",
+        "Hash":  "623F108E0C05CF685810FAE703DA7CEFDC7E625D994A4615CE396D0311DB9860"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\dto\\CreatedSkillResponse.java",
+        "Hash":  "F259F19F2A451FF7805DC368ED51AD72682DE00B83F244EE5C04E1D7ED80E81D"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\dto\\AddSkillRequest.java",
+        "Hash":  "4CFE7B62774279E978AC5A34B5A3411CA519F06B8F925888C97E5B1E9F43E669"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\dto\\UpdateSkillRequest.java",
+        "Hash":  "D41C59AC4997106FF695ECC3C820FF9297BCA44C39EC2610F36191690A468D29"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\recommendation\\controller\\RecommendationController.java",
+        "Hash":  "9F6AD3244610EE06C7050AA07DC07FB6395560CEB88694379C6D2B3597653DB7"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\entity\\SavedOccupation.java",
+        "Hash":  "FBB4DFDC48A63FD8C66975BCA0CB908DCD1CF1732D955B63B9900305A8464C58"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\dto\\SkillResponse.java",
+        "Hash":  "293855BB6CBEB6C89EFC7DB8D1AA3A22EC42E924A7BF46C33AC9F43590584758"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\dto\\SavedOccupationResponse.java",
+        "Hash":  "F16E9679C44ADD94D92A942EBB6C185F0553FFAC0A70E2742D112933B519BC14"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\dto\\ProfileRequest.java",
+        "Hash":  "3834AA0456E6947C8BB00732F605F70F6656FBE6DBA546A4C7EB6FCAC583C33D"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\dto\\ProfileResponse.java",
+        "Hash":  "8050CE64E6344920A1A7841C8620C0F632D4AC4AE7FBC19691736B5C14A6FAF1"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\src\\features\\profile\\components\\Toast.tsx",
+        "Hash":  "812E774ADCF12822824B3507AE9252FA7D1C7460048150A7E339BE9F01B2CAA4"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\controller\\SavedOccupationController.java",
+        "Hash":  "D0E371741334F587B03A5C332F12E26D766ED22E088AA9FA63369CE121153B54"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\profile\\controller\\ProfileController.java",
+        "Hash":  "877CCBA11CB30597EBF6CB2E4C35651F914BF8D6E3EA3775E6DA7801987B88EF"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\auth\\dto\\RegisterRequest.java",
+        "Hash":  "4EB4863DDC2BD218E6471AB482E0EC556D679751BBF261DDF6E1CEB16BE61D6E"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\auth\\dto\\RegisteredUserResponse.java",
+        "Hash":  "D8E547655DD6A717F1C92DFF8DD0AB8076CF5506CDE41263385A698B4822E4C4"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\auth\\dto\\LoginResponse.java",
+        "Hash":  "3E691CCBD33ED3546C3C71CA3E40C74F94293155DA35004E305BF825851312D0"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\auth\\dto\\LoginRequest.java",
+        "Hash":  "BDF8C6766A8A4ED77FFB129FA2DEA4AAF2E87965466DDA445C82E20D6FE36DEB"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\module\\auth\\dto\\CurrentUserResponse.java",
+        "Hash":  "B70F90B763A39D6D9B8DB1C2A0B0C33D59076B7A5D9EE33392568404878F6956"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\security\\SecurityErrorHandler.java",
+        "Hash":  "985694FFA2E28A52618E5525CCB12F634CEC424166F551BFE0C2B5A80E29964B"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\security\\JwtTokenProvider.java",
+        "Hash":  "AF3514A34C14E7077E1A9FE8EDBAFE49B4FA4BCCDBDB4BE00A021F31FF22ED63"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\security\\JwtAuthenticationFilter.java",
+        "Hash":  "79CE31086A5A4456A657A0E4E51C93DCE0B15C1835BF3E44514F4D02DD99B664"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\src\\main\\java\\com\\cnpm\\careerrecommendation\\common\\security\\AuthenticatedUser.java",
+        "Hash":  "3E0258168EAC68729C498A5B53795A7A034A74A794FD8026A36E98243BDF7AF7"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\pom.xml",
+        "Hash":  "7886596037265C94EC01680FAB448B6F563549B4372A11D88B05BC8DDCC02D9F"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\docker-compose.yml",
+        "Hash":  "3A0B225C3C97F92D88D5C2D7BD6873D019BA9427982E2415E2AB8CA9A521CA36"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\backend\\Dockerfile",
+        "Hash":  "6A6939835CD60F37D040DE11446C652C715605011B9FDED2ECE05D1E48D08DF3"
+    },
+    {
+        "Path":  "D:\\UIT-2026_2027_HK1\\CNPM Chuyen Sau\\DoAn\\01.12.2026\\Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System\\frontend\\Dockerfile",
+        "Hash":  "7D54E4F468C19E6A66AF4EA97502C7275B3B86731656391E048E091717B79539"
+    }
+]
