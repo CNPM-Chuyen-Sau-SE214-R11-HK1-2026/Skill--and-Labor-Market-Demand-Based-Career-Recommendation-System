@@ -11,6 +11,7 @@ import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.entity.OccupationGroup;
 import com.cnpm.careerrecommendation.entity.OccupationSkill;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationDetailResponse;
+import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationLmiHistoryPoint;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationSummaryResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.SkillDictionaryResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.service.TaxonomyService;
@@ -224,5 +225,87 @@ class TaxonomyServiceTest {
         assertEquals(2, results.size());
         assertEquals("ESCO", results.get(0).standardSource());
         assertEquals("O*NET", results.get(1).standardSource());
+    }
+
+    @Test
+    @DisplayName("searchSkills: supports category-only and query-only filters")
+    void searchSkills_CategoryOnlyAndQueryOnly() {
+        Skill skill = new Skill("SK-SQL", "PostgreSQL", "TECHNICAL", null);
+        skill.setId(5L);
+
+        when(skillRepository.findByCategoryId(3L)).thenReturn(List.of(skill));
+        when(skillRepository.findByNameContainingIgnoreCase("sql")).thenReturn(List.of(skill));
+
+        assertEquals(1, taxonomyService.searchSkills("   ", 3L).size());
+        assertEquals(1, taxonomyService.searchSkills(" sql ", null).size());
+    }
+
+    @Test
+    @DisplayName("getLmiHistory: returns chronological multi-region history and supports normalized region filter")
+    void getLmiHistory_AllRegionsAndFilteredRegion() {
+        Occupation occ = new Occupation("SOC-15-1252", "Software Developer", "IT", null);
+        occ.setId(101L);
+
+        MarketDemandIndicator octHcmc = new MarketDemandIndicator(
+                occ, "HCMC", new BigDecimal("82.50"), LocalDate.of(2026, 10, 1));
+        octHcmc.setGrowthRatePct(new BigDecimal("10.00"));
+        octHcmc.setOpenJobPostingsCount(900);
+        octHcmc.setCompetitiveIndex(new BigDecimal("2.40"));
+
+        MarketDemandIndicator novHcmc = new MarketDemandIndicator(
+                occ, "HCMC", new BigDecimal("86.00"), LocalDate.of(2026, 11, 1));
+        novHcmc.setOpenJobPostingsCount(0);
+
+        when(occupationRepository.existsById(101L)).thenReturn(true);
+        when(marketDemandIndicatorRepository.findByOccupationIdOrderBySnapshotDateAscRegionAsc(101L))
+                .thenReturn(List.of(octHcmc, novHcmc));
+        when(marketDemandIndicatorRepository.findByOccupationIdAndRegionOrderBySnapshotDateAsc(101L, "HCMC"))
+                .thenReturn(List.of(octHcmc, novHcmc));
+
+        List<OccupationLmiHistoryPoint> all = taxonomyService.getLmiHistory(101L, null);
+        assertEquals(2, all.size());
+        assertEquals(LocalDate.of(2026, 10, 1), all.get(0).snapshotDate());
+        assertEquals("HCMC", all.get(0).region());
+        assertEquals(new BigDecimal("82.50"), all.get(0).demandScore());
+        assertEquals(new BigDecimal("10.00"), all.get(0).growthRatePct());
+        assertEquals(900, all.get(0).openJobPostingsCount());
+        assertEquals(new BigDecimal("2.40"), all.get(0).competitiveIndex());
+        assertEquals(0, all.get(1).openJobPostingsCount());
+        assertNull(all.get(1).competitiveIndex());
+
+        List<OccupationLmiHistoryPoint> filtered = taxonomyService.getLmiHistory(101L, "  hcmc  ");
+        assertEquals(2, filtered.size());
+        verify(marketDemandIndicatorRepository).findByOccupationIdAndRegionOrderBySnapshotDateAsc(101L, "HCMC");
+    }
+
+    @Test
+    @DisplayName("getLmiHistory: returns empty list when occupation exists without matching LMI records")
+    void getLmiHistory_EmptyListWhenNoRecords() {
+        when(occupationRepository.existsById(101L)).thenReturn(true);
+        when(marketDemandIndicatorRepository.findByOccupationIdAndRegionOrderBySnapshotDateAsc(101L, "DANANG"))
+                .thenReturn(List.of());
+
+        List<OccupationLmiHistoryPoint> result = taxonomyService.getLmiHistory(101L, "danang");
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    @DisplayName("getLmiHistory: rejects invalid id, oversized region (>50), and missing occupation")
+    void getLmiHistory_ValidationAndNotFound() {
+        ApiException nullId = assertThrows(ApiException.class, () -> taxonomyService.getLmiHistory(null, null));
+        assertEquals(HttpStatus.BAD_REQUEST, nullId.getStatus());
+        assertEquals("INVALID_PARAMETER", nullId.getErrorCode());
+
+        ApiException nonPositiveId = assertThrows(ApiException.class, () -> taxonomyService.getLmiHistory(0L, null));
+        assertEquals(HttpStatus.BAD_REQUEST, nonPositiveId.getStatus());
+        assertEquals("INVALID_PARAMETER", nonPositiveId.getErrorCode());
+
+        String longRegion = "R".repeat(51);
+        ApiException tooLongRegion = assertThrows(ApiException.class, () -> taxonomyService.getLmiHistory(101L, longRegion));
+        assertEquals(HttpStatus.BAD_REQUEST, tooLongRegion.getStatus());
+        assertEquals("INVALID_PARAMETER", tooLongRegion.getErrorCode());
+
+        when(occupationRepository.existsById(999L)).thenReturn(false);
+        assertThrows(ResourceNotFoundException.class, () -> taxonomyService.getLmiHistory(999L, null));
     }
 }
