@@ -48,6 +48,16 @@ public class AdminTaxonomyController {
         this.adminTaxonomyService = adminTaxonomyService;
     }
 
+    @GetMapping("/occupations/{id}")
+    public AdminOccupationResponse getOccupation(@PathVariable("id") Long id) {
+        return adminTaxonomyService.getOccupation(requirePositiveId(id, "id"));
+    }
+
+    @GetMapping("/skills/{id}")
+    public AdminSkillResponse getSkill(@PathVariable("id") Long id) {
+        return adminTaxonomyService.getSkill(requirePositiveId(id, "id"));
+    }
+
     /**
      * Create a new occupation.
      */

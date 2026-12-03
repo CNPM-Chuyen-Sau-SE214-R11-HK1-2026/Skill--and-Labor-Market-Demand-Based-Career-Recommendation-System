@@ -13,7 +13,7 @@ export const Header: React.FC = () => {
           <span className={styles.brandAccent}>Career</span>Rec
         </Link>
 
-        <nav className={styles.nav}>
+        <nav className={styles.nav} aria-label="Điều hướng chính">
           <Link to="/" className={styles.navLink}>
             Trang chủ
           </Link>

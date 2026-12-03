@@ -3,13 +3,13 @@
 `occupationsRoutes.tsx` đăng ký hai route công khai `/occupations` và
 `/occupations/:id` qua cơ chế tự nạp feature của router.
 
-## Chạy W4-T5 với API thật
+## Chạy với API thật
 
 Chạy backend và PostgreSQL theo hướng dẫn repository. Tại `frontend/`, chạy
 `npm ci`, `npm run dev`, mở `/occupations` và chọn một nghề để kiểm tra chi tiết.
 Cấu hình `VITE_API_BASE_URL` khi backend dùng địa chỉ khác mặc định
 `http://localhost:8080/api/v1`. Hai route luôn gọi API thật, kể cả khi mock auth
-được bật. Fixture cũ không được import vào service; không fallback khi API lỗi.
+được bật. Khi API lỗi, giao diện báo lỗi và cho tải lại.
 Mở `/occupations/99999` hoặc `/occupations/abc` để kiểm tra 404; dừng backend
 để kiểm tra error/retry. Chạy `npm run build` để kiểm tra TypeScript và bundle.
 
@@ -19,8 +19,10 @@ Mở `/occupations/99999` hoặc `/occupations/abc` để kiểm tra 404; dừng
   thuộc nhóm bổ trợ. Thanh đo dùng trọng số `weight` theo thang 0–1.
 - Biểu đồ cột dùng SVG/CSS theo ADR-0008. Điểm nhu cầu có trục 0–100.
   Số lượng tuyển dụng dùng cùng thang cho các vùng để so sánh được chiều cao cột.
-- API hiện cung cấp `marketIndicators` của kỳ gần nhất, nên chế độ API hiển thị
-  kỳ đó với số liệu có sẵn. Fixture lịch sử trong `mocks/` không được dùng lúc chạy.
+- Chi tiết nghề lấy chuỗi thời gian từ `GET /occupations/{id}/lmi-history`.
+  Bộ chọn vùng dùng các vùng trả về từ API. Mỗi vùng hiển thị theo
+  `snapshotDate` tăng dần, mặc định chọn `NATIONAL` nếu có.
+- Lỗi tải lịch sử có nút Thử lại; phần mô tả và kỹ năng của nghề vẫn đọc được.
 
 ## Giao diện Material Design 3
 

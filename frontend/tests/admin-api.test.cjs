@@ -1,0 +1,70 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const ts = require('typescript');
+
+const source = readFileSync(path.join(__dirname, '../src/features/admin/adminApi.ts'), 'utf8');
+const compiled = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+
+function adapter() {
+  const calls = [];
+  const page = { content: [], pageNumber: 0, pageSize: 10, totalElements: 0, totalPages: 0, last: true };
+  const client = Object.fromEntries(['get', 'post', 'put', 'patch', 'delete'].map(method => [method,
+    async (...args) => { calls.push([method, ...args]); return { data: page }; },
+  ]));
+  const exported = {};
+  vm.runInNewContext(compiled, {
+    exports: exported,
+    require: name => {
+      if (name === '../../api/client') return { apiClient: client };
+      if (name === './model') return {};
+      throw new Error(`Unexpected import: ${name}`);
+    },
+  });
+  return { api: exported.adminApi, calls, page };
+}
+
+for (const active of [true, false]) {
+  test(`Users forwards email, role, active=${active}, pagination and cancellation`, async () => {
+    const { api, calls, page } = adapter();
+    const params = { email: 'candidate@test.invalid', role: 'ROLE_CANDIDATE', active, page: 0, size: 10 };
+    const signal = new AbortController().signal;
+    assert.equal(await api.users(params, signal), page);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], 'get');
+    assert.equal(calls[0][1], '/admin/users');
+    assert.equal(calls[0][2].params, params);
+    assert.equal(calls[0][2].params.active, active);
+    assert.equal('query' in calls[0][2].params, false);
+    assert.equal(calls[0][2].signal, signal);
+  });
+}
+
+test('Users without filters keeps optional parameters absent', async () => {
+  const { api, calls, page } = adapter();
+  const params = { page: 0, size: 20 };
+  assert.equal(await api.users(params), page);
+  assert.deepEqual(Object.keys(calls[0][2].params), ['page', 'size']);
+});
+
+test('Role and occupation-skill APIs from main survive conflict resolution', async () => {
+  const { api, calls } = adapter();
+  await api.role(12, 'ROLE_CANDIDATE');
+  await api.occupationGroups();
+  await api.skillCategories();
+  await api.occupationSkills(7);
+  const requirements = { importanceWeight: 0, isRequired: false };
+  await api.updateMapping(7, 3, requirements);
+  await api.removeMapping(7, 3);
+  assert.deepEqual(calls.map(([method, url]) => [method, url]), [
+    ['patch', '/admin/users/12/role'], ['get', '/admin/occupation-groups'],
+    ['get', '/admin/skill-categories'], ['get', '/admin/occupations/7/skills'],
+    ['put', '/admin/occupations/7/skills/3'], ['delete', '/admin/occupations/7/skills/3'],
+  ]);
+  assert.equal(calls[0][2].role, 'ROLE_CANDIDATE');
+  assert.equal(calls[4][2], requirements);
+});

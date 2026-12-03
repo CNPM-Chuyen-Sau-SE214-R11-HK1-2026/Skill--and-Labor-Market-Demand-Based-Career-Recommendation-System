@@ -103,7 +103,7 @@ function DetailContent({ id }: { id: number | null }) {
         <h2>Mô tả công việc</h2>
         <p>{data.description?.trim() || 'Chưa có mô tả công việc.'}</p>
       </Card>
-      <LmiChart indicators={data.marketIndicators} trend={data.marketTrend} />
+      <LmiChart occupationId={data.id} />
       <Card as="section" className={styles.skillCard}>
         <h2>Kỹ năng yêu cầu</h2>
         <div className={styles.skillGroups}>

@@ -9,6 +9,7 @@ import com.cnpm.careerrecommendation.entity.MarketDemandIndicator;
 import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.entity.OccupationSkill;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationDetailResponse;
+import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationLmiHistoryPoint;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationSummaryResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.SkillDictionaryResponse;
 import com.cnpm.careerrecommendation.repository.MarketDemandIndicatorRepository;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -142,6 +144,29 @@ public class TaxonomyService {
             marketDto,
             skillDtos
         );
+    }
+
+    public List<OccupationLmiHistoryPoint> getLmiHistory(Long occupationId, String region) {
+        if (occupationId == null || occupationId <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", "id phải là số nguyên dương");
+        }
+        String normalizedRegion = region == null ? "" : region.strip().toUpperCase(Locale.ROOT);
+        if (normalizedRegion.length() > 50) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", "region tối đa 50 ký tự");
+        }
+        if (!occupationRepository.existsById(occupationId)) {
+            throw new ResourceNotFoundException("Nghề nghiệp", "id", occupationId);
+        }
+
+        var indicators = normalizedRegion.isEmpty()
+                ? marketDemandIndicatorRepository.findByOccupationIdOrderBySnapshotDateAscRegionAsc(occupationId)
+                : marketDemandIndicatorRepository.findByOccupationIdAndRegionOrderBySnapshotDateAsc(
+                        occupationId, normalizedRegion);
+        return indicators.stream()
+                .map(point -> new OccupationLmiHistoryPoint(
+                        point.getSnapshotDate(), point.getRegion(), point.getDemandScore(),
+                        point.getGrowthRatePct(), point.getOpenJobPostingsCount(), point.getCompetitiveIndex()))
+                .toList();
     }
 
     /**

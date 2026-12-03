@@ -79,6 +79,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test Admin API filter and merged endpoints
+        run: node --test tests/admin-api.test.cjs
+
       - name: Build frontend
         run: npm run build
 

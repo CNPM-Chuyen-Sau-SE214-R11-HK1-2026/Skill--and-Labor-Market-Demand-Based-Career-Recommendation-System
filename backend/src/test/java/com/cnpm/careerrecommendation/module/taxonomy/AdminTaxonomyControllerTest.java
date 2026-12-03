@@ -80,9 +80,19 @@ class AdminTaxonomyControllerTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
 
+        mockMvc.perform(get("/api/v1/admin/occupations/1"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+
+        mockMvc.perform(get("/api/v1/admin/skills/1"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+
         verify(adminTaxonomyService, never()).createOccupation(any());
         verify(adminTaxonomyService, never()).createSkill(any());
         verify(adminTaxonomyService, never()).removeOccupationSkill(any(), any());
+        verify(adminTaxonomyService, never()).getOccupation(any());
+        verify(adminTaxonomyService, never()).getSkill(any());
     }
 
     @Test
@@ -111,9 +121,19 @@ class AdminTaxonomyControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
+        mockMvc.perform(get("/api/v1/admin/occupations/1"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+
+        mockMvc.perform(get("/api/v1/admin/skills/1"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+
         verify(adminTaxonomyService, never()).createOccupation(any());
         verify(adminTaxonomyService, never()).updateSkill(any(), any());
         verify(adminTaxonomyService, never()).assignOccupationSkill(any(), any());
+        verify(adminTaxonomyService, never()).getOccupation(any());
+        verify(adminTaxonomyService, never()).getSkill(any());
     }
 
     @Test
@@ -259,11 +279,65 @@ class AdminTaxonomyControllerTest {
 
         mockMvc.perform(post("/api/v1/admin/occupations/10/skills")
                         .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"skillId\":42,\"importanceWeight\":-0.01,\"isRequired\":true}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        mockMvc.perform(post("/api/v1/admin/occupations/10/skills")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"skillId\":42.5,\"importanceWeight\":0.50}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
 
         verify(adminTaxonomyService, never()).assignOccupationSkill(any(), any());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("GET /api/v1/admin/occupations/{id} and /skills/{id} return 200, 404, and 400 for invalid IDs")
+    void getAdminOccupationAndSkillDetails() throws Exception {
+        AdminOccupationResponse occ = new AdminOccupationResponse(
+                10L, "SOC-NEW", "AI Systems Engineer", 1L, "Data & AI",
+                "Design AI systems", "IT", new BigDecimal("20000000.00"), new BigDecimal("45000000.00"),
+                FIXED_TIME, FIXED_TIME);
+        AdminSkillResponse skill = new AdminSkillResponse(
+                42L, "SK-RUST", "Rust", 1L, "Ngôn ngữ Lập trình",
+                "TECHNICAL", "Systems programming", "ESCO", FIXED_TIME, FIXED_TIME);
+
+        when(adminTaxonomyService.getOccupation(10L)).thenReturn(occ);
+        when(adminTaxonomyService.getSkill(42L)).thenReturn(skill);
+        when(adminTaxonomyService.getOccupation(999L))
+                .thenThrow(new ResourceNotFoundException("Nghề nghiệp", "id", 999L));
+        when(adminTaxonomyService.getSkill(999L))
+                .thenThrow(new ResourceNotFoundException("Kỹ năng", "id", 999L));
+
+        mockMvc.perform(get("/api/v1/admin/occupations/10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10))
+                .andExpect(jsonPath("$.code").value("SOC-NEW"))
+                .andExpect(jsonPath("$.groupId").value(1));
+
+        mockMvc.perform(get("/api/v1/admin/skills/42"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(42))
+                .andExpect(jsonPath("$.code").value("SK-RUST"))
+                .andExpect(jsonPath("$.skillType").value("TECHNICAL"));
+
+        mockMvc.perform(get("/api/v1/admin/occupations/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("RESOURCE_NOT_FOUND"));
+
+        mockMvc.perform(get("/api/v1/admin/skills/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("RESOURCE_NOT_FOUND"));
+
+        mockMvc.perform(get("/api/v1/admin/occupations/0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"));
+
+        mockMvc.perform(get("/api/v1/admin/skills/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"));
     }
 
     @Test

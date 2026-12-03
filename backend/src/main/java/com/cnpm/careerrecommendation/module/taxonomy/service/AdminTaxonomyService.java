@@ -79,6 +79,18 @@ public class AdminTaxonomyService {
         this.occupationSkillRepository = occupationSkillRepository;
     }
 
+    @Transactional(readOnly = true)
+    public AdminOccupationResponse getOccupation(Long id) {
+        requirePositiveId(id, "occupationId");
+        return toOccupationResponse(findOccupationOrThrow(id));
+    }
+
+    @Transactional(readOnly = true)
+    public AdminSkillResponse getSkill(Long id) {
+        requirePositiveId(id, "skillId");
+        return toSkillResponse(findSkillOrThrow(id));
+    }
+
     /**
      * Creates a new standardized occupation.
      */

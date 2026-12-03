@@ -409,4 +409,105 @@ class AdminTaxonomyServiceTest {
         verify(occupationGroupRepository).findAll(sortCaptor.capture());
         assertNotNull(sortCaptor.getValue().getOrderFor("id"));
     }
+
+    @Test
+    @DisplayName("getOccupation & getSkill: returns full admin DTOs and rejects invalid or missing IDs")
+    void getOccupationAndSkill_SuccessNotFoundAndInvalidId() {
+        OccupationGroup group = new OccupationGroup("GRP-AI", "Data & AI", "Desc");
+        group.setId(3L);
+        Occupation occ = new Occupation("SOC-AI-1", "ML Engineer", "Tech", group);
+        occ.setId(11L);
+        occ.setDescription("Build ML pipelines");
+        occ.setEntrySalaryAvg(new BigDecimal("25000000.00"));
+        occ.setMidSalaryAvg(new BigDecimal("50000000.00"));
+
+        SkillCategory cat = new SkillCategory("CAT-AI", "AI/ML", "Desc");
+        cat.setId(5L);
+        Skill skill = new Skill("SK-PYTORCH", "PyTorch", Skill.TYPE_TECHNICAL, cat);
+        skill.setId(22L);
+        skill.setDescription("Deep learning framework");
+
+        when(occupationRepository.findById(11L)).thenReturn(Optional.of(occ));
+        when(skillRepository.findById(22L)).thenReturn(Optional.of(skill));
+        when(occupationRepository.findById(999L)).thenReturn(Optional.empty());
+        when(skillRepository.findById(999L)).thenReturn(Optional.empty());
+
+        AdminOccupationResponse occResp = service.getOccupation(11L);
+        assertEquals(11L, occResp.id());
+        assertEquals("SOC-AI-1", occResp.code());
+        assertEquals(3L, occResp.groupId());
+        assertEquals("Data & AI", occResp.groupName());
+
+        AdminSkillResponse skillResp = service.getSkill(22L);
+        assertEquals(22L, skillResp.id());
+        assertEquals("SK-PYTORCH", skillResp.code());
+        assertEquals(5L, skillResp.categoryId());
+        assertEquals("ESCO", skillResp.standardSource());
+
+        assertThrows(ResourceNotFoundException.class, () -> service.getOccupation(999L));
+        assertThrows(ResourceNotFoundException.class, () -> service.getSkill(999L));
+
+        ApiException badOccId = assertThrows(ApiException.class, () -> service.getOccupation(0L));
+        assertEquals(HttpStatus.BAD_REQUEST, badOccId.getStatus());
+        assertEquals("INVALID_PARAMETER", badOccId.getErrorCode());
+
+        ApiException badSkillId = assertThrows(ApiException.class, () -> service.getSkill(-1L));
+        assertEquals(HttpStatus.BAD_REQUEST, badSkillId.getStatus());
+        assertEquals("INVALID_PARAMETER", badSkillId.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("updateSkill: colliding code owned by another skill throws 409 and missing category throws 404")
+    void updateSkill_DuplicateCodeAndMissingCategory() {
+        Skill target = new Skill("SK-1", "Skill 1", Skill.TYPE_TECHNICAL, null);
+        target.setId(15L);
+        Skill other = new Skill("SK-2", "Skill 2", Skill.TYPE_TECHNICAL, null);
+        other.setId(16L);
+
+        when(skillRepository.findById(15L)).thenReturn(Optional.of(target));
+        when(skillRepository.findByCode("SK-2")).thenReturn(Optional.of(other));
+
+        ApiException dupEx = assertThrows(ApiException.class,
+                () -> service.updateSkill(15L, new AdminSkillRequest("SK-2", "Skill 1", null, null, null)));
+        assertEquals(HttpStatus.CONFLICT, dupEx.getStatus());
+        assertEquals("SKILL_CODE_ALREADY_EXISTS", dupEx.getErrorCode());
+
+        when(skillRepository.findByCode("SK-1")).thenReturn(Optional.of(target));
+        when(skillCategoryRepository.findById(777L)).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.updateSkill(15L, new AdminSkillRequest("SK-1", "Skill 1", new BigDecimal("777"), null, null)));
+    }
+
+    @Test
+    @DisplayName("assignOccupationSkill & updateOccupationSkill: rejects null/empty bodies and maps concurrent 409")
+    void occupationSkill_NegativeBoundaryCases() {
+        ApiException nullAssign = assertThrows(ApiException.class, () -> service.assignOccupationSkill(1L, null));
+        assertEquals(HttpStatus.BAD_REQUEST, nullAssign.getStatus());
+
+        ApiException emptyUpdate = assertThrows(ApiException.class,
+                () -> service.updateOccupationSkill(1L, 2L, new UpdateOccupationSkillRequest(null, null)));
+        assertEquals(HttpStatus.BAD_REQUEST, emptyUpdate.getStatus());
+
+        ApiException nullUpdate = assertThrows(ApiException.class,
+                () -> service.updateOccupationSkill(1L, 2L, null));
+        assertEquals(HttpStatus.BAD_REQUEST, nullUpdate.getStatus());
+
+        Occupation occ = new Occupation("SOC-1", "Dev", "IT", null);
+        occ.setId(1L);
+        Skill skill = new Skill("SK-1", "Java", Skill.TYPE_TECHNICAL, null);
+        skill.setId(2L);
+        when(occupationRepository.findById(1L)).thenReturn(Optional.of(occ));
+        when(skillRepository.findById(2L)).thenReturn(Optional.of(skill));
+        when(occupationSkillRepository.findByOccupationIdAndSkillId(1L, 2L)).thenReturn(Optional.empty());
+
+        ConstraintViolationException cve = new ConstraintViolationException(
+                "dup", new SQLException("dup"), "uq_occupation_skills_occ_skill");
+        when(occupationSkillRepository.saveAndFlush(any(OccupationSkill.class)))
+                .thenThrow(new DataIntegrityViolationException("conflict", cve));
+
+        ApiException conflictEx = assertThrows(ApiException.class,
+                () -> service.assignOccupationSkill(1L, new OccupationSkillRequest(new BigDecimal("2"), new BigDecimal("0.70"), true)));
+        assertEquals(HttpStatus.CONFLICT, conflictEx.getStatus());
+        assertEquals("OCCUPATION_SKILL_CONFLICT", conflictEx.getErrorCode());
+    }
 }

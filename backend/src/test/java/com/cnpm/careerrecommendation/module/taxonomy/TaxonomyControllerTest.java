@@ -11,6 +11,7 @@ import com.cnpm.careerrecommendation.config.CorsProperties;
 import com.cnpm.careerrecommendation.config.SecurityConfig;
 import com.cnpm.careerrecommendation.module.taxonomy.controller.TaxonomyController;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationDetailResponse;
+import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationLmiHistoryPoint;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationSummaryResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.SkillDictionaryResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.service.TaxonomyService;
@@ -25,6 +26,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.*;
@@ -158,5 +160,66 @@ class TaxonomyControllerTest {
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.error").value("INVALID_QUERY"))
             .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/occupations/{id}/lmi-history returns 200 OK publicly with and without region filter")
+    void getLmiHistory_PublicAccessOk() throws Exception {
+        OccupationLmiHistoryPoint point = new OccupationLmiHistoryPoint(
+                LocalDate.of(2026, 11, 1),
+                "HCMC",
+                new BigDecimal("85.50"),
+                new BigDecimal("11.20"),
+                430,
+                new BigDecimal("2.50")
+        );
+        when(taxonomyService.getLmiHistory(101L, null)).thenReturn(List.of(point));
+        when(taxonomyService.getLmiHistory(101L, "hcmc")).thenReturn(List.of(point));
+
+        mockMvc.perform(get("/api/v1/occupations/101/lmi-history")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$[0].snapshotDate").value("2026-11-01"))
+                .andExpect(jsonPath("$[0].region").value("HCMC"))
+                .andExpect(jsonPath("$[0].demandScore").value(85.5))
+                .andExpect(jsonPath("$[0].growthRatePct").value(11.2))
+                .andExpect(jsonPath("$[0].openJobPostingsCount").value(430))
+                .andExpect(jsonPath("$[0].competitiveIndex").value(2.5));
+
+        mockMvc.perform(get("/api/v1/occupations/101/lmi-history")
+                        .param("region", "hcmc")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].region").value("HCMC"));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/occupations/{id}/lmi-history returns 404 when missing and 400 on invalid id or region")
+    void getLmiHistory_NotFoundAndInvalidParameters() throws Exception {
+        when(taxonomyService.getLmiHistory(999L, null))
+                .thenThrow(new ResourceNotFoundException("Nghề nghiệp", "id", 999L));
+
+        mockMvc.perform(get("/api/v1/occupations/999/lmi-history")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("RESOURCE_NOT_FOUND"))
+                .andExpect(jsonPath("$.status").value(404));
+
+        when(taxonomyService.getLmiHistory(eq(101L), any()))
+                .thenThrow(new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", "region tối đa 50 ký tự"));
+
+        mockMvc.perform(get("/api/v1/occupations/101/lmi-history")
+                        .param("region", "X".repeat(51))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"))
+                .andExpect(jsonPath("$.status").value(400));
+
+        mockMvc.perform(get("/api/v1/occupations/abc/lmi-history")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"))
+                .andExpect(jsonPath("$.status").value(400));
     }
 }

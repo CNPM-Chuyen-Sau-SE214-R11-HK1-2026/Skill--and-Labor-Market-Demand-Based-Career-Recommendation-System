@@ -1,19 +1,26 @@
 package com.cnpm.careerrecommendation.module.taxonomy.controller;
 
+import com.cnpm.careerrecommendation.common.dto.ErrorResponse;
 import com.cnpm.careerrecommendation.common.dto.PageResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationDetailResponse;
+import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationLmiHistoryPoint;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationSummaryResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.SkillDictionaryResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.service.TaxonomyService;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
 
@@ -57,6 +64,13 @@ public class TaxonomyController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/occupations/{id}/lmi-history")
+    public List<OccupationLmiHistoryPoint> getLmiHistory(
+            @PathVariable("id") Long id,
+            @RequestParam(name = "region", required = false) String region) {
+        return taxonomyService.getLmiHistory(id, region);
+    }
+
     /**
      * Search skills dictionary by query and optional category filter.
      */
@@ -67,6 +81,19 @@ public class TaxonomyController {
     ) {
         List<SkillDictionaryResponse> response = taxonomyService.searchSkills(query, categoryId);
         return ResponseEntity.ok(response);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ErrorResponse> handleInvalidParameter(MethodArgumentTypeMismatchException ex,
+                                                         HttpServletRequest request) {
+        return ResponseEntity.badRequest().body(new ErrorResponse(
+                Instant.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                "INVALID_PARAMETER",
+                "Tham số đường dẫn hoặc truy vấn không đúng kiểu dữ liệu.",
+                request.getRequestURI(),
+                List.of()
+        ));
     }
 
     private Sort parseSort(String sort) {
