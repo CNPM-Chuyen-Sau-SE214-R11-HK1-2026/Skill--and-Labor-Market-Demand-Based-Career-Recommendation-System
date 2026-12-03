@@ -1,8 +1,9 @@
 import React from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { useAuth } from '../hooks/useAuth';
+import { SavedOccupationsProvider } from '../features/profile/context/SavedOccupationsContext';
 import styles from './CandidateLayout.module.css';
 
 /**
@@ -10,31 +11,33 @@ import styles from './CandidateLayout.module.css';
  * Integrates standard Header, candidate quick navigation, responsive Main content area, and Footer.
  */
 export const CandidateLayout: React.FC = () => {
-  const { user, isAuthenticated } = useAuth();
+  const { user, token, isAuthenticated } = useAuth();
   const isCandidate = isAuthenticated && user?.role === 'ROLE_CANDIDATE';
+  const location = useLocation();
+  const isSkillGap = /^\/recommendations\/[^/]+\/skill-gap\/?$/.test(location.pathname);
 
   return (
-    <div className={styles.layoutWrapper}>
+    <SavedOccupationsProvider key={token ?? 'guest'}><div className={styles.layoutWrapper}>
       <Header />
       {isCandidate && (
         <nav className={styles.candidateSubNav} aria-label="Điều hướng ứng viên">
           <div className={`container ${styles.subNavInner}`}>
-            <NavLink
-              to="/profile"
+            {[
+              ['/occupations', 'Khám phá nghề'],
+              ['/profile', 'Hồ sơ'],
+              ['/recommendations', 'Gợi ý'],
+              ['/recommendations/history', 'Lịch sử'],
+              ['/recommendations/compare', 'So sánh'],
+            ].map(([to, label]) => <NavLink
+              key={to}
+              to={to}
+              end={to === '/recommendations' && !isSkillGap}
               className={({ isActive }) =>
                 `${styles.subNavLink} ${isActive ? styles.subNavLinkActive : ''}`
               }
             >
-              Hồ sơ &amp; Kỹ năng
-            </NavLink>
-            <NavLink
-              to="/recommendations"
-              className={({ isActive }) =>
-                `${styles.subNavLink} ${isActive ? styles.subNavLinkActive : ''}`
-              }
-            >
-              Gợi ý nghề nghiệp
-            </NavLink>
+              {label}
+            </NavLink>)}
           </div>
         </nav>
       )}
@@ -42,7 +45,7 @@ export const CandidateLayout: React.FC = () => {
         <Outlet />
       </main>
       <Footer />
-    </div>
+    </div></SavedOccupationsProvider>
   );
 };
 

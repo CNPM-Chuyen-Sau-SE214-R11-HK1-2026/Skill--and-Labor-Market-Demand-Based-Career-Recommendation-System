@@ -54,12 +54,12 @@ export function useSkillGap(rawOccupationId: string | undefined): UseSkillGapRes
           occupationId,
           controller.signal
         );
-        if (requestIdRef.current !== currentRequestId) {
+        if (controller.signal.aborted || requestIdRef.current !== currentRequestId) {
           return;
         }
         setSkillGap(data);
       } catch (err: unknown) {
-        if (isRequestAbortedError(err) || requestIdRef.current !== currentRequestId) {
+        if (controller.signal.aborted || isRequestAbortedError(err) || requestIdRef.current !== currentRequestId) {
           return;
         }
 
@@ -75,7 +75,7 @@ export function useSkillGap(rawOccupationId: string | undefined): UseSkillGapRes
           );
         }
       } finally {
-        if (requestIdRef.current === currentRequestId) {
+        if (!controller.signal.aborted && requestIdRef.current === currentRequestId) {
           setIsLoading(false);
         }
       }

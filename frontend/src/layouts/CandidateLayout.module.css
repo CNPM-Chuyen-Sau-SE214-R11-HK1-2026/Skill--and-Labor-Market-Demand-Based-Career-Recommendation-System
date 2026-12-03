@@ -1,4 +1,5 @@
 .layoutWrapper {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -15,7 +16,7 @@
   gap: 0.5rem;
   padding-top: 0.45rem;
   padding-bottom: 0.45rem;
-  overflow-x: auto;
+  flex-wrap: wrap;
 }
 
 .subNavLink {
@@ -43,6 +44,7 @@
 }
 
 .mainContent {
+  min-width: 0;
   flex: 1;
   display: flex;
   flex-direction: column;

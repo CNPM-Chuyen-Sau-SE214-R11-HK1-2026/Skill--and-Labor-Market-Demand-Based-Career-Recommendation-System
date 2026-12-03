@@ -331,6 +331,7 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
 > [!NOTE]
 > **Trạng thái tích hợp Frontend (đã đối chiếu mã nguồn W3-T1 trên `origin/main`):**
 > * Giao diện `/recommendations/:occupationId/skill-gap` gọi `GET /recommendations/{occupationId}/skill-gap` qua Axios client chung và kiểm tra cấu trúc `SkillGapResponse` trước khi hiển thị.
+> * W4-T4 hiển thị `requiredImportance` ở cả nhóm đã có và nhóm còn thiếu, cùng `priority` khi có và trọng số thực từ API. Luồng và hướng dẫn nghiệm thu: [W4-T4](../development/w4-t4-candidate-flow.md).
 > * Đã xác nhận với `MatchedSkillResponse` và `MissingSkillResponse` (W3-T1): trường trọng số là `importanceWeight` (kiểu `BigDecimal` → JSON number trong `[0.00, 1.00]`), `requiredImportance` nhận `HIGH | MEDIUM | LOW`, `priority` nhận `CRITICAL | HIGH | MEDIUM | LOW`. Frontend hiển thị `importanceWeight` trực tiếp khi là số hữu hạn và **không** suy diễn từ `priority` hay điền giá trị mặc định.
 
 ---
@@ -386,6 +387,14 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
   * `403 Forbidden`: Tài khoản không có vai trò `ROLE_CANDIDATE`.
 
 ---
+
+### Tích hợp giao diện ứng viên W5-T4
+
+- `/recommendations/history` gọi endpoint lịch sử ở trên với `page` bắt đầu từ 0, `size=10`, kiểm tra `PageResponse` trước khi hiển thị.
+- Điểm khớp, số kỹ năng thiếu và thời gian là dữ liệu của bản ghi lịch sử. Nút **Xem lại Skill Gap** gọi endpoint Skill Gap theo hồ sơ hiện tại; không phải ảnh chụp lịch sử của phân tích kỹ năng.
+- Lưu/bỏ lưu và danh sách nghề quan tâm dùng hợp đồng W5-T2 tại [Profile](profile.md#3-lưu-nghề-quan-tâm--w5-t2).
+- **W5-T1 chưa có** (người dùng xác nhận ngày 2026-12-03). `/recommendations/compare` hiện chỉ tìm/chọn nghề từ API danh mục thật; nút so sánh chi tiết bị khóa. Chưa có request, response, giới hạn số nghề hoặc endpoint compare được xác định trong repo; frontend không tự dựng kết quả so sánh.
+- Hướng dẫn và trạng thái nghiệm thu: [W5-T4](../development/w5-t4-candidate-history-saved.md).
 
 ### 2.5. Phân hệ Quản trị hệ thống & Dữ liệu (`/api/v1/admin`)
 

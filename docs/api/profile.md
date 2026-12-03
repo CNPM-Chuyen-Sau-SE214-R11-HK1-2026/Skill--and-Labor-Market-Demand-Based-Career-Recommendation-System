@@ -69,6 +69,7 @@
 
 * **Kiểu dữ liệu và null:** Lương là số thập phân theo `NUMERIC(12,2)`. Kinh nghiệm là số thập phân theo `NUMERIC(4,1)`. `workMode` nhận `REMOTE | HYBRID | ONSITE`. PUT thay thế các trường công khai của hồ sơ. Trường bỏ qua hoặc null dùng mặc định V1 là `0` cho kinh nghiệm và `HYBRID` cho chế độ làm việc. Headline, địa điểm, ngành và hai cận lương có thể để null.
 * **Validation:** Bắt buộc `expectedSalaryMin <= expectedSalaryMax` (nếu cả hai được cung cấp); `yearsOfExperience >= 0`.
+* **Độ chính xác kinh nghiệm:** `yearsOfExperience` theo `NUMERIC(4,1)` và `ProfileRequest`: tối đa `999.9`, tối đa một chữ số thập phân. Frontend W4-T4 dùng cùng giới hạn cho hồ sơ và kỹ năng, báo lỗi thay vì tự làm tròn đầu vào.
 * **Request Body:**
   ```json
   {
@@ -243,3 +244,30 @@ Lưu cùng một nghề cho hai tài khoản là hợp lệ.
 
 Dùng cấu trúc chung `timestamp, status, error, message, path, errors` như mục 2.7.
 Lỗi không chứa SQL, stack trace, constraint name hoặc dữ liệu của tài khoản khác.
+## 3. Lưu nghề quan tâm — W5-T2
+
+Frontend W5-T4 đã tích hợp theo hợp đồng trên nhánh `origin/feat/w5-t2-saved-occupations` tại `ff6960dbfc24c31e733e3437f31fa32fb3f5d496`. Backend của nhánh frontend hiện tại chưa chứa controller W5-T2; môi trường chạy cần triển khai backend có W5-T2 trước khi dùng lưu nghề. Không dùng mock thay thế khi endpoint chưa có.
+
+Chỉ `ROLE_CANDIDATE` được phép. Danh tính lấy từ JWT; không gửi `userId`. Không yêu cầu đã khởi tạo CandidateProfile. Cả GET, POST và DELETE **không nhận body**; kể cả `{}` hoặc `null` đều bị từ chối bằng `400 INVALID_SAVED_OCCUPATION_REQUEST`.
+
+| Phương thức và đường dẫn | Kết quả |
+|---|---|
+| `GET /api/v1/profile/saved-occupations` | 200, mảng nghề mới lưu trước (`created_at DESC, id DESC`), không phân trang; chưa lưu trả `[]` |
+| `POST /api/v1/profile/saved-occupations/{occupationId}` | 200, một nghề đã lưu; idempotent, giữ nguyên `savedAt` khi đã lưu |
+| `DELETE /api/v1/profile/saved-occupations/{occupationId}` | 204, không có body phản hồi |
+
+Một phần tử phản hồi:
+
+```json
+{
+  "occupationId": 12,
+  "occupationCode": "SOC-15-1252",
+  "occupationTitle": "Software Developer",
+  "industry": "Công nghệ thông tin",
+  "savedAt": "2026-12-01T09:00:00Z"
+}
+```
+
+`industry` có thể null. ID không hợp lệ trả `400 INVALID_SAVED_OCCUPATION_REQUEST`. Lưu nghề không tồn tại trả `404 OCCUPATION_NOT_FOUND`; bỏ lưu liên kết không tồn tại/không thuộc ứng viên trả `404 SAVED_OCCUPATION_NOT_FOUND`. Thiếu/sai JWT trả 401; Admin trả 403. Dùng `ErrorResponse` chuẩn.
+
+Giao diện `/profile/saved` hiển thị danh sách, thời điểm lưu và thao tác bỏ lưu. Các nút trên Top 10, Skill Gap và lịch sử dùng chung trạng thái trong phiên ứng viên; không cập nhật thành công trước phản hồi API. Bỏ lưu đã bị tab khác xóa được đồng bộ như đã bỏ lưu khi server trả đúng `404 SAVED_OCCUPATION_NOT_FOUND`; các lỗi khác vẫn được báo.
