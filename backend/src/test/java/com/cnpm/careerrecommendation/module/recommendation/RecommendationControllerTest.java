@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.cnpm.careerrecommendation.common.dto.PageResponse;
 import com.cnpm.careerrecommendation.common.entity.Role;
+import com.cnpm.careerrecommendation.common.entity.User;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.common.exception.GlobalExceptionHandler;
 import com.cnpm.careerrecommendation.common.exception.ResourceNotFoundException;
@@ -31,6 +32,7 @@ import io.jsonwebtoken.MalformedJwtException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -81,7 +83,7 @@ class RecommendationControllerTest {
                 get("/api/v1/recommendations/compare")
                     .param("occupationIds", "8,4")
                     .param("userId", "999")
-                    .with(candidate()))
+                    .header("Authorization", "Bearer " + bearerToken(7L, Role.ROLE_CANDIDATE)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].occupationId").value(8))
             .andExpect(jsonPath("$[1].occupationId").value(4))
@@ -177,11 +179,16 @@ class RecommendationControllerTest {
   }
 
   @Test
-  void compareRequiresCandidateRoleAndRejectsInvalidToken() throws Exception {
+  void compareWithoutTokenReturnsUnauthorized() throws Exception {
     mvc.perform(get("/api/v1/recommendations/compare").param("occupationIds", "8,4"))
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.status").value(401));
 
+    verifyNoInteractions(comparisons);
+  }
+
+  @Test
+  void compareRejectsInvalidToken() throws Exception {
     when(jwt.parseToken("invalid-token")).thenThrow(new MalformedJwtException("invalid"));
     mvc.perform(
             get("/api/v1/recommendations/compare")
@@ -190,15 +197,15 @@ class RecommendationControllerTest {
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.status").value(401));
 
+    verifyNoInteractions(comparisons);
+  }
+
+  @Test
+  void compareWithAdminTokenReturnsForbidden() throws Exception {
     mvc.perform(
             get("/api/v1/recommendations/compare")
                 .param("occupationIds", "8,4")
-                .with(
-                    authentication(
-                        new UsernamePasswordAuthenticationToken(
-                            new AuthenticatedUser(8L, "admin", Role.ROLE_ADMIN),
-                            null,
-                            List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))))))
+                .header("Authorization", "Bearer " + bearerToken(8L, Role.ROLE_ADMIN)))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.status").value(403));
 
@@ -484,6 +491,17 @@ class RecommendationControllerTest {
                 3L, "Git", "MEDIUM", new BigDecimal(".5"), "MEDIUM", "Learn Git")),
         null,
         new CareerComparisonResponse.SalaryResponse(entrySalary, midSalary, "VND"));
+  }
+
+  private String bearerToken(Long userId, Role role) {
+    User user = new User("compare-" + userId + "@test.invalid", "unused-test-hash", "Compare", role);
+    user.setId(userId);
+    JwtTokenProvider tokens = new JwtTokenProvider(
+        "compare-controller-test-only-key-123456789", 60000);
+    String token = tokens.generateToken(user);
+    when(jwt.parseToken(token)).thenAnswer(invocation -> tokens.parseToken(token));
+    when(users.findById(userId)).thenReturn(Optional.of(user));
+    return token;
   }
 
   private org.springframework.test.web.servlet.request.RequestPostProcessor candidate() {

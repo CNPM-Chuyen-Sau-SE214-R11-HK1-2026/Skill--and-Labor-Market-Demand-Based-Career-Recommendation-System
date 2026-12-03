@@ -349,7 +349,7 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
   * `matchPercentage` reuses the `SkillGapResponse` name and means only weighted skill match `[0,100]`, equal to `scoreBreakdown.skillMatchPct`, rounded to one decimal. Required and optional mappings both participate in the existing weighted formula.
   * `matchedSkills` reuses `MatchedSkillResponse`: `skillId`, `name`, `userProficiency`, `requiredImportance`, `importanceWeight`.
   * `missingEssentialSkills` and `missingOptionalSkills` reuse `MissingSkillResponse`: `skillId`, `name`, `requiredImportance`, `importanceWeight`, `priority`, `recommendationNote`. Group by `isRequired`; within each list order by weight descending, then skill ID ascending, as in Skill Gap.
-  * `lmi`: `region` (string), `demandScore` (decimal points), `growthRatePct` (decimal percent), `openJobPostingsCount` (integer), `snapshotDate` (ISO date). Select latest-per-region using the recommendation fallback documented above. If no indicator exists, `lmi` is `null`, while the score breakdown uses neutral demand `50`. Preserve nullable source metrics as `null`; zero postings remains `0`.
+  * `lmi`: `region` (string), `demandScore` (decimal points), `growthRatePct` (decimal percent), `openJobPostingsCount` (integer), `snapshotDate` (ISO date). Select latest-per-region using the recommendation fallback documented above. If no indicator exists, `lmi` is `null`, and `scoreBreakdown.demandScore` of `50` is a neutral default, not real market data. Preserve nullable source metrics as `null`; zero postings remains `0`.
   * `salary`: `entry` and `mid` (nullable decimal reference values from `entrySalaryAvg` and `midSalaryAvg`), `currency` (constant `"VND"`). No pay period is asserted. Preserve null salaries and nullable `groupName`; do not substitute zero or empty strings.
 * **Errors:** existing `ErrorResponse` fields `timestamp`, `status`, `error`, `message`, `path`, `errors` (empty array for these failures).
   * `400 INVALID_PARAMETER`: missing, blank, malformed, duplicate, nonpositive/overflow ID, or count outside 2–4. Validate the ID list before database access.
@@ -416,7 +416,7 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
 - `/recommendations/history` gọi endpoint lịch sử ở trên với `page` bắt đầu từ 0, `size=10`, kiểm tra `PageResponse` trước khi hiển thị.
 - Điểm khớp, số kỹ năng thiếu và thời gian là dữ liệu của bản ghi lịch sử. Nút **Xem lại Skill Gap** gọi endpoint Skill Gap theo hồ sơ hiện tại; không phải ảnh chụp lịch sử của phân tích kỹ năng.
 - Lưu/bỏ lưu và danh sách nghề quan tâm dùng hợp đồng W5-T2 tại [Profile](profile.md#3-lưu-nghề-quan-tâm--w5-t2).
-- **W5-T1 chưa có** (người dùng xác nhận ngày 2026-12-03). `/recommendations/compare` hiện chỉ tìm/chọn nghề từ API danh mục thật; nút so sánh chi tiết bị khóa. Chưa có request, response, giới hạn số nghề hoặc endpoint compare được xác định trong repo; frontend không tự dựng kết quả so sánh.
+- **Frontend compare chưa tích hợp W5-T1:** `/recommendations/compare` hiện chỉ tìm/chọn nghề từ API danh mục thật; nút so sánh chi tiết bị khóa. Hợp đồng backend `GET /api/v1/recommendations/compare` được xác định ở mục FR-18 phía trên; frontend chưa gọi endpoint này và không tự dựng kết quả so sánh.
 - Hướng dẫn và trạng thái nghiệm thu: [W5-T4](../development/w5-t4-candidate-history-saved.md).
 
 ### 2.5. Phân hệ Quản trị hệ thống & Dữ liệu (`/api/v1/admin`)

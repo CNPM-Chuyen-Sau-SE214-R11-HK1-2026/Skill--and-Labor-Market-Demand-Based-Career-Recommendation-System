@@ -146,7 +146,7 @@ class RecommendationEngineTest {
   }
 
   @Test
-  @DisplayName("NFR06 ranks one thousand occupations within 500ms")
+  @DisplayName("NFR-06 ranks one thousand occupations within 500ms")
   void benchmark() {
     List<Skill> skills = new ArrayList<>();
     for (long i = 1; i <= 10; i++) skills.add(skill(i, "S" + i));
