@@ -11,7 +11,7 @@ export interface OccupationSummary {
   id: number;
   code: string;
   title: string;
-  groupName: string;
+  groupName: string | null;
   averageSalaryMin: number | null;
   averageSalaryMax: number | null;
   demandScore: number | null;
@@ -28,10 +28,12 @@ export interface OccupationMarketIndicators {
 }
 
 export interface OccupationMarketPoint {
-  period: string;
-  region: string | null;
+  snapshotDate: string;
+  region: string;
   demandScore: number | null;
-  openingsCount: number | null;
+  growthRatePct: number | null;
+  openJobPostingsCount: number | null;
+  competitiveIndex: number | null;
 }
 
 export interface OccupationSkill {
@@ -54,8 +56,6 @@ export interface OccupationDetail extends Omit<
   };
   marketIndicators: OccupationMarketIndicators | null;
   skills: OccupationSkill[];
-  // Optional future API series. Current backend returns marketIndicators only.
-  marketTrend?: OccupationMarketPoint[];
 }
 
 export interface OccupationSearchParams {

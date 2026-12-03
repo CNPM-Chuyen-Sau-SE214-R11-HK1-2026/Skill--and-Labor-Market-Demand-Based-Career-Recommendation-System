@@ -49,7 +49,24 @@ export interface CatalogItem {
     id: number;
     code: string;
     label: string;
-    group: string;
+    group: string | null;
+}
+export interface CatalogOption {
+    id: number;
+    name: string;
+}
+export interface SkillOption extends CatalogOption {
+    code: string;
+    categoryName: string | null;
+}
+export interface SkillRequirements {
+    importanceWeight: number;
+    isRequired: boolean;
+}
+export interface OccupationSkillMapping extends SkillRequirements {
+    skillId: number;
+    skillCode: string;
+    skillName: string;
 }
 const fields = new Set(['occupationId', 'occupationCode', 'region', 'demandScore', 'growthRatePct', 'openJobPostingsCount', 'competitiveIndex', 'snapshotDate']);
 const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

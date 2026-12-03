@@ -235,3 +235,32 @@ Dữ liệu được nạp thông qua bản di chuyển Flyway `V3__seed_taxonom
 * **Mô tả:** Gỡ bỏ kỹ năng `{skillId}` khỏi nghề nghiệp `{id}`.
 * **Phản hồi thành công (`204 No Content`)**.
 * **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_PARAMETER`), `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (nếu nghề nghiệp hoặc ánh xạ không tồn tại).
+
+### 3.13. Đọc dữ liệu chỉnh sửa danh mục
+
+- `GET /api/v1/admin/occupations/{id}` trả `AdminOccupationResponse`, cùng các trường với phản hồi tạo và cập nhật nghề.
+- `GET /api/v1/admin/skills/{id}` trả `AdminSkillResponse`, cùng các trường với phản hồi tạo và cập nhật kỹ năng.
+- Cả hai trả `200 OK` khi tìm thấy, `404 Not Found` nếu bản ghi không tồn tại, `400 Bad Request` khi ID không hợp lệ. Chỉ `ROLE_ADMIN` được truy cập.
+
+## 4. Chuỗi thời gian nhu cầu thị trường
+
+`GET /api/v1/occupations/{id}/lmi-history` là endpoint công khai. Tham số
+`region` không bắt buộc, được cắt khoảng trắng và chuẩn hóa chữ hoa, tối đa 50 ký tự.
+Bỏ qua `region` để lấy tất cả khu vực. Kết quả sắp tăng dần theo `snapshotDate`,
+sau đó theo `region`. Nghề tồn tại nhưng chưa có số liệu phù hợp trả `200 OK` với
+`[]`. ID không hợp lệ trả `400 Bad Request`, nghề không tồn tại trả `404 Not Found`.
+
+Ví dụ một điểm trong mảng phản hồi:
+
+```json
+{
+  "snapshotDate": "2026-11-01",
+  "region": "HCMC",
+  "demandScore": 82.50,
+  "growthRatePct": 4.25,
+  "openJobPostingsCount": 123,
+  "competitiveIndex": null
+}
+```
+
+Các chỉ số tùy chọn giữ giá trị `null` khi dữ liệu nguồn chưa cung cấp.

@@ -2,6 +2,7 @@ package com.cnpm.careerrecommendation.module.taxonomy.controller;
 
 import com.cnpm.careerrecommendation.common.dto.PageResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationDetailResponse;
+import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationLmiHistoryPoint;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationSummaryResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.SkillDictionaryResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.service.TaxonomyService;
@@ -55,6 +56,13 @@ public class TaxonomyController {
     public ResponseEntity<OccupationDetailResponse> getOccupationDetail(@PathVariable("id") Long id) {
         OccupationDetailResponse response = taxonomyService.getOccupationDetail(id);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/occupations/{id}/lmi-history")
+    public List<OccupationLmiHistoryPoint> getLmiHistory(
+            @PathVariable("id") Long id,
+            @RequestParam(name = "region", required = false) String region) {
+        return taxonomyService.getLmiHistory(id, region);
     }
 
     /**

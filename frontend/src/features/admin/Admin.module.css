@@ -31,3 +31,12 @@
 .dialog h2 { margin: 0; }
 .dialog textarea { min-height: 90px; }
 .page :focus-visible, .dialog :focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dialog > .actions { justify-content: flex-end; margin-top: 16px; }
+.dialog > p { margin-top: 12px; overflow-wrap: anywhere; }
+.dialog fieldset { display: grid; gap: 12px; min-width: 0; padding: 0; border: 0; }
+.dialog .checkbox { width: auto; accent-color: var(--color-primary); }
+.mappingList { display: grid; gap: 10px; padding: 0; list-style: none; }
+.mappingList li { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--color-border); border-radius: 7px; overflow-wrap: anywhere; }
+.page { min-width: 0; }
