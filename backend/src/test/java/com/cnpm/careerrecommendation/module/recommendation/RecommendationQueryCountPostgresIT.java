@@ -4,14 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.cnpm.careerrecommendation.common.entity.Role;
 import com.cnpm.careerrecommendation.common.entity.Skill;
+import com.cnpm.careerrecommendation.common.entity.SkillCategory;
 import com.cnpm.careerrecommendation.common.entity.User;
 import com.cnpm.careerrecommendation.entity.MarketDemandIndicator;
+import com.cnpm.careerrecommendation.entity.CandidateProfile;
 import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.entity.OccupationGroup;
 import com.cnpm.careerrecommendation.entity.OccupationSkill;
 import com.cnpm.careerrecommendation.entity.UserSkill;
 import com.cnpm.careerrecommendation.module.recommendation.dto.RecommendationResponse;
 import com.cnpm.careerrecommendation.module.recommendation.service.RecommendationService;
+import com.cnpm.careerrecommendation.module.recommendation.service.CareerComparisonService;
 import com.cnpm.careerrecommendation.repository.MarketDemandIndicatorRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -52,6 +55,7 @@ class RecommendationQueryCountPostgresIT {
   @Autowired private EntityManagerFactory entityManagerFactory;
   @Autowired private JdbcTemplate jdbc;
   @Autowired private RecommendationService service;
+  @Autowired private CareerComparisonService comparisons;
   @Autowired private MarketDemandIndicatorRepository indicators;
 
   @DynamicPropertySource
@@ -195,6 +199,87 @@ class RecommendationQueryCountPostgresIT {
     assertThat(latest).extracting(MarketDemandIndicator::getDemandScore)
         .containsExactly(new BigDecimal("90.00"), new BigDecimal("80.00"), new BigDecimal("70.00"));
     System.out.println("W5-T1 latest LMI: historicalRows=6, latestRows=3, occupationRegionPairs=3, order=snapshotDate DESC,id DESC");
+  }
+
+  @Test
+  void compareUsesFiveStatementsForTwoThreeAndFourIdsWithoutAuditWrites() {
+    String suffix = UUID.randomUUID().toString().substring(0, 8);
+    User candidate = new User("compare-" + suffix + "@test.invalid", "unused-test-hash",
+        "Compare query count", Role.ROLE_CANDIDATE);
+    entityManager.persist(candidate);
+    SkillCategory category = new SkillCategory("CMP-CAT-" + suffix, "Compare category", "IT");
+    entityManager.persist(category);
+    Skill known = new Skill("CMP-K-" + suffix, "Known", Skill.TYPE_TECHNICAL, category);
+    Skill missing = new Skill("CMP-M-" + suffix, "Missing", Skill.TYPE_TECHNICAL, category);
+    entityManager.persist(known);
+    entityManager.persist(missing);
+    entityManager.persist(new UserSkill(candidate, known, "ADVANCED", BigDecimal.ONE));
+    CandidateProfile profile = new CandidateProfile(candidate);
+    profile.setPreferredLocation(" hcmc ");
+    entityManager.persist(profile);
+    List<Long> ids = new ArrayList<>();
+    java.util.Map<Long, String> expectedRegions = new java.util.HashMap<>();
+    java.util.Map<Long, String> expectedDemand = new java.util.HashMap<>();
+    for (int i = 0; i < 4; i++) {
+      OccupationGroup group = new OccupationGroup("CMP-G-" + suffix + "-" + i, "Compare " + i, "IT");
+      entityManager.persist(group);
+      Occupation occupation = new Occupation("CMP-O-" + suffix + "-" + i, "Compare " + i, "IT",
+          i == 0 ? null : group);
+      entityManager.persist(occupation);
+      ids.add(0, occupation.getId()); // Non-ascending input proves response order is not database order.
+      entityManager.persist(new OccupationSkill(occupation, known, BigDecimal.ONE, true));
+      entityManager.persist(new OccupationSkill(occupation, missing, new BigDecimal("0.80"), true));
+      if (i == 0) {
+        entityManager.persist(new MarketDemandIndicator(occupation, "HANOI",
+            new BigDecimal("60"), LocalDate.of(2026, 11, 1)));
+        expectedRegions.put(occupation.getId(), "HANOI");
+        expectedDemand.put(occupation.getId(), "60");
+      } else if (i < 3) {
+        entityManager.persist(new MarketDemandIndicator(occupation, "NATIONAL",
+            new BigDecimal("90"), LocalDate.of(2026, 11, 1)));
+        entityManager.persist(new MarketDemandIndicator(occupation, i == 1 ? "HCMC" : "HANOI",
+            new BigDecimal("80"), LocalDate.of(2026, 11, 1)));
+        expectedRegions.put(occupation.getId(), i == 1 ? "HCMC" : "NATIONAL");
+        expectedDemand.put(occupation.getId(), i == 1 ? "80" : "90");
+      }
+    }
+    entityManager.flush();
+    long logsBefore = count("recommendation_logs");
+    Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+    for (int size = 2; size <= 4; size++) {
+      var requested = ids.subList(0, size);
+      entityManager.clear();
+      entityManagerFactory.getCache().evictAll();
+      statistics.clear();
+      var result = comparisons.compare(candidate.getId(), requested.stream()
+          .map(String::valueOf).collect(java.util.stream.Collectors.joining(",")));
+      entityManager.flush();
+      long statements = statistics.getPrepareStatementCount();
+      long inserts = statistics.getEntityInsertCount();
+      long groupFetches = statistics.getEntityStatistics(OccupationGroup.class.getName()).getFetchCount();
+      System.out.printf("W5-T1 COMPARE SQL ids=%d: prepareStatementCount=%d, entityInsertCount=%d, groupEntityFetchCount=%d%n",
+          size, statements, inserts, groupFetches);
+      assertThat(statements).isEqualTo(5);
+      assertThat(groupFetches).isZero();
+      assertThat(statistics.getEntityFetchCount()).isZero();
+      assertThat(inserts).isZero();
+      assertThat(count("recommendation_logs")).isEqualTo(logsBefore);
+      assertThat(result).extracting(r -> r.occupationId()).containsExactlyElementsOf(requested);
+      assertThat(result).allSatisfy(item -> {
+        assertThat(item.matchedSkills()).hasSize(1);
+        assertThat(item.missingEssentialSkills()).hasSize(1);
+        String region = expectedRegions.get(item.occupationId());
+        if (region == null) {
+          assertThat(item.lmi()).isNull();
+          assertThat(item.scoreBreakdown().demandScore()).isEqualTo(50);
+        } else {
+          assertThat(item.lmi().region()).isEqualTo(region);
+          assertThat(item.lmi().demandScore())
+              .isEqualByComparingTo(expectedDemand.get(item.occupationId()));
+        }
+      });
+      if (size == 4) assertThat(result.get(3).groupName()).isNull();
+    }
   }
 
   private long count(String table) {

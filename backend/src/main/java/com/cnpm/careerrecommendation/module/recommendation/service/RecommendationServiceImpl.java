@@ -184,46 +184,8 @@ public class RecommendationServiceImpl implements RecommendationService {
             .findById(occupationId)
             .orElseThrow(() -> new ResourceNotFoundException("Occupation", "id", occupationId));
     List<UserSkill> mine = userSkills.findByUserId(userId);
-    Map<Long, UserSkill> mineById =
-        mine.stream().collect(Collectors.toMap(s -> s.getSkill().getId(), s -> s, (a, b) -> a));
     List<OccupationSkill> required = occupationSkills.findByOccupationIdWithSkills(occupationId);
-    List<MatchedSkillResponse> matched = new ArrayList<>();
-    List<MissingSkillResponse> essential = new ArrayList<>(), optional = new ArrayList<>();
-    for (var os : required) {
-      var s = os.getSkill();
-      var w = os.getImportanceWeight();
-      String importance = RecommendationEngine.importance(w);
-      var user = mineById.get(s.getId());
-      if (user != null)
-        matched.add(
-            new MatchedSkillResponse(
-                s.getId(), s.getName(), user.getProficiencyLevel(), importance, w));
-      else {
-        boolean req = Boolean.TRUE.equals(os.getIsRequired());
-        var m =
-            new MissingSkillResponse(
-                s.getId(),
-                s.getName(),
-                importance,
-                w,
-                RecommendationEngine.priority(req, w),
-                RecommendationEngine.recommendationNote(req, w));
-        (req ? essential : optional).add(m);
-      }
-    }
-    Comparator<BigDecimal> weights = Comparator.nullsFirst(Comparator.reverseOrder());
-    Comparator<MatchedSkillResponse> mc =
-        Comparator.comparing(MatchedSkillResponse::importanceWeight, weights)
-            .thenComparing(MatchedSkillResponse::skillId);
-    Comparator<MissingSkillResponse> xc =
-        Comparator.comparing(MissingSkillResponse::importanceWeight, weights)
-            .thenComparing(MissingSkillResponse::skillId);
-    matched.sort(mc);
-    essential.sort(xc);
-    optional.sort(xc);
-    double pct = engine.skillMatch(mine, required);
-    return new SkillGapResponse(
-        o.getId(), o.getTitle(), RecommendationEngine.round1(pct), matched, essential, optional);
+    return RecommendationSkillGapMapper.toResponse(engine, o, mine, required);
   }
 
   @Override
