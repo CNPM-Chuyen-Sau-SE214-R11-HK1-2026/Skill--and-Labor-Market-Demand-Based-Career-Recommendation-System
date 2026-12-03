@@ -162,6 +162,13 @@ class AdminTaxonomyPostgresIT {
 
         String adminOccupationPath = "/api/v1/admin/occupations/" + occupationId;
         String adminSkillPath = "/api/v1/admin/skills/" + skillId;
+        assertThat(send("GET", adminOccupationPath, null, null).statusCode()).isEqualTo(401);
+        assertThat(send("GET", adminOccupationPath, null, candidateUser).statusCode()).isEqualTo(403);
+        assertThat(send("GET", adminSkillPath, null, candidateUser).statusCode()).isEqualTo(403);
+        assertThat(send("GET", "/api/v1/admin/occupations/" + Long.MAX_VALUE, null, adminUser).statusCode()).isEqualTo(404);
+        assertThat(send("GET", "/api/v1/admin/skills/" + Long.MAX_VALUE, null, adminUser).statusCode()).isEqualTo(404);
+        assertThat(send("GET", "/api/v1/admin/occupations/0", null, adminUser).statusCode()).isEqualTo(400);
+
         var occupationDetail = send("GET", adminOccupationPath, null, adminUser);
         assertThat(occupationDetail.statusCode()).isEqualTo(200);
         assertThat(mapper.readTree(occupationDetail.body()).path("entrySalaryAvg").asInt()).isEqualTo(1000);
@@ -171,14 +178,14 @@ class AdminTaxonomyPostgresIT {
         assertThat(skillDetail.statusCode()).isEqualTo(200);
         assertThat(mapper.readTree(skillDetail.body()).path("skillType").asText()).isEqualTo("DOMAIN");
         assertThat(mapper.readTree(skillDetail.body()).path("description").asText()).isEqualTo("Detail test");
-        assertThat(send("GET", adminOccupationPath, null, candidateUser).statusCode()).isEqualTo(403);
-        assertThat(send("GET", adminSkillPath, null, candidateUser).statusCode()).isEqualTo(403);
 
         String historyPath = "/api/v1/occupations/" + occupationId + "/lmi-history";
         var empty = send("GET", historyPath, null, null);
         assertThat(empty.statusCode()).isEqualTo(200);
         assertThat(mapper.readTree(empty.body()).isEmpty()).isTrue();
         assertThat(send("GET", "/api/v1/occupations/0/lmi-history", null, null).statusCode()).isEqualTo(400);
+        assertThat(send("GET", "/api/v1/occupations/abc/lmi-history", null, null).statusCode()).isEqualTo(400);
+        assertThat(send("GET", historyPath + "?region=" + "A".repeat(51), null, null).statusCode()).isEqualTo(400);
         assertThat(send("GET", "/api/v1/occupations/" + Long.MAX_VALUE + "/lmi-history", null, null)
                 .statusCode()).isEqualTo(404);
 
@@ -197,6 +204,7 @@ class AdminTaxonomyPostgresIT {
         JsonNode points = mapper.readTree(history.body());
         assertThat(points.size()).isEqualTo(3);
         assertThat(points.get(0).path("snapshotDate").asText()).isEqualTo("2026-10-01");
+        assertThat(points.get(0).path("region").asText()).isEqualTo("HCMC");
         assertThat(points.get(1).path("region").asText()).isEqualTo("NATIONAL");
         assertThat(points.get(2).path("snapshotDate").asText()).isEqualTo("2026-11-01");
         assertThat(points.get(2).path("openJobPostingsCount").asInt(-1)).isZero();

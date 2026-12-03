@@ -1,7 +1,7 @@
 # Đặc tả Hợp đồng REST API Phân hệ Danh mục Nghề nghiệp & Kỹ năng (`/api/v1/occupations`, `/api/v1/skills`)
 
-* **Phiên bản:** 1.1.0 (Tuần 2 – `W2-T3`, mở rộng Tuần 4 – `W4-T3`)
-* **Chủ sở hữu hợp đồng (Owner):** Huỳnh Long Bảo Khanh (`W2-T3`, `W4-T3`)
+* **Phiên bản:** 1.2.0 (Tuần 2 – `W2-T3`, mở rộng Tuần 4 – `W4-T3`, Tuần 5 – `W5-T3`)
+* **Chủ sở hữu hợp đồng (Owner):** Huỳnh Long Bảo Khanh (`W2-T3`, `W4-T3`, `W5-T3`)
 * **Giao thức:** HTTPS / RESTful JSON
 * **Đường dẫn cơ sở (Base URL):** `/api/v1`
 * **Chuẩn định dạng:** JSON (`Content-Type: application/json; charset=utf-8`)
@@ -103,10 +103,11 @@ Dữ liệu được nạp thông qua bản di chuyển Flyway `V3__seed_taxonom
 * **Mã lỗi dự kiến:**
   * `404 Not Found`: Nghề nghiệp không tồn tại trong CSDL.
 
-* **Hiển thị tại frontend (W3-T5):** Trang `/occupations/:id` hiển thị
-  `marketIndicators` của kỳ mới nhất nếu có. Hợp đồng hiện tại chưa cung cấp
-  chuỗi theo thời gian hoặc phân vùng. Từ W4-T5, danh mục và chi tiết luôn
-  gọi API thật; xem [feature occupations](../../frontend/src/features/occupations/README.md).
+* **Hiển thị tại frontend (W3-T5 / W5-T5):** Trang `/occupations/:id` hiển thị
+  `marketIndicators` của kỳ mới nhất từ endpoint này và lấy chuỗi thời gian theo
+  vùng từ `GET /api/v1/occupations/{id}/lmi-history` (xem mục 4 bên dưới). Từ
+  W4-T5, danh mục và chi tiết luôn gọi API thật; xem
+  [feature occupations](../../frontend/src/features/occupations/README.md).
 
 ---
 
@@ -236,31 +237,45 @@ Dữ liệu được nạp thông qua bản di chuyển Flyway `V3__seed_taxonom
 * **Phản hồi thành công (`204 No Content`)**.
 * **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_PARAMETER`), `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (nếu nghề nghiệp hoặc ánh xạ không tồn tại).
 
-### 3.13. Đọc dữ liệu chỉnh sửa danh mục
+### 3.13. Đọc chi tiết quản trị phục vụ form chỉnh sửa (`W5-T3`)
+* **`GET /api/v1/admin/occupations/{id}`:** Trả về `AdminOccupationResponse` (`200 OK`) với đầy đủ trường giống phản hồi tạo/cập nhật nghề nghiệp (`id`, `code`, `title`, `groupId`, `groupName`, `description`, `industry`, `entrySalaryAvg`, `midSalaryAvg`, `createdAt`, `updatedAt`).
+* **`GET /api/v1/admin/skills/{id}`:** Trả về `AdminSkillResponse` (`200 OK`) với đầy đủ trường giống phản hồi tạo/cập nhật kỹ năng (`id`, `code`, `name`, `categoryId`, `categoryName`, `skillType`, `description`, `standardSource`, `createdAt`, `updatedAt`).
+* **Quyền truy cập:** Chỉ `ROLE_ADMIN`.
+* **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_PARAMETER` khi `id <= 0` hoặc sai kiểu), `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (`RESOURCE_NOT_FOUND`).
 
-- `GET /api/v1/admin/occupations/{id}` trả `AdminOccupationResponse`, cùng các trường với phản hồi tạo và cập nhật nghề.
-- `GET /api/v1/admin/skills/{id}` trả `AdminSkillResponse`, cùng các trường với phản hồi tạo và cập nhật kỹ năng.
-- Cả hai trả `200 OK` khi tìm thấy, `404 Not Found` nếu bản ghi không tồn tại, `400 Bad Request` khi ID không hợp lệ. Chỉ `ROLE_ADMIN` được truy cập.
+---
 
-## 4. Chuỗi thời gian nhu cầu thị trường
+## 4. Chuỗi thời gian nhu cầu thị trường (`GET /api/v1/occupations/{id}/lmi-history` — `W5-T3`)
 
-`GET /api/v1/occupations/{id}/lmi-history` là endpoint công khai. Tham số
-`region` không bắt buộc, được cắt khoảng trắng và chuẩn hóa chữ hoa, tối đa 50 ký tự.
-Bỏ qua `region` để lấy tất cả khu vực. Kết quả sắp tăng dần theo `snapshotDate`,
-sau đó theo `region`. Nghề tồn tại nhưng chưa có số liệu phù hợp trả `200 OK` với
-`[]`. ID không hợp lệ trả `400 Bad Request`, nghề không tồn tại trả `404 Not Found`.
-
-Ví dụ một điểm trong mảng phản hồi:
-
-```json
-{
-  "snapshotDate": "2026-11-01",
-  "region": "HCMC",
-  "demandScore": 82.50,
-  "growthRatePct": 4.25,
-  "openJobPostingsCount": 123,
-  "competitiveIndex": null
-}
-```
-
-Các chỉ số tùy chọn giữ giá trị `null` khi dữ liệu nguồn chưa cung cấp.
+* **Mã thao tác (Operation ID):** `getLmiHistory`
+* **Quyền truy cập:** Công khai (`Public`, `permitAll`).
+* **Tham số đường dẫn (Path Variable):** `id` (Long, số nguyên dương).
+* **Tham số truy vấn (Query Params):**
+  * `region` (String, optional): Tự động cắt khoảng trắng đầu/cuối và chuẩn hóa chữ hoa, tối đa `50` ký tự (ví dụ: `"HCMC"`, `"HANOI"`, `"NATIONAL"`). Bỏ trống để lấy toàn bộ khu vực.
+* **Thứ tự sắp xếp:** Tăng dần theo `snapshotDate ASC`, sau đó theo `region ASC`.
+* **Phản hồi thành công (`200 OK` — `List<OccupationLmiHistoryPoint>`):**
+  * Nếu nghề tồn tại nhưng chưa có dữ liệu LMI phù hợp, trả về `200 OK` kèm mảng rỗng `[]`.
+  * Các chỉ số tùy chọn (`growthRatePct`, `openJobPostingsCount`, `competitiveIndex`) giữ nguyên `null` khi dữ liệu nguồn chưa cung cấp.
+  ```json
+  [
+    {
+      "snapshotDate": "2026-10-01",
+      "region": "HCMC",
+      "demandScore": 82.50,
+      "growthRatePct": 10.00,
+      "openJobPostingsCount": 900,
+      "competitiveIndex": 2.40
+    },
+    {
+      "snapshotDate": "2026-11-01",
+      "region": "HCMC",
+      "demandScore": 86.00,
+      "growthRatePct": 11.20,
+      "openJobPostingsCount": 1050,
+      "competitiveIndex": null
+    }
+  ]
+  ```
+* **Mã lỗi dự kiến:**
+  * `400 Bad Request` (`INVALID_PARAMETER`): `id <= 0`, `id` không phải số nguyên, hoặc `region` vượt quá `50` ký tự.
+  * `404 Not Found` (`RESOURCE_NOT_FOUND`): Nghề nghiệp không tồn tại.
