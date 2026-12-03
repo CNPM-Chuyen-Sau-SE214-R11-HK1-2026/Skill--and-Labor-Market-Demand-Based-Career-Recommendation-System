@@ -1,5 +1,8 @@
 import type { FeatureRoute } from '../../routes';
+import type { UserRole } from '../../types/auth';
 import ProfilePage from './pages/ProfilePage';
+import SavedOccupationsPage from './pages/SavedOccupationsPage';
+const CANDIDATE_ROLES: UserRole[] = ['ROLE_CANDIDATE'];
 
 /**
  * Uses a single parent route with nested children ('/profile' and '/profile/skills')
@@ -7,6 +10,11 @@ import ProfilePage from './pages/ProfilePage';
  * preserving unsaved form state in ProfileEditForm.
  */
 const profileRoutes: FeatureRoute[] = [
+  {
+    path: '/profile/saved',
+    element: <SavedOccupationsPage />,
+    handle: { layout: 'candidate' as const, roles: CANDIDATE_ROLES },
+  },
   {
     path: '/profile',
     element: <ProfilePage />,

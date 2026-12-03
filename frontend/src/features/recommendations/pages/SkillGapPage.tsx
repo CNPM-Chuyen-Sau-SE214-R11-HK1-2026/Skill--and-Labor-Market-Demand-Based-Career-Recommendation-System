@@ -13,6 +13,7 @@ import type {
   MissingSkillItem,
 } from '../types/recommendation.types';
 import styles from './SkillGapPage.module.css';
+import { SaveOccupationButton } from '../../profile/components/SaveOccupationButton';
 
 function formatPercentage(value: number): string {
   if (!Number.isFinite(value)) {
@@ -113,6 +114,9 @@ const MissingSkillRow: React.FC<{ skill: MissingSkillItem }> = ({ skill }) => {
               {formatPriorityLabel(skill.priority)}
             </Badge>
           )}
+          {skill.requiredImportance && (
+            <Badge tone="info">{formatImportanceLabel(skill.requiredImportance)}</Badge>
+          )}
           {formattedWeight !== null && (
             <Badge tone="neutral">Trọng số: {formattedWeight}</Badge>
           )}
@@ -201,6 +205,11 @@ export const SkillGapPage: React.FC = () => {
       ) : (
         <>
           <header className={styles.heroCard}>
+            <div className={styles.stateActions}>
+              <SaveOccupationButton occupationId={skillGap.occupationId} occupationTitle={skillGap.occupationTitle} />
+              <Link to={`/recommendations/compare?ids=${skillGap.occupationId}`}>Chọn để so sánh</Link>
+              <Link to="/recommendations/history">Lịch sử gợi ý</Link>
+            </div>
             <div className={styles.heroTop}>
               <div className={styles.heroInfo}>
                 <span className={styles.eyebrow}>Chẩn đoán khoảng cách kỹ năng</span>

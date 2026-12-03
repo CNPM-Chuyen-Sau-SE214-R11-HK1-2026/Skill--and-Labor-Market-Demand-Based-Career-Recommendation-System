@@ -6,6 +6,7 @@ import type {
   WorkMode,
 } from '../types/profile.types';
 import { WORK_MODE_OPTIONS } from '../types/profile.types';
+import { MAX_EXPERIENCE_YEARS, validateExperienceYears } from '../utils/experienceValidation';
 import styles from './ProfileEditForm.module.css';
 
 export interface ProfileEditFormProps {
@@ -111,21 +112,18 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
 
     const yearsTrimmed = values.yearsOfExperience.trim();
     const parsedYears = yearsTrimmed === '' ? 0 : Number(yearsTrimmed);
-    if (Number.isNaN(parsedYears) || parsedYears < 0) {
-      errors.yearsOfExperience = 'Số năm kinh nghiệm phải lớn hơn hoặc bằng 0.';
-    } else if (parsedYears > 99.9) {
-      errors.yearsOfExperience = 'Số năm kinh nghiệm tối đa là 99.9 năm.';
-    }
+    const yearsError = validateExperienceYears(parsedYears);
+    if (yearsError) errors.yearsOfExperience = yearsError;
 
     const minTrimmed = values.expectedSalaryMin.trim();
     const maxTrimmed = values.expectedSalaryMax.trim();
     const parsedMin = minTrimmed === '' ? null : Number(minTrimmed);
     const parsedMax = maxTrimmed === '' ? null : Number(maxTrimmed);
 
-    if (parsedMin !== null && (Number.isNaN(parsedMin) || parsedMin < 0)) {
+    if (parsedMin !== null && (!Number.isFinite(parsedMin) || parsedMin < 0)) {
       errors.expectedSalaryMin = 'Mức lương tối thiểu phải lớn hơn hoặc bằng 0.';
     }
-    if (parsedMax !== null && (Number.isNaN(parsedMax) || parsedMax < 0)) {
+    if (parsedMax !== null && (!Number.isFinite(parsedMax) || parsedMax < 0)) {
       errors.expectedSalaryMax = 'Mức lương tối đa phải lớn hơn hoặc bằng 0.';
     }
     if (
@@ -146,7 +144,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
 
     const payload: UpdateCandidateProfileRequest = {
       headline: values.headline.trim() ? values.headline.trim() : null,
-      yearsOfExperience: Math.round(parsedYears * 10) / 10,
+      yearsOfExperience: parsedYears,
       expectedSalaryMin: parsedMin,
       expectedSalaryMax: parsedMax,
       preferredLocation: values.preferredLocation.trim()
@@ -193,8 +191,8 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
             type="number"
             inputMode="decimal"
             min="0"
-            max="99.9"
-            step="0.5"
+            max={MAX_EXPERIENCE_YEARS}
+            step="0.1"
             className={`${styles.input} ${
               fieldErrors.yearsOfExperience ? styles.inputError : ''
             }`}
