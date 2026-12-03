@@ -227,13 +227,38 @@ Nguong P95:
 
 Bao cao: docs/audit/week5-performance-report.md
 
-### Clean Reset
+### Clean Reset an toan
 
-Canh bao: -Clean -ConfirmDataLoss se xoa du lieu
-PostgreSQL cua Docker Compose project hien tai.
+Script: scripts/reset-demo.ps1
 
-Chi su dung tren moi truong test, sau khi sao luu.
+Kiem tra moi truong chinh, khong thay doi du lieu:
 
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -CheckOnly
+
+Kiem tra moi truong Docker rieng:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify -CheckOnly
+
+Khoi dong moi truong Docker rieng:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify
+
+Clean Reset moi truong Docker rieng:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify -Clean -ConfirmDataLoss
+
+Canh bao: Clean Reset se XOA du lieu PostgreSQL
+cua project career-w5t6-cleanverify.
+
+Script chan thao tac Clean neu khong co IsolatedVerify.
+
+Moi truong rieng:
+- Frontend: http://localhost:13000
+- Backend: http://localhost:18080
+- PostgreSQL: volume rieng, khong mo cong ra host
+
+Bang chung kiem thu:
+docs/audit/week5-clean-reset-verification.md
 ### CI/CD
 
 Workflow: .github/workflows/ci.yml

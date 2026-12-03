@@ -1,8 +1,8 @@
-
 param(
     [switch]$Clean,
     [switch]$ConfirmDataLoss,
-    [switch]$CheckOnly
+    [switch]$CheckOnly,
+    [switch]$IsolatedVerify
 )
 
 Set-StrictMode -Version Latest
@@ -20,18 +20,44 @@ function Invoke-Docker {
     }
 }
 
-if ($CheckOnly -and ($Clean -or $ConfirmDataLoss)) {
-    throw "CheckOnly cannot be combined with Clean."
+# Khong cho xoa database cua moi truong chinh.
+if ($Clean -and -not $IsolatedVerify) {
+    throw "Clean chi duoc phep khi dung -IsolatedVerify."
 }
 
 if ($Clean -and -not $ConfirmDataLoss) {
-    throw "Clean deletes PostgreSQL data. Add -ConfirmDataLoss to confirm."
+    throw "Can them -ConfirmDataLoss de xac nhan xoa du lieu test."
+}
+
+if ($CheckOnly -and ($Clean -or $ConfirmDataLoss)) {
+    throw "CheckOnly khong duoc ket hop voi Clean."
+}
+
+if ($ConfirmDataLoss -and -not $Clean) {
+    throw "ConfirmDataLoss chi su dung cung Clean."
+}
+
+$composeArgs = @("compose")
+
+if ($IsolatedVerify) {
+    $composeArgs += @(
+        "--project-name", "career-w5t6-cleanverify",
+        "--env-file", ".env",
+        "-f", "scripts/docker-compose.clean-verify.yml"
+    )
 }
 
 Push-Location $root
 
 try {
     Write-Host "===== W5-T6 DEMO ENVIRONMENT ====="
+
+    if ($IsolatedVerify) {
+        Write-Host "Mode: ISOLATED VERIFICATION"
+    }
+    else {
+        Write-Host "Mode: MAIN DEVELOPMENT"
+    }
 
     if (-not $CheckOnly) {
         & powershell.exe -NoProfile -ExecutionPolicy Bypass `
@@ -42,33 +68,52 @@ try {
         }
     }
 
-    Invoke-Docker -DockerArgs @("compose", "config", "--quiet")
+    Invoke-Docker -DockerArgs (
+        $composeArgs + @("config", "--quiet")
+    )
 
     if ($CheckOnly) {
         Write-Host "Configuration valid. No data changed."
-        Invoke-Docker -DockerArgs @("compose", "ps")
+
+        Invoke-Docker -DockerArgs (
+            $composeArgs + @("ps")
+        )
+
         return
     }
 
     $env:W4_DEMO_ACCOUNTS_ENABLED = "on"
 
     if ($Clean) {
-        Write-Warning "Deleting the current Compose project's database volume."
-        Invoke-Docker -DockerArgs @("compose", "down", "-v")
+        Write-Warning "Deleting ONLY the isolated test database volume."
+
+        Invoke-Docker -DockerArgs (
+            $composeArgs + @("down", "-v")
+        )
     }
 
-    Write-Host "===== STARTING DEMO SERVICES ====="
+    Write-Host "===== STARTING SERVICES ====="
 
-    Invoke-Docker -DockerArgs @(
-        "compose", "up", "-d", "--build", "--wait"
+    Invoke-Docker -DockerArgs (
+        $composeArgs + @("up", "-d", "--build", "--wait")
     )
 
     Write-Host "===== SERVICE STATUS ====="
-    Invoke-Docker -DockerArgs @("compose", "ps")
+
+    Invoke-Docker -DockerArgs (
+        $composeArgs + @("ps")
+    )
 
     Write-Host "===== DEMO READY ====="
-    Write-Host "Frontend: http://localhost:3000"
-    Write-Host "Backend:  http://localhost:8080"
+
+    if ($IsolatedVerify) {
+        Write-Host "Frontend: http://localhost:13000"
+        Write-Host "Backend:  http://localhost:18080"
+    }
+    else {
+        Write-Host "Frontend: http://localhost:3000"
+        Write-Host "Backend:  http://localhost:8080"
+    }
 }
 finally {
     Pop-Location
