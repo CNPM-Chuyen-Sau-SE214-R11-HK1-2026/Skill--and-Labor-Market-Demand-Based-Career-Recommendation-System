@@ -69,13 +69,13 @@ class RecommendationServiceImplTest {
     Occupation low = occ(2L, "Low"), high = occ(1L, "High");
     when(userskills.findByUserId(7L)).thenReturn(List.of(us));
     when(profiles.findByUserId(7L)).thenReturn(Optional.empty());
-    when(occupations.findAll()).thenReturn(List.of(low, high));
-    when(occSkills.findAll())
+    when(occupations.findAllWithGroup()).thenReturn(List.of(low, high));
+    when(occSkills.findByOccupationIdInWithSkills(List.of(2L, 1L)))
         .thenReturn(
             List.of(
                 new OccupationSkill(low, s, BigDecimal.ONE, true),
                 new OccupationSkill(high, s, BigDecimal.ONE, true)));
-    when(indicators.findLatestByOccupationIds(List.of(2L, 1L)))
+    when(indicators.findLatestSnapshotsByOccupationIds(List.of(2L, 1L)))
         .thenReturn(
             List.of(
                 new MarketDemandIndicator(low, "NATIONAL", new BigDecimal("20"), LocalDate.now()),
@@ -86,8 +86,9 @@ class RecommendationServiceImplTest {
     assertEquals(1L, result.get(0).occupationId());
     assertEquals(92.0, result.get(0).finalScore());
     verify(userskills).findByUserId(7L);
-    verify(occSkills).findAll();
-    verify(indicators).findLatestByOccupationIds(List.of(2L, 1L));
+    verify(occupations).findAllWithGroup();
+    verify(occSkills).findByOccupationIdInWithSkills(List.of(2L, 1L));
+    verify(indicators).findLatestSnapshotsByOccupationIds(List.of(2L, 1L));
     verify(occSkills, never()).findByOccupationId(anyLong());
     var captor = org.mockito.ArgumentCaptor.forClass(RecommendationLog.class);
     verify(logs, times(1)).save(captor.capture());
@@ -96,6 +97,36 @@ class RecommendationServiceImplTest {
     JsonNode json = mapper.readTree(captor.getValue().getInputSnapshotJson());
     assertEquals(10, json.get("limit").asInt());
     assertEquals(1, json.get("topRecommendations").get(0).get("occupationId").asLong());
+  }
+
+  @Test
+  @DisplayName("Recommendations count required skills only, retain weighted scoring, and allow no group")
+  void recommendationsCountOnlyRequiredSkillsForUngroupedOccupation() {
+    Skill requiredMatched = skill(1L, "Required matched");
+    Skill requiredMissing = skill(2L, "Required missing");
+    Skill optionalMatched = skill(3L, "Optional matched");
+    Occupation ungrouped = occ(1L, "Ungrouped occupation");
+    when(userskills.findByUserId(7L)).thenReturn(List.of(userSkill(requiredMatched), userSkill(optionalMatched)));
+    when(profiles.findByUserId(7L)).thenReturn(Optional.empty());
+    when(occupations.findAllWithGroup()).thenReturn(List.of(ungrouped));
+    when(occSkills.findByOccupationIdInWithSkills(List.of(1L)))
+        .thenReturn(
+            List.of(
+                new OccupationSkill(ungrouped, requiredMatched, BigDecimal.ONE, true),
+                new OccupationSkill(ungrouped, requiredMissing, BigDecimal.ONE, true),
+                new OccupationSkill(ungrouped, optionalMatched, BigDecimal.ONE, false)));
+    when(indicators.findLatestSnapshotsByOccupationIds(List.of(1L))).thenReturn(List.of());
+
+    var result = service.getRecommendations(7L, 10);
+
+    assertEquals(1, result.size());
+    assertNull(result.get(0).groupName());
+    assertEquals(1, result.get(0).matchedSkillsCount());
+    assertEquals(2, result.get(0).totalRequiredSkillsCount());
+    assertEquals(
+        "1 of 2 required skills matched; demand and preference fit: 50.0 and 50.0.",
+        result.get(0).explanation());
+    assertEquals(66.7, result.get(0).scoreBreakdown().skillMatchPct());
   }
 
   @Test
@@ -137,7 +168,13 @@ class RecommendationServiceImplTest {
     assertEquals(1, gap.matchedSkills().size());
     assertEquals(1, gap.missingEssentialSkills().size());
     assertEquals("CRITICAL", gap.missingEssentialSkills().get(0).priority());
+    assertEquals(
+        "Develop this required skill (CRITICAL priority; importance weight 0.80) to improve your match for this occupation.",
+        gap.missingEssentialSkills().get(0).recommendationNote());
     assertEquals(1, gap.missingOptionalSkills().size());
+    assertEquals(
+        "Develop this optional skill (MEDIUM priority; importance weight 0.40) to improve your match for this occupation.",
+        gap.missingOptionalSkills().get(0).recommendationNote());
   }
 
   @Test

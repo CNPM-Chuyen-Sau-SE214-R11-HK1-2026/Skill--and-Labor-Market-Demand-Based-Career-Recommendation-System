@@ -31,4 +31,14 @@ public interface OccupationSkillRepository extends JpaRepository<OccupationSkill
         ORDER BY os.importanceWeight DESC
     """)
     List<OccupationSkill> findByOccupationIdWithSkills(@Param("occupationId") Long occupationId);
+
+    @Query("""
+        SELECT os FROM OccupationSkill os
+        JOIN FETCH os.skill s
+        LEFT JOIN FETCH s.category
+        WHERE os.occupation.id IN :occupationIds
+        ORDER BY os.occupation.id, os.importanceWeight DESC, os.id
+    """)
+    List<OccupationSkill> findByOccupationIdInWithSkills(
+        @Param("occupationIds") List<Long> occupationIds);
 }

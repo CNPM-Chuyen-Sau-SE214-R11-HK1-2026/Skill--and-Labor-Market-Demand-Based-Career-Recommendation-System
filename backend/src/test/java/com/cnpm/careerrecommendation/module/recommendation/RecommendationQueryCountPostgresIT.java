@@ -12,6 +12,7 @@ import com.cnpm.careerrecommendation.entity.OccupationSkill;
 import com.cnpm.careerrecommendation.entity.UserSkill;
 import com.cnpm.careerrecommendation.module.recommendation.dto.RecommendationResponse;
 import com.cnpm.careerrecommendation.module.recommendation.service.RecommendationService;
+import com.cnpm.careerrecommendation.repository.MarketDemandIndicatorRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import java.math.BigDecimal;
@@ -22,6 +23,8 @@ import java.util.UUID;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -29,7 +32,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Characterizes the unoptimized service; fixture writes and audit logs roll back after the test. */
+/** Measures cold-context service SQL; fixture writes and audit logs roll back after the test. */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
@@ -42,14 +45,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class RecommendationQueryCountPostgresIT {
 
-  private static final int FIXTURE_OCCUPATIONS = 20;
   private static final int FIXTURE_GROUPS = 5;
-  private static final long CURRENT_STATEMENT_COUNT = 11;
+  private static final long OPTIMIZED_STATEMENT_COUNT = 6;
 
   @Autowired private EntityManager entityManager;
   @Autowired private EntityManagerFactory entityManagerFactory;
   @Autowired private JdbcTemplate jdbc;
   @Autowired private RecommendationService service;
+  @Autowired private MarketDemandIndicatorRepository indicators;
 
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
@@ -67,8 +70,10 @@ class RecommendationQueryCountPostgresIT {
     return value;
   }
 
-  @Test
-  void recordsCurrentTopTenStatementCountWithTwentyOccupationsAcrossFiveGroups() {
+  @ParameterizedTest
+  @ValueSource(ints = {20, 40})
+  void topTenHasConstantStatementCountAndNoGroupFetchesIncludingUngroupedOccupation(
+      int fixtureOccupations) {
     String suffix = UUID.randomUUID().toString().substring(0, 8);
     User candidate =
         new User(
@@ -89,13 +94,13 @@ class RecommendationQueryCountPostgresIT {
       groups.add(group);
     }
     List<Long> fixtureIds = new ArrayList<>();
-    for (int i = 0; i < FIXTURE_OCCUPATIONS; i++) {
+    for (int i = 0; i < fixtureOccupations; i++) {
       Occupation occupation =
           new Occupation(
               "REC-CO-" + suffix + "-" + i,
               "Query count occupation " + i,
               "IT",
-              groups.get(i % FIXTURE_GROUPS));
+              i == 0 ? null : groups.get(i % FIXTURE_GROUPS));
       entityManager.persist(occupation);
       fixtureIds.add(occupation.getId());
       entityManager.persist(new OccupationSkill(occupation, skill, BigDecimal.ONE, true));
@@ -115,10 +120,10 @@ class RecommendationQueryCountPostgresIT {
     long totalIndicators = count("market_demand_indicators");
     System.out.printf(
         "W5-T1 dataset: fixtureOccupations=%d, fixtureGroups=%d, fixtureSkills=1, fixtureUserSkills=1, fixtureMappings=%d, fixtureIndicators=%d; totalOccupations=%d, totalGroups=%d, totalMappings=%d, totalIndicators=%d%n",
-        FIXTURE_OCCUPATIONS,
+        fixtureOccupations,
         FIXTURE_GROUPS,
-        FIXTURE_OCCUPATIONS,
-        FIXTURE_OCCUPATIONS * 2,
+        fixtureOccupations,
+        fixtureOccupations * 2,
         totalOccupations,
         totalGroups,
         totalMappings,
@@ -139,27 +144,57 @@ class RecommendationQueryCountPostgresIT {
       long groupFetches =
           statistics.getEntityStatistics(OccupationGroup.class.getName()).getFetchCount();
       System.out.printf(
-          "W5-T1 CURRENT SQL sample=%d: prepareStatementCount=%d, queryExecutionCount=%d, entityInsertCount=%d, groupEntityFetchCount=%d%n",
+          "W5-T1 OPTIMIZED SQL sample=%d: prepareStatementCount=%d, queryExecutionCount=%d, entityInsertCount=%d, groupEntityFetchCount=%d%n",
           sample, statements, queries, inserts, groupFetches);
 
       assertThat(result).hasSize(10);
       assertThat(result)
           .extracting(RecommendationResponse::occupationId)
           .allMatch(fixtureIds::contains);
-      assertThat(result)
-          .extracting(RecommendationResponse::groupName)
-          .doesNotContainNull()
-          .hasSize(10);
-      assertThat(result.stream().map(RecommendationResponse::groupName).distinct().count())
+      assertThat(result.get(0).occupationId()).isEqualTo(fixtureIds.get(0));
+      assertThat(result.get(0).groupName()).isNull();
+      assertThat(result.stream().map(RecommendationResponse::groupName)
+          .filter(java.util.Objects::nonNull).distinct().count())
           .isEqualTo(FIXTURE_GROUPS);
-      // Characterization baseline, deliberately retained until the Phase 2 optimization.
       assertThat(statements)
-          .as("current unoptimized SQL statements, including one audit INSERT")
-          .isEqualTo(CURRENT_STATEMENT_COUNT);
+          .as("optimized SQL statements, including one audit INSERT; Phase 1 baseline was 11")
+          .isEqualTo(OPTIMIZED_STATEMENT_COUNT);
       assertThat(queries).isEqualTo(5);
       assertThat(inserts).isEqualTo(1);
-      assertThat(groupFetches).isEqualTo(5);
+      assertThat(groupFetches).isZero();
     }
+  }
+
+  @Test
+  void latestLmiQueryReturnsOneLatestRowPerOccupationAndRegionInDeterministicOrder() {
+    String suffix = UUID.randomUUID().toString().substring(0, 8);
+    Occupation first = new Occupation("LMI-A-" + suffix, "LMI A", "IT", null);
+    Occupation second = new Occupation("LMI-B-" + suffix, "LMI B", "IT", null);
+    entityManager.persist(first);
+    entityManager.persist(second);
+    LocalDate oldDate = LocalDate.of(2026, 10, 1);
+    LocalDate latestDate = LocalDate.of(2026, 11, 1);
+    entityManager.persist(new MarketDemandIndicator(first, "NATIONAL", BigDecimal.ONE, oldDate));
+    entityManager.persist(new MarketDemandIndicator(first, "HCMC", BigDecimal.ONE, oldDate));
+    MarketDemandIndicator national =
+        new MarketDemandIndicator(first, "NATIONAL", new BigDecimal("80"), latestDate);
+    MarketDemandIndicator hcmc =
+        new MarketDemandIndicator(first, "HCMC", new BigDecimal("90"), latestDate);
+    MarketDemandIndicator otherOccupation =
+        new MarketDemandIndicator(second, "NATIONAL", new BigDecimal("70"), oldDate.plusDays(1));
+    entityManager.persist(national);
+    entityManager.persist(hcmc);
+    entityManager.persist(new MarketDemandIndicator(second, "NATIONAL", BigDecimal.ONE, oldDate));
+    entityManager.persist(otherOccupation);
+    entityManager.flush();
+    entityManager.clear();
+
+    var latest = indicators.findLatestSnapshotsByOccupationIds(List.of(first.getId(), second.getId()));
+    assertThat(latest).extracting(MarketDemandIndicator::getId)
+        .containsExactly(hcmc.getId(), national.getId(), otherOccupation.getId());
+    assertThat(latest).extracting(MarketDemandIndicator::getDemandScore)
+        .containsExactly(new BigDecimal("90.00"), new BigDecimal("80.00"), new BigDecimal("70.00"));
+    System.out.println("W5-T1 latest LMI: historicalRows=6, latestRows=3, occupationRegionPairs=3, order=snapshotDate DESC,id DESC");
   }
 
   private long count(String table) {

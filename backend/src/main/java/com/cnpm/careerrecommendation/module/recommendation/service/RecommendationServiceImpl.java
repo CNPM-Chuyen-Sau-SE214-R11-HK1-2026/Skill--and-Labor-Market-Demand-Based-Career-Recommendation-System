@@ -74,14 +74,14 @@ public class RecommendationServiceImpl implements RecommendationService {
           "NO_SKILLS_DECLARED",
           "Please add at least one skill to your profile before requesting recommendations.");
     CandidateProfile profile = profiles.findByUserId(userId).orElse(null);
-    List<Occupation> all = occupations.findAll();
+    List<Occupation> all = occupations.findAllWithGroup();
     if (all.isEmpty()) return List.of();
     List<Long> ids = all.stream().map(Occupation::getId).toList();
     Map<Long, List<OccupationSkill>> byOccupation =
-        occupationSkills.findAll().stream()
+        occupationSkills.findByOccupationIdInWithSkills(ids).stream()
             .collect(Collectors.groupingBy(s -> s.getOccupation().getId()));
     Map<Long, List<MarketDemandIndicator>> byIndicator =
-        indicators.findLatestByOccupationIds(ids).stream()
+        indicators.findLatestSnapshotsByOccupationIds(ids).stream()
             .collect(Collectors.groupingBy(i -> i.getOccupation().getId()));
     List<RecommendationEngine.Ranked> ranked =
         all.stream()
@@ -102,14 +102,8 @@ public class RecommendationServiceImpl implements RecommendationService {
     for (var r : ranked) {
       var o = r.occupation();
       var score = r.score();
-      long matched =
-          r.skills().stream()
-              .filter(
-                  s ->
-                      mine.stream()
-                          .anyMatch(
-                              u -> Objects.equals(u.getSkill().getId(), s.getSkill().getId())))
-              .count();
+      List<OccupationSkill> requiredSkills = requiredSkills(r.skills());
+      long matched = matchedRequiredSkills(mine, requiredSkills);
       String group = o.getGroup() == null ? null : o.getGroup().getName();
       String growth =
           r.score().indicator() == null || r.score().indicator().getGrowthRatePct() == null
@@ -133,10 +127,10 @@ public class RecommendationServiceImpl implements RecommendationService {
                   FORMULA),
               growth,
               (int) matched,
-              r.skills().size(),
+              requiredSkills.size(),
               matched
                   + " of "
-                  + r.skills().size()
+                  + requiredSkills.size()
                   + " required skills matched; demand and preference fit: "
                   + RecommendationEngine.round1(score.demandScore())
                   + " and "
@@ -150,15 +144,8 @@ public class RecommendationServiceImpl implements RecommendationService {
   private void saveLog(
       Long userId, int limit, List<UserSkill> mine, List<RecommendationEngine.Ranked> ranked) {
     var first = ranked.get(0);
-    int matched =
-        (int)
-            first.skills().stream()
-                .filter(
-                    s ->
-                        mine.stream()
-                            .anyMatch(
-                                u -> Objects.equals(u.getSkill().getId(), s.getSkill().getId())))
-                .count();
+    int matched = (int) matchedRequiredSkills(mine, first.skills());
+    int requiredCount = requiredSkills(first.skills()).size();
     Map<String, Object> snapshot = new LinkedHashMap<>();
     snapshot.put("limit", limit);
     snapshot.put("userSkillIds", mine.stream().map(s -> s.getSkill().getId()).toList());
@@ -182,7 +169,7 @@ public class RecommendationServiceImpl implements RecommendationService {
               first.occupation(),
               BigDecimal.valueOf(RecommendationEngine.clamp(first.score().finalScore()))
                   .setScale(2, RoundingMode.HALF_UP),
-              first.skills().size() - matched,
+              requiredCount - matched,
               mapper.writeValueAsString(snapshot)));
     } catch (JsonProcessingException e) {
       throw new IllegalStateException("Could not serialize recommendation audit snapshot", e);
@@ -220,7 +207,7 @@ public class RecommendationServiceImpl implements RecommendationService {
                 importance,
                 w,
                 RecommendationEngine.priority(req, w),
-                "Develop this skill to improve your match for this occupation.");
+                RecommendationEngine.recommendationNote(req, w));
         (req ? essential : optional).add(m);
       }
     }
@@ -309,5 +296,18 @@ public class RecommendationServiceImpl implements RecommendationService {
     if (limit < 1 || limit > 50)
       throw new ApiException(
           HttpStatus.BAD_REQUEST, "INVALID_LIMIT", "Limit must be between 1 and 50");
+  }
+
+  private static List<OccupationSkill> requiredSkills(List<OccupationSkill> skills) {
+    return skills.stream().filter(s -> Boolean.TRUE.equals(s.getIsRequired())).toList();
+  }
+
+  private static long matchedRequiredSkills(
+      List<UserSkill> userSkills, List<OccupationSkill> occupationSkills) {
+    Set<Long> userSkillIds =
+        userSkills.stream().map(s -> s.getSkill().getId()).collect(Collectors.toSet());
+    return requiredSkills(occupationSkills).stream()
+        .filter(s -> userSkillIds.contains(s.getSkill().getId()))
+        .count();
   }
 }

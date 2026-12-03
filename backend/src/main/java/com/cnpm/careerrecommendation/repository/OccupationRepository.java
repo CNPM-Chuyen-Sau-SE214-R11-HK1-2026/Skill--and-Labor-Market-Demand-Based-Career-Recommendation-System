@@ -49,4 +49,10 @@ public interface OccupationRepository extends JpaRepository<Occupation, Long> {
     Page<Occupation> searchOccupations(@Param("groupId") Long groupId,
                                        @Param("keyword") String keyword,
                                        Pageable pageable);
+
+    @Query("SELECT o FROM Occupation o LEFT JOIN FETCH o.group")
+    List<Occupation> findAllWithGroup();
+
+    @Query("SELECT o FROM Occupation o LEFT JOIN FETCH o.group WHERE o.id IN :ids")
+    List<Occupation> findByIdInWithGroup(@Param("ids") List<Long> ids);
 }

@@ -262,6 +262,8 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
   ]
   ```
   *(Lưu ý: `groupName` có thể `null`; `marketGrowth` trả `"N/A"` khi nghề chưa có chỉ số tăng trưởng LMI.)*
+* **W5-T1 semantic correction:** `totalRequiredSkillsCount` counts only mappings with `isRequired == true`; `matchedSkillsCount` counts the candidate's matched required mappings. `explanation` uses those same required-only counts. Optional mappings still contribute to the weighted `skillMatchPct`; field names are unchanged.
+* **LMI selection:** fetch only the latest snapshot per `(occupation, region)`, ordered by `snapshotDate DESC, id DESC`. Select a preferred-location match, then `NATIONAL`, then the first available row in that deterministic order. Missing LMI contributes neutral `demandScore = 50` to scoring.
 * **Mã lỗi dự kiến:**
   * `400 Bad Request` (`NO_SKILLS_DECLARED`): Ứng viên chưa khai báo bất kỳ kỹ năng nào trong hồ sơ.
   * `400 Bad Request` (`INVALID_LIMIT`): Tham số `limit` nằm ngoài khoảng `[1, 50]`.
@@ -310,7 +312,7 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
         "requiredImportance": "HIGH",
         "importanceWeight": 0.90,
         "priority": "CRITICAL",
-        "recommendationNote": "Develop this skill to improve your match for this occupation."
+        "recommendationNote": "Develop this required skill (CRITICAL priority; importance weight 0.90) to improve your match for this occupation."
       }
     ],
     "missingOptionalSkills": [
@@ -320,12 +322,13 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
         "requiredImportance": "MEDIUM",
         "importanceWeight": 0.50,
         "priority": "MEDIUM",
-        "recommendationNote": "Develop this skill to improve your match for this occupation."
+        "recommendationNote": "Develop this optional skill (MEDIUM priority; importance weight 0.50) to improve your match for this occupation."
       }
     ]
   }
   ```
   *(Lưu ý: `requiredImportance` nhận `HIGH` (`>= 0.70`), `MEDIUM` (`>= 0.40`), `LOW` (`< 0.40`); `priority` nhận `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`.)*
+* **FR-17:** missing essential skills precede optional development goals; within each list order by `importanceWeight DESC`, then `skillId ASC`. `recommendationNote` describes required/optional status and weight-based priority rather than suggesting unverified courses. Required weight `>= 0.70` is `CRITICAL`, other required is `HIGH`; optional weight `>= 0.40` is `MEDIUM`, otherwise `LOW`.
 * **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_PARAMETER`), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
 
 > [!NOTE]

@@ -135,6 +135,19 @@ public class RecommendationEngine {
     return required && w >= .70 ? "CRITICAL" : required ? "HIGH" : w >= .40 ? "MEDIUM" : "LOW";
   }
 
+  public static String recommendationNote(boolean required, BigDecimal weight) {
+    String requirement = required ? "required" : "optional";
+    String importanceWeight =
+        (weight == null ? BigDecimal.ZERO : weight).setScale(2, RoundingMode.HALF_UP).toPlainString();
+    return "Develop this "
+        + requirement
+        + " skill ("
+        + priority(required, weight)
+        + " priority; importance weight "
+        + importanceWeight
+        + ") to improve your match for this occupation.";
+  }
+
   public static Comparator<Ranked> rankingOrder() {
     return Comparator.comparingDouble((Ranked r) -> r.score.finalScore())
         .reversed()
