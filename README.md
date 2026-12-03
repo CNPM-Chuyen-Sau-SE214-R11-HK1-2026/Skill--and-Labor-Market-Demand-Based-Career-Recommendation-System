@@ -181,3 +181,89 @@ Hệ thống hỗ trợ chạy toàn bộ dịch vụ (PostgreSQL, Spring Boot B
    ```bash
    docker compose down
    ```
+
+---
+
+## 8. Demo Docker va kiem thu W5-T6
+
+### Khoi dong he thong
+
+Yeu cau: Docker Desktop, Docker Compose, PowerShell va Python 3.12+.
+
+Chay script scripts/reset-demo.ps1 de khoi tao moi truong
+va khoi dong PostgreSQL, Backend, Frontend.
+
+Frontend: http://localhost:3000
+Backend: http://localhost:8080
+Health: http://localhost:8080/api/health
+
+### Kiem tra an toan
+
+Chay reset-demo.ps1 voi tham so -CheckOnly de kiem tra
+Docker Compose ma khong thay doi du lieu.
+
+### Kiem thu E2E
+
+Khai bao W4_DEMO_CANDIDATE_PASSWORD va
+W4_DEMO_ADMIN_PASSWORD trong PowerShell.
+
+Chay: py -3 -B scripts/test-week5-e2e.py
+
+E2E bao phu Health, Auth, Profile, Skills,
+Saved Occupations, LMI History, Recommendations,
+Skill Gap, Recommendation History va Admin APIs.
+
+Recommendation Compare dang cho API W5-T1.
+
+### Benchmark
+
+Chay: py -3 -B scripts/benchmark-week5.py
+
+Moi API duoc do voi 50 request dong thoi.
+
+Nguong P95:
+- API doc: duoi 300 ms
+- Recommendation Top 10: duoi 500 ms
+
+Bao cao: docs/audit/week5-performance-report.md
+
+### Clean Reset an toan
+
+Script: scripts/reset-demo.ps1
+
+Kiem tra moi truong chinh, khong thay doi du lieu:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -CheckOnly
+
+Kiem tra moi truong Docker rieng:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify -CheckOnly
+
+Khoi dong moi truong Docker rieng:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify
+
+Clean Reset moi truong Docker rieng:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify -Clean -ConfirmDataLoss
+
+Canh bao: Clean Reset se XOA du lieu PostgreSQL
+cua project career-w5t6-cleanverify.
+
+Script chan thao tac Clean neu khong co IsolatedVerify.
+
+Moi truong rieng:
+- Frontend: http://localhost:13000
+- Backend: http://localhost:18080
+- PostgreSQL: volume rieng, khong mo cong ra host
+
+Bang chung kiem thu:
+docs/audit/week5-clean-reset-verification.md
+### CI/CD
+
+Workflow: .github/workflows/ci.yml
+
+Bao gom Backend Tests, Frontend Build,
+Docker Integration, W4 E2E va W5 E2E.
+
+Khong commit file .env, JWT secret hoac mat khau that.

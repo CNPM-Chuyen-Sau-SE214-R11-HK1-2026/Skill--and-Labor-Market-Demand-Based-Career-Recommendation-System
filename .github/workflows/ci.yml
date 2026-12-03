@@ -218,6 +218,14 @@ jobs:
           W4_DEMO_ADMIN_PASSWORD: "AdminDemoW4!2026"
         run: python backend/src/test/runtime/w5t2-smoke.py
 
+      - name: Run W5-T6 expanded E2E
+        shell: bash
+        env:
+          W4_DEMO_CANDIDATE_PASSWORD: "CandidateDemoW4!2026"
+          W4_DEMO_ADMIN_PASSWORD: "AdminDemoW4!2026"
+        run: |
+          set -euo pipefail
+          python -B scripts/test-week5-e2e.py
       # Diagnostics when a CI step fails
       - name: Show Docker logs on failure
         if: failure()
