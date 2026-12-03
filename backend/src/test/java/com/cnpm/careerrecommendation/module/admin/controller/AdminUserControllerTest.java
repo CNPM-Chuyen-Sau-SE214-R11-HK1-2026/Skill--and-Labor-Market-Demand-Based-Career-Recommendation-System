@@ -247,6 +247,28 @@ class AdminUserControllerTest {
                 .andExpect(jsonPath("$.totalRecommendationLogs").value(4));
     }
 
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void conflictingStatusFiltersHaveDocumentedErrorWithoutServiceCall() throws Exception {
+        for (String query : List.of("?status=UNKNOWN", "?active=true&status=INACTIVE")) {
+            mockMvc.perform(get("/api/v1/admin/users" + query))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("INVALID_USER_STATUS"))
+                    .andExpect(jsonPath("$.errors").isArray());
+        }
+        org.mockito.Mockito.verifyNoInteractions(adminService);
+    }
+
+    @Test
+    void missingActiveBodyIsRejectedWithoutMutation() throws Exception {
+        mockMvc.perform(patch("/api/v1/admin/users/2/status")
+                        .with(authentication(adminAuthentication()))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+        org.mockito.Mockito.verifyNoInteractions(adminService);
+    }
+
     private UsernamePasswordAuthenticationToken adminAuthentication() {
         AuthenticatedUser principal = new AuthenticatedUser(1L, "admin@example.com", Role.ROLE_ADMIN);
         return new UsernamePasswordAuthenticationToken(principal, null,

@@ -266,6 +266,39 @@ class AdminServiceTest {
         assertEquals(new AdminStatsResponse(0, 0, 0, 0, 0, 0), stats);
     }
 
+    @Test
+    void missingStatusRequestIsRejectedBeforeDatabase() {
+        for (UpdateUserStatusRequest request : new UpdateUserStatusRequest[]{null, new UpdateUserStatusRequest(null)}) {
+            ApiException error = assertThrows(ApiException.class,
+                    () -> service.updateUserStatus(2L, request, 1L));
+            assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+            assertEquals("INVALID_USER_STATUS", error.getErrorCode());
+        }
+        org.mockito.Mockito.verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    void invalidTargetIdsReturn404WithoutQueryOrSave() {
+        for (Long id : new Long[]{null, 0L, -1L}) {
+            ApiException error = assertThrows(ApiException.class,
+                    () -> service.updateUserStatus(id, new UpdateUserStatusRequest(false), 1L));
+            assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+            assertEquals("USER_NOT_FOUND", error.getErrorCode());
+        }
+        org.mockito.Mockito.verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    void nullRoleRequestAndNullPageableFailBeforeDatabase() {
+        ApiException roleError = assertThrows(ApiException.class, () -> service.updateUserRole(2L, null, 1L));
+        assertEquals("INVALID_ROLE", roleError.getErrorCode());
+        assertEquals(HttpStatus.BAD_REQUEST, roleError.getStatus());
+        ApiException pageError = assertThrows(ApiException.class, () -> service.listUsers(null, null, null, null));
+        assertEquals("INVALID_PAGINATION", pageError.getErrorCode());
+        assertEquals(HttpStatus.BAD_REQUEST, pageError.getStatus());
+        org.mockito.Mockito.verifyNoInteractions(userRepository);
+    }
+
     private User user(Long id, String email, Role role, boolean active) {
         User user = new User(email, "secret-hash", "Test User", role);
         user.setId(id);

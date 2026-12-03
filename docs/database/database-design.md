@@ -4,7 +4,7 @@
 **Cơ chế ORM:** Spring Data JPA / Hibernate  
 **Công cụ quản lý Migration:** Flyway ([`ADR-0002`](../decisions/ADR-0002-database-migration-tool.md))<br/>
 **Chiến lược Hibernate ddl-auto:** `validate` (nghiêm cấm `create`, `create-drop`, `update` trên môi trường chuẩn)<br/>
-**Trạng thái thiết kế:** Đã hoàn thành thiết kế Baseline Schema (10 bảng thực thể cốt lõi)
+**Trạng thái thiết kế:** Baseline V1 gồm 10 bảng; V6 (W5-T2) bổ sung saved_occupations, tổng 11 bảng nghiệp vụ.
 
 ---
 
@@ -42,6 +42,15 @@ erDiagram
     users ||--o| candidate_profiles : "sở hữu (1:1)"
     users ||--o{ user_skills : "khai báo (1:N)"
     users ||--o{ recommendation_logs : "lưu lịch sử (1:N)"
+    users ||--o{ saved_occupations : "lưu nghề quan tâm (1:N)"
+    occupations ||--o{ saved_occupations : "được quan tâm (1:N)"
+
+    saved_occupations {
+        bigserial id PK
+        bigint user_id FK
+        bigint occupation_id FK
+        timestamptz created_at
+    }
 
     skill_categories ||--o{ skills : "phân loại (1:N)"
     skills ||--o{ user_skills : "thuộc về (1:N)"
@@ -328,6 +337,22 @@ Lưu kết quả chạy thuật toán gợi ý của ứng viên để đánh gi
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Thời điểm tạo |
 
 ---
+
+### 3.11. Bảng `saved_occupations` (W5-T2 / FR-19)
+
+Migration: `V6__add_saved_occupations.sql`, do W5-T2 sở hữu. Bảng lưu nghề quan tâm theo tài khoản,
+không phụ thuộc việc đã khởi tạo `candidate_profiles`.
+
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| id | BIGSERIAL | PRIMARY KEY |
+| user_id | BIGINT | NOT NULL, FK users(id) ON DELETE CASCADE |
+| occupation_id | BIGINT | NOT NULL, FK occupations(id) ON DELETE CASCADE |
+| created_at | TIMESTAMPTZ | NOT NULL DEFAULT CURRENT_TIMESTAMP |
+
+`uq_saved_occupations_user_occupation` bảo đảm UNIQUE(user_id, occupation_id).
+`idx_saved_occupations_user_created(user_id, created_at DESC, id DESC)` hỗ trợ danh sách chính chủ mới nhất trước;
+`idx_saved_occupations_occupation(occupation_id)` hỗ trợ FK cascade. DDL dùng IF NOT EXISTS để chạy lại an toàn.
 
 ## 4. Chiến lược chỉ mục (Indexing Strategy)
 

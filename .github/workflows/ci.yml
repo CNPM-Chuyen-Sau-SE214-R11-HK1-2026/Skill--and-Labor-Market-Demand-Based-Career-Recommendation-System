@@ -1,6 +1,6 @@
 
 # W4-T6 - Backend, Frontend, Week 3 and Week 4 E2E Integration
-name: CI - Backend, Frontend and W3-W4 Integration
+name: CI - Backend, Frontend and W3-W5 Integration
 
 on:
   push:
@@ -52,16 +52,8 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
 
-      - name: Run backend unit tests
-        run: mvn -B -ntp -f backend/pom.xml clean test
-
-      - name: Run PostgreSQL integration tests
-        run: >-
-          mvn -B -ntp -f backend/pom.xml
-          -Ppostgres-it
-          test-compile
-          failsafe:integration-test
-          failsafe:verify
+      - name: Verify backend unit tests, PostgreSQL IT and coverage gates
+        run: mvn -B -ntp -f backend/pom.xml -Ppostgres-it clean verify
 
   # JOB 2: Frontend build
   frontend-build:
@@ -87,18 +79,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test Admin API filter and merged endpoints
+        run: node --test tests/admin-api.test.cjs
+
       - name: Build frontend
         run: npm run build
 
   # JOB 3: Week 3 and Week 4 Docker E2E
   week3-integration:
-    name: Week 3 + Week 4 - Docker API Integration
+    name: Week 3 + Week 4 + Week 5 - Docker API Integration
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     # Demo accounts are enabled only for this CI test job.
     env:
       W4_DEMO_ACCOUNTS_ENABLED: "on"
+      COMPOSE_PROJECT_NAME: career-w5t2
 
     steps:
       - name: Checkout source
@@ -215,6 +211,12 @@ jobs:
           python --version
           python -m py_compile scripts/test-week4-e2e.py
           python scripts/test-week4-e2e.py
+
+      - name: Run W5-T2 saved occupations and Admin smoke
+        shell: bash
+        env:
+          W4_DEMO_ADMIN_PASSWORD: "AdminDemoW4!2026"
+        run: python backend/src/test/runtime/w5t2-smoke.py
 
       # Diagnostics when a CI step fails
       - name: Show Docker logs on failure

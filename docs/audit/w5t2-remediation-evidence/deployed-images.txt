@@ -1,0 +1,2 @@
+﻿/career-w5t2-backend sha256:649fc2287b816e93fa50437f2c2ae78e67a8ef6ed4808dc9b111d4250b4b0d21 healthy
+/career-w5t2-verify-backend sha256:649fc2287b816e93fa50437f2c2ae78e67a8ef6ed4808dc9b111d4250b4b0d21 healthy

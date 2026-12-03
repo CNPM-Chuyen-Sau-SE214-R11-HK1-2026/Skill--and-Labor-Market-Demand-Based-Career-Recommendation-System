@@ -27,6 +27,17 @@ kiểm tra JWT với vai trò `ROLE_ADMIN` trên các endpoint `/api/v1/admin/**
 | Nạp dữ liệu | `POST /admin/lmi/import` theo [hợp đồng LMI](../api/lmi.md) |
 | Chi tiết nghề | `GET /occupations/{id}`, `GET /occupations/{id}/lmi-history` theo [hợp đồng Taxonomy](../api/taxonomy.md) |
 
+### Tương thích bộ lọc Users sau đồng bộ W5-T2/W5-T5
+
+`UsersPage` chuẩn hóa email và bộ lọc trước khi gọi `adminApi.users`:
+`email?: string`, `role?: string`, `active?: boolean`, `page`, `size`.
+Adapter chuyển tiếp các tham số này và `AbortSignal`, không đổi email thành `query`
+và không bỏ giá trị `active=false`. Giữ các API đổi vai trò, danh mục và gán kỹ năng
+đã tích hợp trong W5-T5; không khôi phục demo mode hoặc interface `query` cũ.
+
+Kiểm tra adapter bằng `node --test tests/admin-api.test.cjs` trong `frontend/`.
+Test này cô lập HTTP client để kiểm tra request; không thay thế nghiệm thu HTTP/backend thật.
+
 ## Kịch bản nghiệm thu
 
 | ID | Thao tác | Kết quả mong đợi |

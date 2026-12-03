@@ -36,6 +36,11 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
         write(request, response, HttpStatus.FORBIDDEN, "Origin hoặc yêu cầu CORS không được cho phép");
     }
 
+    public void serviceUnavailable(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        write(request, response, HttpStatus.SERVICE_UNAVAILABLE,
+                "Dịch vụ xác thực tạm thời gián đoạn. Vui lòng thử lại sau.");
+    }
+
     private void write(HttpServletRequest request, HttpServletResponse response,
                        HttpStatus status, String message) throws IOException {
         response.setStatus(status.value());

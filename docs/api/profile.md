@@ -1,6 +1,6 @@
 # Đặc tả Hợp đồng REST API Phân hệ Hồ sơ Ứng viên & Kỹ năng cá nhân (`/api/v1/profile`)
 
-* **Phiên bản:** 1.0.0 (Tuần 2)
+* **Phiên bản:** 1.1.0 (W5-T2: saved occupations)
 * **Chủ sở hữu hợp đồng (Owner):** Phạm Ngọc Gia Khang (W2-T2)
 * **Giao thức:** HTTPS / RESTful JSON
 * **Đường dẫn cơ sở (Base URL):** `/api/v1/profile`
@@ -195,6 +195,55 @@ Các lỗi nghiệp vụ dùng cấu trúc `ErrorResponse` chung:
 
 `error` nhận `INVALID_SKILL_REQUEST` (400), `SKILL_NOT_FOUND` (404) hoặc `SKILL_ALREADY_EXISTS` (409) theo các trường hợp ở trên. Response không chứa SQL, constraint name hoặc stack trace.
 
+## 3. Lưu nghề quan tâm — FR-19 / UC-20 (W5-T2)
+
+Danh tính lấy duy nhất từ `AuthenticatedUser`. Các API này dùng tài khoản, không yêu cầu đã tạo CandidateProfile.
+Không nhận owner ID từ client. Chỉ `ROLE_CANDIDATE` được phép; thiếu JWT trả 401, Admin trả 403.
+GET/POST/DELETE của saved occupations không nhận request body. Mọi body không rỗng,
+kể cả `{}`, `null`, whitespace, JSON sai hoặc chunked, trả 400 `INVALID_SAVED_OCCUPATION_REQUEST`
+trước khi gọi service; không tạo/xóa bookmark. Client chỉ gửi occupationId trong path cho POST/DELETE.
+Nếu database không khả dụng ở bước kiểm tra User trong JWT filter, trả 503 `Service Unavailable`
+với path gốc; không biến lỗi dịch vụ thành 401 hoặc xóa phiên của client.
+
+### 3.1. `GET /api/v1/profile/saved-occupations`
+
+Trả HTTP 200 và mảng các nghề của ứng viên hiện tại, mới lưu trước (`created_at DESC, id DESC`).
+Không phân trang trong phiên bản này; chưa lưu nghề trả `[]`.
+
+```json
+[
+  {
+    "occupationId": 12,
+    "occupationCode": "SOC-15-1252",
+    "occupationTitle": "Software Developer",
+    "industry": "Công nghệ thông tin",
+    "savedAt": "2026-12-01T09:00:00Z"
+  }
+]
+```
+
+`industry` có thể null. Không trả entity, user ID hoặc thông tin xác thực.
+
+### 3.2. `POST /api/v1/profile/saved-occupations/{occupationId}`
+
+Không có request body. `occupationId` là Long dương của danh mục nghề.
+Trả HTTP 200 và một đối tượng theo mục 3.1. Lưu lại nghề đã lưu là idempotent: trả cùng đối tượng,
+giữ nguyên `savedAt`, không tạo bản ghi thứ hai. Hai request đồng thời cũng chỉ tạo một bản ghi.
+
+- 400 `INVALID_SAVED_OCCUPATION_REQUEST`: ID sai kiểu, tràn Long hoặc không dương.
+- 404 `OCCUPATION_NOT_FOUND`: nghề không tồn tại.
+
+### 3.3. `DELETE /api/v1/profile/saved-occupations/{occupationId}`
+
+Bỏ lưu theo cặp `(authenticated userId, occupationId)`. Thành công trả 204, body rỗng.
+ID sai trả 400 `INVALID_SAVED_OCCUPATION_REQUEST`.
+Chưa lưu hoặc chỉ có user khác lưu trả cùng 404 `SAVED_OCCUPATION_NOT_FOUND`; không thay đổi dữ liệu user khác.
+Lưu cùng một nghề cho hai tài khoản là hợp lệ.
+
+### 3.4. ErrorResponse
+
+Dùng cấu trúc chung `timestamp, status, error, message, path, errors` như mục 2.7.
+Lỗi không chứa SQL, stack trace, constraint name hoặc dữ liệu của tài khoản khác.
 ## 3. Lưu nghề quan tâm — W5-T2
 
 Frontend W5-T4 đã tích hợp theo hợp đồng trên nhánh `origin/feat/w5-t2-saved-occupations` tại `ff6960dbfc24c31e733e3437f31fa32fb3f5d496`. Backend của nhánh frontend hiện tại chưa chứa controller W5-T2; môi trường chạy cần triển khai backend có W5-T2 trước khi dùng lưu nghề. Không dùng mock thay thế khi endpoint chưa có.

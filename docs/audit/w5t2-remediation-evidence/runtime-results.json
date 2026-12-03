@@ -1,0 +1,546 @@
+[
+  {
+    "name": "Empty list without CandidateProfile",
+    "passed": true,
+    "actual": []
+  },
+  {
+    "name": "Save and exact safe fields",
+    "passed": true,
+    "actual": {
+      "occupationId": 7,
+      "occupationCode": "SOC-15-1260",
+      "occupationTitle": "AI / Machine Learning Engineer / Kỹ sư trí tuệ nhân tạo",
+      "industry": "Công nghệ Thông tin",
+      "savedAt": "2026-12-01T10:33:58.554383Z"
+    }
+  },
+  {
+    "name": "Idempotent save preserves timestamp",
+    "passed": true,
+    "actual": {
+      "occupationId": 7,
+      "occupationCode": "SOC-15-1260",
+      "occupationTitle": "AI / Machine Learning Engineer / Kỹ sư trí tuệ nhân tạo",
+      "industry": "Công nghệ Thông tin",
+      "savedAt": "2026-12-01T10:33:58.554383Z"
+    }
+  },
+  {
+    "name": "Eight concurrent first saves produce one row",
+    "passed": true,
+    "actual": {
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 1
+    }
+  },
+  {
+    "name": "Owner query cannot override authentication",
+    "passed": true,
+    "actual": []
+  },
+  {
+    "name": "IDOR delete denied",
+    "passed": true,
+    "actual": {
+      "timestamp": "2026-12-01T10:34:02.306493843Z",
+      "status": 404,
+      "error": "SAVED_OCCUPATION_NOT_FOUND",
+      "message": "Không tìm thấy nghề đã lưu của ứng viên.",
+      "path": "/api/v1/profile/saved-occupations/7",
+      "errors": []
+    }
+  },
+  {
+    "name": "IDOR leaves two owner rows",
+    "passed": true,
+    "actual": null
+  },
+  {
+    "name": "POST invalid ID abc",
+    "passed": true,
+    "actual": 400
+  },
+  {
+    "name": "POST invalid ID 0",
+    "passed": true,
+    "actual": 400
+  },
+  {
+    "name": "POST invalid ID -1",
+    "passed": true,
+    "actual": 400
+  },
+  {
+    "name": "POST invalid ID 9223372036854775808",
+    "passed": true,
+    "actual": 400
+  },
+  {
+    "name": "POST invalid ID 1.5",
+    "passed": true,
+    "actual": 400
+  },
+  {
+    "name": "DELETE invalid ID abc",
+    "passed": true,
+    "actual": 400
+  },
+  {
+    "name": "DELETE invalid ID 0",
+    "passed": true,
+    "actual": 400
+  },
+  {
+    "name": "DELETE invalid ID -1",
+    "passed": true,
+    "actual": 400
+  },
+  {
+    "name": "DELETE invalid ID 9223372036854775808",
+    "passed": true,
+    "actual": 400
+  },
+  {
+    "name": "DELETE invalid ID 1.5",
+    "passed": true,
+    "actual": 400
+  },
+  {
+    "name": "Missing occupation returns 404",
+    "passed": true,
+    "actual": {
+      "timestamp": "2026-12-01T10:34:05.610631191Z",
+      "status": 404,
+      "error": "OCCUPATION_NOT_FOUND",
+      "message": "Không tìm thấy nghề nghiệp.",
+      "path": "/api/v1/profile/saved-occupations/9223372036854775807",
+      "errors": []
+    }
+  },
+  {
+    "name": "anonymous GET",
+    "passed": true,
+    "actual": 401
+  },
+  {
+    "name": "anonymous POST",
+    "passed": true,
+    "actual": 401
+  },
+  {
+    "name": "anonymous DELETE",
+    "passed": true,
+    "actual": 401
+  },
+  {
+    "name": "invalid token GET",
+    "passed": true,
+    "actual": 401
+  },
+  {
+    "name": "invalid token POST",
+    "passed": true,
+    "actual": 401
+  },
+  {
+    "name": "invalid token DELETE",
+    "passed": true,
+    "actual": 401
+  },
+  {
+    "name": "admin GET",
+    "passed": true,
+    "actual": 403
+  },
+  {
+    "name": "admin POST",
+    "passed": true,
+    "actual": 403
+  },
+  {
+    "name": "admin DELETE",
+    "passed": true,
+    "actual": 403
+  },
+  {
+    "name": "Unsupported method 405",
+    "passed": true,
+    "actual": {
+      "timestamp": "2026-12-01T10:34:05.966645412Z",
+      "status": 405,
+      "error": "Method Not Allowed",
+      "message": "Phương thức HTTP không được hỗ trợ",
+      "path": "/api/v1/profile/saved-occupations/7",
+      "errors": []
+    }
+  },
+  {
+    "name": "Profile contract rejects unsupported owner body",
+    "passed": true,
+    "actual": {
+      "status": 400,
+      "response": {
+        "timestamp": "2026-12-01T10:34:06.005377494Z",
+        "status": 400,
+        "error": "INVALID_SAVED_OCCUPATION_REQUEST",
+        "message": "Endpoint này không nhận request body.",
+        "path": "/api/v1/profile/saved-occupations/7",
+        "errors": []
+      }
+    }
+  },
+  {
+    "name": "Unexpected owner body cannot write another owner",
+    "passed": true,
+    "actual": null
+  },
+  {
+    "name": "Admin validation page=abc",
+    "passed": true,
+    "actual": {
+      "timestamp": "2026-12-01T10:34:09.438321665Z",
+      "status": 400,
+      "error": "INVALID_ADMIN_REQUEST",
+      "message": "Query or path parameter has an invalid type",
+      "path": "/api/v1/admin/users",
+      "errors": []
+    }
+  },
+  {
+    "name": "Admin validation size=abc",
+    "passed": true,
+    "actual": {
+      "timestamp": "2026-12-01T10:34:09.465434490Z",
+      "status": 400,
+      "error": "INVALID_ADMIN_REQUEST",
+      "message": "Query or path parameter has an invalid type",
+      "path": "/api/v1/admin/users",
+      "errors": []
+    }
+  },
+  {
+    "name": "Admin validation active=invalid",
+    "passed": true,
+    "actual": {
+      "timestamp": "2026-12-01T10:34:09.517053768Z",
+      "status": 400,
+      "error": "INVALID_ADMIN_REQUEST",
+      "message": "Query or path parameter has an invalid type",
+      "path": "/api/v1/admin/users",
+      "errors": []
+    }
+  },
+  {
+    "name": "Admin validation page=21474837&size=100",
+    "passed": true,
+    "actual": {
+      "timestamp": "2026-12-01T10:34:09.576054386Z",
+      "status": 400,
+      "error": "INVALID_PAGINATION",
+      "message": "page must be non-negative and size must be between 1 and 100",
+      "path": "/api/v1/admin/users",
+      "errors": []
+    }
+  },
+  {
+    "name": "Admin validation size=0",
+    "passed": true,
+    "actual": {
+      "timestamp": "2026-12-01T10:34:09.660249682Z",
+      "status": 400,
+      "error": "INVALID_PAGINATION",
+      "message": "page must be non-negative and size must be between 1 and 100",
+      "path": "/api/v1/admin/users",
+      "errors": []
+    }
+  },
+  {
+    "name": "Admin validation size=101",
+    "passed": true,
+    "actual": {
+      "timestamp": "2026-12-01T10:34:09.717016395Z",
+      "status": 400,
+      "error": "INVALID_PAGINATION",
+      "message": "page must be non-negative and size must be between 1 and 100",
+      "path": "/api/v1/admin/users",
+      "errors": []
+    }
+  },
+  {
+    "name": "Admin invalid path status",
+    "passed": true,
+    "actual": {
+      "timestamp": "2026-12-01T10:34:09.766777635Z",
+      "status": 400,
+      "error": "INVALID_ADMIN_REQUEST",
+      "message": "Query or path parameter has an invalid type",
+      "path": "/api/v1/admin/users/abc/status",
+      "errors": []
+    }
+  },
+  {
+    "name": "Admin invalid path role",
+    "passed": true,
+    "actual": {
+      "timestamp": "2026-12-01T10:34:09.822877926Z",
+      "status": 400,
+      "error": "INVALID_ADMIN_REQUEST",
+      "message": "Query or path parameter has an invalid type",
+      "path": "/api/v1/admin/users/abc/role",
+      "errors": []
+    }
+  },
+  {
+    "name": "Admin self-protection status",
+    "passed": true,
+    "actual": {
+      "timestamp": "2026-12-01T10:34:09.912178749Z",
+      "status": 400,
+      "error": "SELF_DEACTIVATION_NOT_ALLOWED",
+      "message": "Admin cannot deactivate their own account",
+      "path": "/api/v1/admin/users/14/status",
+      "errors": []
+    }
+  },
+  {
+    "name": "Admin self-protection role",
+    "passed": true,
+    "actual": {
+      "timestamp": "2026-12-01T10:34:10.052295904Z",
+      "status": 400,
+      "error": "SELF_ROLE_DOWNGRADE_NOT_ALLOWED",
+      "message": "Admin cannot downgrade their own role",
+      "path": "/api/v1/admin/users/14/role",
+      "errors": []
+    }
+  },
+  {
+    "name": "Deactivate fixture candidate",
+    "passed": true,
+    "actual": 200
+  },
+  {
+    "name": "Deactivated candidate old token revoked",
+    "passed": true,
+    "actual": 401
+  },
+  {
+    "name": "Reactivate fixture candidate",
+    "passed": true,
+    "actual": 200
+  },
+  {
+    "name": "Admin real nullable filter default",
+    "passed": true,
+    "actual": {
+      "status": 200,
+      "totalElements": 8
+    }
+  },
+  {
+    "name": "Admin real nullable filter ?email=",
+    "passed": true,
+    "actual": {
+      "status": 200,
+      "totalElements": 8
+    }
+  },
+  {
+    "name": "Admin real nullable filter ?email=%20%20",
+    "passed": true,
+    "actual": {
+      "status": 200,
+      "totalElements": 8
+    }
+  },
+  {
+    "name": "Admin real nullable filter ?role=ROLE_ADMIN",
+    "passed": true,
+    "actual": {
+      "status": 200,
+      "totalElements": 2
+    }
+  },
+  {
+    "name": "Admin real nullable filter ?active=false",
+    "passed": true,
+    "actual": {
+      "status": 200,
+      "totalElements": 3
+    }
+  },
+  {
+    "name": "Admin real nullable filter ?email=VERIFY-W5-F8551803C76943FCACDB5A90145E0C1E",
+    "passed": true,
+    "actual": {
+      "status": 200,
+      "totalElements": 3
+    }
+  },
+  {
+    "name": "Stats reconcile totalUsers",
+    "passed": true,
+    "actual": {
+      "api": 8,
+      "sql": 8
+    }
+  },
+  {
+    "name": "Stats reconcile totalProfiles",
+    "passed": true,
+    "actual": {
+      "api": 4,
+      "sql": 4
+    }
+  },
+  {
+    "name": "Stats reconcile totalOccupations",
+    "passed": true,
+    "actual": {
+      "api": 12,
+      "sql": 12
+    }
+  },
+  {
+    "name": "Stats reconcile totalSkills",
+    "passed": true,
+    "actual": {
+      "api": 35,
+      "sql": 35
+    }
+  },
+  {
+    "name": "Stats reconcile totalLmiRecords",
+    "passed": true,
+    "actual": {
+      "api": 156,
+      "sql": 156
+    }
+  },
+  {
+    "name": "Stats reconcile totalRecommendationLogs",
+    "passed": true,
+    "actual": {
+      "api": 0,
+      "sql": 0
+    }
+  },
+  {
+    "name": "Backend restart preserves rows, order, timestamp and JWT",
+    "passed": true,
+    "actual": [
+      {
+        "occupationId": 4,
+        "occupationCode": "SOC-15-1254",
+        "occupationTitle": "Backend Engineer / Kỹ sư phía máy chủ",
+        "industry": "Công nghệ Thông tin",
+        "savedAt": "2026-12-01T10:33:59.068288Z"
+      },
+      {
+        "occupationId": 7,
+        "occupationCode": "SOC-15-1260",
+        "occupationTitle": "AI / Machine Learning Engineer / Kỹ sư trí tuệ nhân tạo",
+        "industry": "Công nghệ Thông tin",
+        "savedAt": "2026-12-01T10:33:58.554383Z"
+      }
+    ]
+  },
+  {
+    "name": "Database outage /api/v1/profile/saved-occupations",
+    "passed": true,
+    "actual": {
+      "status": 503,
+      "response": {
+        "timestamp": "2026-12-01T10:37:04.963210676Z",
+        "status": 503,
+        "error": "Service Unavailable",
+        "message": "Dịch vụ xác thực tạm thời gián đoạn. Vui lòng thử lại sau.",
+        "path": "/api/v1/profile/saved-occupations",
+        "errors": []
+      }
+    }
+  },
+  {
+    "name": "Database outage /api/v1/admin/stats",
+    "passed": true,
+    "actual": {
+      "status": 503,
+      "response": {
+        "timestamp": "2026-12-01T10:37:08.036203804Z",
+        "status": 503,
+        "error": "Service Unavailable",
+        "message": "Dịch vụ xác thực tạm thời gián đoạn. Vui lòng thử lại sau.",
+        "path": "/api/v1/admin/stats",
+        "errors": []
+      }
+    }
+  },
+  {
+    "name": "Database outage /api/v1/occupations",
+    "passed": true,
+    "actual": {
+      "status": 500,
+      "response": {
+        "timestamp": "2026-12-01T10:37:11.352409019Z",
+        "status": 500,
+        "error": "Internal Server Error",
+        "message": "Đã xảy ra lỗi hệ thống",
+        "path": "/api/v1/occupations",
+        "errors": []
+      }
+    }
+  },
+  {
+    "name": "PostgreSQL restart recovers and preserves state",
+    "passed": true,
+    "actual": [
+      {
+        "occupationId": 4,
+        "occupationCode": "SOC-15-1254",
+        "occupationTitle": "Backend Engineer / Kỹ sư phía máy chủ",
+        "industry": "Công nghệ Thông tin",
+        "savedAt": "2026-12-01T10:33:59.068288Z"
+      },
+      {
+        "occupationId": 7,
+        "occupationCode": "SOC-15-1260",
+        "occupationTitle": "AI / Machine Learning Engineer / Kỹ sư trí tuệ nhân tạo",
+        "industry": "Công nghệ Thông tin",
+        "savedAt": "2026-12-01T10:33:58.554383Z"
+      }
+    ]
+  },
+  {
+    "name": "Delete 204 after recovery",
+    "passed": true,
+    "actual": 204
+  },
+  {
+    "name": "Delete is durable on reload",
+    "passed": true,
+    "actual": [
+      {
+        "occupationId": 4,
+        "occupationCode": "SOC-15-1254",
+        "occupationTitle": "Backend Engineer / Kỹ sư phía máy chủ",
+        "industry": "Công nghệ Thông tin",
+        "savedAt": "2026-12-01T10:33:59.068288Z"
+      }
+    ]
+  },
+  {
+    "name": "Fixture cleanup",
+    "passed": true,
+    "actual": 0
+  }
+]
