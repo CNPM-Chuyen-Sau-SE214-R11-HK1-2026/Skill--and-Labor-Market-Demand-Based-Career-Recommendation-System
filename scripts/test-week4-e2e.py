@@ -21,17 +21,17 @@ from urllib.request import Request, urlopen
 
 BASE_URL = "http://127.0.0.1:8080"
 ROOT = Path(__file__).resolve().parent.parent
-PASSED = 0
+CHECKS = 0
 
 
 def check(name, condition):
-    global PASSED
+    global CHECKS
 
     if not condition:
         raise AssertionError("FAIL - " + name)
 
-    PASSED += 1
-    print(f"PASS {PASSED:02d} - {name}", flush=True)
+    CHECKS += 1
+    print(f"PASS {CHECKS:02d} - {name}", flush=True)
 
 
 def api(method, path, token=None, payload=None):
@@ -1060,7 +1060,7 @@ def main():
     )
 
     print(
-        f"===== FULL W4-T6 E2E PASSED: {PASSED} CHECKS ====="
+        f"===== FULL W4-T6 E2E PASSED: {CHECKS} CHECKS ====="
     )
 
 
