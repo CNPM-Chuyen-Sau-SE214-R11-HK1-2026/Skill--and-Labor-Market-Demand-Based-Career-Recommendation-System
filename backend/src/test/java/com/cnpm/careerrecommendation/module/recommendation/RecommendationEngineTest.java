@@ -32,6 +32,30 @@ class RecommendationEngineTest {
   }
 
   @Test
+  @DisplayName("Optional occupation skills retain their contribution to weighted skill match")
+  void optionalSkillsRetainWeightedSkillMatch() {
+    Skill required = skill(1L, "Required"), optional = skill(2L, "Optional");
+    Occupation occupation = new Occupation("X", "X", null, null);
+    var mappings =
+        List.of(
+            new OccupationSkill(occupation, required, BigDecimal.ONE, true),
+            new OccupationSkill(occupation, optional, BigDecimal.ONE, false));
+
+    assertEquals(50, engine.skillMatch(List.of(user(required, "EXPERT")), mappings));
+  }
+
+  @Test
+  @DisplayName("Recommendation notes state required status, weight, and priority")
+  void recommendationNoteIncludesRequiredStatusWeightAndPriority() {
+    assertEquals(
+        "Develop this required skill (CRITICAL priority; importance weight 0.80) to improve your match for this occupation.",
+        RecommendationEngine.recommendationNote(true, new BigDecimal("0.80")));
+    assertEquals(
+        "Develop this optional skill (MEDIUM priority; importance weight 0.40) to improve your match for this occupation.",
+        RecommendationEngine.recommendationNote(false, new BigDecimal("0.40")));
+  }
+
+  @Test
   @DisplayName("Empty user, occupation skills, and zero weights produce zero skill match")
   void emptyAndZeroWeights() {
     Skill s = skill(1L, "A");
@@ -122,7 +146,7 @@ class RecommendationEngineTest {
   }
 
   @Test
-  @DisplayName("NFR-02 ranks one thousand occupations within 500ms")
+  @DisplayName("NFR-06 ranks one thousand occupations within 500ms")
   void benchmark() {
     List<Skill> skills = new ArrayList<>();
     for (long i = 1; i <= 10; i++) skills.add(skill(i, "S" + i));
@@ -143,7 +167,7 @@ class RecommendationEngineTest {
     List<?> top = ranked.stream().limit(10).toList();
     long elapsed = (System.nanoTime() - start) / 1_000_000;
     System.out.println(
-        "NFR-02 benchmark: 1000 occupations x 10 skills, 1000 indicators, Top-10: "
+        "NFR06 benchmark: 1000 occupations x 10 skills, 1000 indicators, Top-10: "
             + elapsed
             + " ms");
     assertEquals(10, top.size());
