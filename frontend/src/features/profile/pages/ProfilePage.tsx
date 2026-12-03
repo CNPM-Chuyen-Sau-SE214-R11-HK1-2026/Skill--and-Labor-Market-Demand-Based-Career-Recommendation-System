@@ -98,10 +98,10 @@ export const ProfilePage: React.FC = () => {
     };
   }, [isProfileDirty]);
 
-  // Block in-app navigation ONLY when leaving /profile* routes (switching tabs is allowed)
+  // Only profile/skills tabs share this form; /profile/saved unmounts it.
   const blocker = useBlocker(
     ({ nextLocation }) =>
-      isProfileDirty && !nextLocation.pathname.startsWith('/profile')
+      isProfileDirty && !['/profile', '/profile/skills'].includes(nextLocation.pathname)
   );
 
   const handleDirtyChange = useCallback((dirty: boolean) => {
@@ -220,6 +220,9 @@ export const ProfilePage: React.FC = () => {
             )}
           </div>
           <div className={styles.heroActions}>
+            <Button type="button" variant="outline" onClick={() => navigate('/profile/saved')}>
+              Nghề đã lưu
+            </Button>
             <Button type="button" onClick={() => navigate('/recommendations')}>
               Xem gợi ý nghề nghiệp
             </Button>

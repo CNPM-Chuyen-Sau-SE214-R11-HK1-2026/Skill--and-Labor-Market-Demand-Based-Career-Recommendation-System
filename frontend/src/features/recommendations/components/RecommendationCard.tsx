@@ -4,6 +4,7 @@ import { Badge } from '../../../components/common/Badge';
 import { Card } from '../../../components/common/Card';
 import type { CareerRecommendationItem } from '../types/recommendation.types';
 import { ScoreBar } from './ScoreBar';
+import { SaveOccupationButton } from '../../profile/components/SaveOccupationButton';
 import styles from './RecommendationCard.module.css';
 
 export interface RecommendationCardProps {
@@ -101,6 +102,8 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
           <span />
         )}
 
+        <SaveOccupationButton occupationId={item.occupationId} occupationTitle={item.occupationTitle} />
+        <Link to={`/recommendations/compare?ids=${item.occupationId}`}>Chọn để so sánh</Link>
         <Link
           to={`/recommendations/${item.occupationId}/skill-gap`}
           className={styles.skillGapLink}

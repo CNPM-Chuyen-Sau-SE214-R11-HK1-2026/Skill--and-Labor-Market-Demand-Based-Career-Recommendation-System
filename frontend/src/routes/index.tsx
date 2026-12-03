@@ -6,7 +6,8 @@ import { CandidateLayout } from '../layouts/CandidateLayout';
 import { AdminLayout } from '../layouts/AdminLayout';
 import { HomePage } from '../pages/home/HomePage';
 import { DashboardPage } from '../pages/candidate/DashboardPage';
-import { NotFoundPage } from '../pages/NotFoundPage';
+import { NotFoundPage } from './NotFoundPage';
+import { RouteErrorPage } from './GlobalErrorBoundary';
 import { ProtectedRoute } from './ProtectedRoute';
 import type { UserRole } from '../types/auth';
 
@@ -79,6 +80,7 @@ const Root: React.FC = () => {
 export const router = createBrowserRouter([
   {
     element: <Root />,
+    errorElement: <RouteErrorPage />,
     children: [
       {
         element: <CandidateLayout />,
@@ -113,7 +115,7 @@ export const router = createBrowserRouter([
             childPath = childPath.slice('admin/'.length);
           }
           return { ...r, path: childPath };
-        }),
+        }).concat({ path: '*', element: <NotFoundPage /> }),
       },
     ],
   },

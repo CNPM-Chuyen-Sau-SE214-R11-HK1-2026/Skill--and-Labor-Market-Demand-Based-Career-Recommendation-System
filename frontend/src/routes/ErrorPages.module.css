@@ -1,0 +1,7 @@
+.page { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; gap: 1rem; min-height: 50vh; max-width: 42rem; margin: auto; padding: 3rem 1rem; text-align: center; overflow-wrap: anywhere; }
+.code { color: var(--color-primary, #2563eb); font-size: clamp(3rem, 10vw, 5rem); font-weight: 800; line-height: 1; }
+.page h1 { font-size: clamp(1.3rem, 4vw, 1.75rem); }
+.page p { color: var(--color-text-muted, #64748b); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
+.action { padding: .65rem 1rem; border: 1px solid var(--color-primary, #2563eb); border-radius: .5rem; background: var(--color-primary, #2563eb); color: white; font-weight: 600; cursor: pointer; text-decoration: none; }
+.secondary { background: white; color: var(--color-primary, #2563eb); }

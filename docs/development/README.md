@@ -341,6 +341,10 @@ Không chạy đồng thời hai ứng dụng trên cùng một cổng.
 
 ## 5. Quy trình kiểm tra & Xác thực chất lượng mã nguồn (Verification Commands)
 
+Nghiệm thu luồng ứng viên W4-T4 (Hồ sơ → Top 10 → Skill Gap, API thật, desktop/mobile): [hướng dẫn và kịch bản trình duyệt](w4-t4-candidate-flow.md).
+
+W5-T4 (lịch sử, nghề đã lưu, menu và xử lý lỗi; so sánh đang chờ W5-T1): [hướng dẫn tích hợp và nghiệm thu](w5-t4-candidate-history-saved.md).
+
 Trước khi gửi Pull Request hoặc hoàn tất tác vụ, cần thực hiện các bước kiểm tra phù hợp với phạm vi thay đổi.
 
 | Hạng mục | Thư mục | Lệnh | Tiêu chí đạt |

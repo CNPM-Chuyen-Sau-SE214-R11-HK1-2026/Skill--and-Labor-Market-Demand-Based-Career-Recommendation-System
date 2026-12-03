@@ -11,6 +11,7 @@
 }
 
 .dialog {
+  overflow-wrap: anywhere;
   width: 100%;
   max-width: 560px;
   max-height: 90vh;
@@ -72,6 +73,7 @@
 }
 
 .fieldset {
+  min-width: 0;
   border: none;
   padding: 0;
   margin: 0;

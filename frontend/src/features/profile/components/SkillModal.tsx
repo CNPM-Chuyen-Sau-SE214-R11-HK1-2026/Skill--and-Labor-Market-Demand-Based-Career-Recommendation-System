@@ -6,6 +6,7 @@ import type {
   SkillCatalogItem,
 } from '../types/profile.types';
 import { PROFICIENCY_LEVEL_OPTIONS } from '../types/profile.types';
+import { MAX_EXPERIENCE_YEARS, validateExperienceYears } from '../utils/experienceValidation';
 import styles from './SkillModal.module.css';
 
 export type SkillModalTarget =
@@ -135,19 +136,17 @@ export const SkillModal: React.FC<SkillModalProps> = ({
 
     if (trimmedYears !== '') {
       parsedYears = Number(trimmedYears);
-      if (Number.isNaN(parsedYears) || parsedYears < 0) {
-        setValidationError('Số năm kinh nghiệm phải là số lớn hơn hoặc bằng 0.');
-        return;
-      }
-      if (parsedYears > 99.9) {
-        setValidationError('Số năm kinh nghiệm tối đa là 99.9 năm.');
-        return;
-      }
+    }
+
+    const yearsError = validateExperienceYears(parsedYears);
+    if (yearsError) {
+      setValidationError(yearsError);
+      return;
     }
 
     await onConfirm({
       proficiencyLevel,
-      yearsExperience: Math.round(parsedYears * 10) / 10,
+      yearsExperience: parsedYears,
     });
   };
 
@@ -231,8 +230,8 @@ export const SkillModal: React.FC<SkillModalProps> = ({
               type="number"
               inputMode="decimal"
               min="0"
-              max="99.9"
-              step="0.5"
+              max={MAX_EXPERIENCE_YEARS}
+              step="0.1"
               value={yearsInput}
               onChange={(e) => {
                 setYearsInput(e.target.value);
