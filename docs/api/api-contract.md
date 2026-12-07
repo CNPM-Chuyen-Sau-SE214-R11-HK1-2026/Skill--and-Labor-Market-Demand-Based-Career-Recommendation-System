@@ -262,6 +262,8 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
   ]
   ```
   *(Lưu ý: `groupName` có thể `null`; `marketGrowth` trả `"N/A"` khi nghề chưa có chỉ số tăng trưởng LMI.)*
+* **W5-T1 semantic correction:** `totalRequiredSkillsCount` counts only mappings with `isRequired == true`; `matchedSkillsCount` counts the candidate's matched required mappings. `explanation` uses those same required-only counts. Optional mappings still contribute to the weighted `skillMatchPct`; field names are unchanged.
+* **LMI selection:** fetch only the latest snapshot per `(occupation, region)`, ordered by `snapshotDate DESC, id DESC`. Select a preferred-location match, then `NATIONAL`, then the first available row in that deterministic order. Missing LMI contributes neutral `demandScore = 50` to scoring.
 * **Mã lỗi dự kiến:**
   * `400 Bad Request` (`NO_SKILLS_DECLARED`): Ứng viên chưa khai báo bất kỳ kỹ năng nào trong hồ sơ.
   * `400 Bad Request` (`INVALID_LIMIT`): Tham số `limit` nằm ngoài khoảng `[1, 50]`.
@@ -310,7 +312,7 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
         "requiredImportance": "HIGH",
         "importanceWeight": 0.90,
         "priority": "CRITICAL",
-        "recommendationNote": "Develop this skill to improve your match for this occupation."
+        "recommendationNote": "Develop this required skill (CRITICAL priority; importance weight 0.90) to improve your match for this occupation."
       }
     ],
     "missingOptionalSkills": [
@@ -320,12 +322,13 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
         "requiredImportance": "MEDIUM",
         "importanceWeight": 0.50,
         "priority": "MEDIUM",
-        "recommendationNote": "Develop this skill to improve your match for this occupation."
+        "recommendationNote": "Develop this optional skill (MEDIUM priority; importance weight 0.50) to improve your match for this occupation."
       }
     ]
   }
   ```
   *(Lưu ý: `requiredImportance` nhận `HIGH` (`>= 0.70`), `MEDIUM` (`>= 0.40`), `LOW` (`< 0.40`); `priority` nhận `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`.)*
+* **FR-17:** missing essential skills precede optional development goals; within each list order by `importanceWeight DESC`, then `skillId ASC`. `recommendationNote` describes required/optional status and weight-based priority rather than suggesting unverified courses. Required weight `>= 0.70` is `CRITICAL`, other required is `HIGH`; optional weight `>= 0.40` is `MEDIUM`, otherwise `LOW`.
 * **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_PARAMETER`), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
 
 > [!NOTE]
@@ -333,6 +336,26 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
 > * Giao diện `/recommendations/:occupationId/skill-gap` gọi `GET /recommendations/{occupationId}/skill-gap` qua Axios client chung và kiểm tra cấu trúc `SkillGapResponse` trước khi hiển thị.
 > * W4-T4 hiển thị `requiredImportance` ở cả nhóm đã có và nhóm còn thiếu, cùng `priority` khi có và trọng số thực từ API. Luồng và hướng dẫn nghiệm thu: [W4-T4](../development/w4-t4-candidate-flow.md).
 > * Đã xác nhận với `MatchedSkillResponse` và `MissingSkillResponse` (W3-T1): trường trọng số là `importanceWeight` (kiểu `BigDecimal` → JSON number trong `[0.00, 1.00]`), `requiredImportance` nhận `HIGH | MEDIUM | LOW`, `priority` nhận `CRITICAL | HIGH | MEDIUM | LOW`. Frontend hiển thị `importanceWeight` trực tiếp khi là số hữu hạn và **không** suy diễn từ `priority` hay điền giá trị mặc định.
+
+---
+
+#### `GET /api/v1/recommendations/compare` (FR-18)
+* **Operation ID:** `compareCareers`; module `recommendation`; authentication requires `ROLE_CANDIDATE`.
+* **Query:** `occupationIds=1,2,3`. A required comma-separated list of 2–4 unique positive decimal Java `Long` IDs (`1..9223372036854775807`). Surrounding token whitespace is trimmed. Empty tokens, signs, non-digits, overflow, duplicates (including `01,1`), and lists outside 2–4 IDs are invalid.
+* **Response:** a direct JSON array in exactly the requested ID order, not score/rank order. No `recommendation_logs` writes.
+* **Exact per-item fields:** `occupationId`, `occupationCode`, `occupationTitle`, `groupName`, `finalScore`, `scoreBreakdown`, `matchPercentage`, `matchedSkills`, `missingEssentialSkills`, `missingOptionalSkills`, `lmi`, `salary`.
+  * `finalScore` is the composite score `[0,100]`: `0.6 * SkillMatch + 0.3 * DemandScore + 0.1 * PrefMatch`, rounded to one decimal. It is NOT a skill-match percentage.
+  * `scoreBreakdown` reuses `ScoreBreakdownResponse`: `skillMatchPct`, `demandScore`, `preferenceMatchPct`, `formula`.
+  * `matchPercentage` reuses the `SkillGapResponse` name and means only weighted skill match `[0,100]`, equal to `scoreBreakdown.skillMatchPct`, rounded to one decimal. Required and optional mappings both participate in the existing weighted formula.
+  * `matchedSkills` reuses `MatchedSkillResponse`: `skillId`, `name`, `userProficiency`, `requiredImportance`, `importanceWeight`.
+  * `missingEssentialSkills` and `missingOptionalSkills` reuse `MissingSkillResponse`: `skillId`, `name`, `requiredImportance`, `importanceWeight`, `priority`, `recommendationNote`. Group by `isRequired`; within each list order by weight descending, then skill ID ascending, as in Skill Gap.
+  * `lmi`: `region` (string), `demandScore` (decimal points), `growthRatePct` (decimal percent), `openJobPostingsCount` (integer), `snapshotDate` (ISO date). Select latest-per-region using the recommendation fallback documented above. If no indicator exists, `lmi` is `null`, and `scoreBreakdown.demandScore` of `50` is a neutral default, not real market data. Preserve nullable source metrics as `null`; zero postings remains `0`.
+  * `salary`: `entry` and `mid` (nullable decimal reference values from `entrySalaryAvg` and `midSalaryAvg`), `currency` (constant `"VND"`). No pay period is asserted. Preserve null salaries and nullable `groupName`; do not substitute zero or empty strings.
+* **Errors:** existing `ErrorResponse` fields `timestamp`, `status`, `error`, `message`, `path`, `errors` (empty array for these failures).
+  * `400 INVALID_PARAMETER`: missing, blank, malformed, duplicate, nonpositive/overflow ID, or count outside 2–4. Validate the ID list before database access.
+  * `404 RESOURCE_NOT_FOUND`: any unknown requested ID; `message` lists every missing ID in request order. Check existence before candidate skills, so unknown IDs take precedence over `NO_SKILLS_DECLARED`.
+  * `400 NO_SKILLS_DECLARED`: known IDs but the authenticated candidate has no declared skills.
+  * `401 Unauthorized` / `403 Forbidden` follow the existing authentication/security responses. Candidate identity comes only from the authenticated principal; a caller's `userId` query parameter cannot select another candidate.
 
 ---
 
@@ -393,7 +416,7 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
 - `/recommendations/history` gọi endpoint lịch sử ở trên với `page` bắt đầu từ 0, `size=10`, kiểm tra `PageResponse` trước khi hiển thị.
 - Điểm khớp, số kỹ năng thiếu và thời gian là dữ liệu của bản ghi lịch sử. Nút **Xem lại Skill Gap** gọi endpoint Skill Gap theo hồ sơ hiện tại; không phải ảnh chụp lịch sử của phân tích kỹ năng.
 - Lưu/bỏ lưu và danh sách nghề quan tâm dùng hợp đồng W5-T2 tại [Profile](profile.md#3-lưu-nghề-quan-tâm--w5-t2).
-- **W5-T1 chưa có** (người dùng xác nhận ngày 2026-12-03). `/recommendations/compare` hiện chỉ tìm/chọn nghề từ API danh mục thật; nút so sánh chi tiết bị khóa. Chưa có request, response, giới hạn số nghề hoặc endpoint compare được xác định trong repo; frontend không tự dựng kết quả so sánh.
+- **Frontend compare chưa tích hợp W5-T1:** `/recommendations/compare` hiện chỉ tìm/chọn nghề từ API danh mục thật; nút so sánh chi tiết bị khóa. Hợp đồng backend `GET /api/v1/recommendations/compare` được xác định ở mục FR-18 phía trên; frontend chưa gọi endpoint này và không tự dựng kết quả so sánh.
 - Hướng dẫn và trạng thái nghiệm thu: [W5-T4](../development/w5-t4-candidate-history-saved.md).
 
 ### 2.5. Phân hệ Quản trị hệ thống & Dữ liệu (`/api/v1/admin`)

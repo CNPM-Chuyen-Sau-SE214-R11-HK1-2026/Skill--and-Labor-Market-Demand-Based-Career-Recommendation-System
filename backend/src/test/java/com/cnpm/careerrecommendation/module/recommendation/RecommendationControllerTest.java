@@ -1,5 +1,6 @@
 package com.cnpm.careerrecommendation.module.recommendation;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -12,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.cnpm.careerrecommendation.common.dto.PageResponse;
 import com.cnpm.careerrecommendation.common.entity.Role;
+import com.cnpm.careerrecommendation.common.entity.User;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.common.exception.GlobalExceptionHandler;
 import com.cnpm.careerrecommendation.common.exception.ResourceNotFoundException;
@@ -23,12 +25,15 @@ import com.cnpm.careerrecommendation.config.CorsProperties;
 import com.cnpm.careerrecommendation.config.SecurityConfig;
 import com.cnpm.careerrecommendation.module.recommendation.controller.RecommendationController;
 import com.cnpm.careerrecommendation.module.recommendation.dto.*;
+import com.cnpm.careerrecommendation.module.recommendation.service.CareerComparisonService;
 import com.cnpm.careerrecommendation.module.recommendation.service.RecommendationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.MalformedJwtException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -50,8 +55,162 @@ import org.springframework.test.web.servlet.MockMvc;
 class RecommendationControllerTest {
   @Autowired MockMvc mvc;
   @MockBean RecommendationService service;
+  @MockBean CareerComparisonService comparisons;
   @MockBean JwtTokenProvider jwt;
   @MockBean UserRepository users;
+
+  @Test
+  void compareRequiresOccupationIds() throws Exception {
+    mvc.perform(get("/api/v1/recommendations/compare").with(candidate()))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.timestamp").isString())
+        .andExpect(jsonPath("$.status").value(400))
+        .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.message").isString())
+        .andExpect(jsonPath("$.path").value("/api/v1/recommendations/compare"))
+        .andExpect(jsonPath("$.errors").isArray())
+        .andExpect(jsonPath("$.errors").isEmpty());
+  }
+
+  @Test
+  void candidateComparesOccupationsInRequestedOrderAndUsesAuthenticatedUser() throws Exception {
+    var first = comparison(8L, null, null);
+    var second = comparison(4L, new BigDecimal("10.00"), new BigDecimal("20.00"));
+    when(comparisons.compare(7L, "8,4")).thenReturn(List.of(first, second));
+
+    var result =
+        mvc.perform(
+                get("/api/v1/recommendations/compare")
+                    .param("occupationIds", "8,4")
+                    .param("userId", "999")
+                    .header("Authorization", "Bearer " + bearerToken(7L, Role.ROLE_CANDIDATE)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].occupationId").value(8))
+            .andExpect(jsonPath("$[1].occupationId").value(4))
+            .andExpect(jsonPath("$[0].finalScore").value(75.6))
+            .andExpect(jsonPath("$[0].scoreBreakdown.skillMatchPct").value(91.0))
+            .andExpect(jsonPath("$[0].scoreBreakdown.demandScore").value(50.0))
+            .andExpect(jsonPath("$[0].scoreBreakdown.preferenceMatchPct").value(60.0))
+            .andExpect(
+                jsonPath("$[0].scoreBreakdown.formula")
+                    .value("0.6 * SkillMatch + 0.3 * DemandScore + 0.1 * PrefMatch"))
+            .andExpect(jsonPath("$[0].matchPercentage").value(91.0))
+            .andExpect(jsonPath("$[0].matchedSkills[0].skillId").value(1))
+            .andExpect(jsonPath("$[0].missingEssentialSkills[0].priority").value("CRITICAL"))
+            .andExpect(jsonPath("$[0].missingOptionalSkills[0].name").value("Git"))
+            .andExpect(jsonPath("$[0].groupName").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$[0].lmi").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$[0].salary.entry").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$[0].salary.currency").value("VND"))
+            .andExpect(jsonPath("$[1].salary.entry").value(10.0))
+            .andExpect(jsonPath("$[1].salary.mid").value(20.0))
+            .andReturn();
+
+    var item = new ObjectMapper().readTree(result.getResponse().getContentAsString()).get(0);
+    var fieldNames = new java.util.HashSet<String>();
+    item.fieldNames().forEachRemaining(fieldNames::add);
+    assertEquals(
+        Set.of(
+            "occupationId", "occupationCode", "occupationTitle", "groupName", "finalScore",
+            "scoreBreakdown", "matchPercentage", "matchedSkills", "missingEssentialSkills",
+            "missingOptionalSkills", "lmi", "salary"),
+        fieldNames);
+    verify(comparisons).compare(7L, "8,4");
+    verify(comparisons, never()).compare(999L, "8,4");
+  }
+
+  @Test
+  void compareMapsInvalidListsToInvalidParameter() throws Exception {
+    when(comparisons.compare(eq(7L), anyString()))
+        .thenThrow(
+            new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "INVALID_PARAMETER",
+                "occupationIds must contain 2 to 4 unique positive Long IDs separated by commas."));
+
+    for (String invalid :
+        List.of(
+            "", "1", "1,,2", "+1,2", "0,2", "1,a", "1,1",
+            "9223372036854775808,2", "1,2,3,4,5")) {
+      mvc.perform(
+              get("/api/v1/recommendations/compare")
+                  .param("occupationIds", invalid)
+                  .with(candidate()))
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.status").value(400))
+          .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"))
+          .andExpect(jsonPath("$.path").value("/api/v1/recommendations/compare"))
+          .andExpect(jsonPath("$.errors").isEmpty());
+    }
+  }
+
+  @Test
+  void compareUnknownOccupationReturnsNotFound() throws Exception {
+    when(comparisons.compare(7L, "8,999"))
+        .thenThrow(
+            new ApiException(
+                HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "Unknown occupation IDs: [999]"));
+
+    mvc.perform(
+            get("/api/v1/recommendations/compare")
+                .param("occupationIds", "8,999")
+                .with(candidate()))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.status").value(404))
+        .andExpect(jsonPath("$.error").value("RESOURCE_NOT_FOUND"))
+        .andExpect(jsonPath("$.message").value("Unknown occupation IDs: [999]"));
+  }
+
+  @Test
+  void compareWithoutCandidateSkillsReturnsBadRequest() throws Exception {
+    when(comparisons.compare(7L, "8,4"))
+        .thenThrow(
+            new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "NO_SKILLS_DECLARED",
+                "Please add at least one skill to your profile before comparing occupations."));
+
+    mvc.perform(
+            get("/api/v1/recommendations/compare")
+                .param("occupationIds", "8,4")
+                .with(candidate()))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("NO_SKILLS_DECLARED"));
+  }
+
+  @Test
+  void compareWithoutTokenReturnsUnauthorized() throws Exception {
+    mvc.perform(get("/api/v1/recommendations/compare").param("occupationIds", "8,4"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.status").value(401));
+
+    verifyNoInteractions(comparisons);
+  }
+
+  @Test
+  void compareRejectsInvalidToken() throws Exception {
+    when(jwt.parseToken("invalid-token")).thenThrow(new MalformedJwtException("invalid"));
+    mvc.perform(
+            get("/api/v1/recommendations/compare")
+                .param("occupationIds", "8,4")
+                .header("Authorization", "Bearer invalid-token"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.status").value(401));
+
+    verifyNoInteractions(comparisons);
+  }
+
+  @Test
+  void compareWithAdminTokenReturnsForbidden() throws Exception {
+    mvc.perform(
+            get("/api/v1/recommendations/compare")
+                .param("occupationIds", "8,4")
+                .header("Authorization", "Bearer " + bearerToken(8L, Role.ROLE_ADMIN)))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.status").value(403));
+
+    verifyNoInteractions(comparisons);
+  }
 
   @Test
   void candidateGetsRecommendations() throws Exception {
@@ -311,6 +470,38 @@ class RecommendationControllerTest {
         .andExpect(jsonPath("$.errors").isEmpty());
 
     verifyNoInteractions(service);
+  }
+
+  private CareerComparisonResponse comparison(
+      Long occupationId, BigDecimal entrySalary, BigDecimal midSalary) {
+    return new CareerComparisonResponse(
+        occupationId,
+        "CODE-" + occupationId,
+        "Occupation " + occupationId,
+        null,
+        75.6,
+        new ScoreBreakdownResponse(
+            91.0, 50.0, 60.0, "0.6 * SkillMatch + 0.3 * DemandScore + 0.1 * PrefMatch"),
+        91.0,
+        List.of(new MatchedSkillResponse(1L, "Java", "ADVANCED", "HIGH", BigDecimal.ONE)),
+        List.of(
+            new MissingSkillResponse(2L, "SQL", "HIGH", BigDecimal.ONE, "CRITICAL", "Learn SQL")),
+        List.of(
+            new MissingSkillResponse(
+                3L, "Git", "MEDIUM", new BigDecimal(".5"), "MEDIUM", "Learn Git")),
+        null,
+        new CareerComparisonResponse.SalaryResponse(entrySalary, midSalary, "VND"));
+  }
+
+  private String bearerToken(Long userId, Role role) {
+    User user = new User("compare-" + userId + "@test.invalid", "unused-test-hash", "Compare", role);
+    user.setId(userId);
+    JwtTokenProvider tokens = new JwtTokenProvider(
+        "compare-controller-test-only-key-123456789", 60000);
+    String token = tokens.generateToken(user);
+    when(jwt.parseToken(token)).thenAnswer(invocation -> tokens.parseToken(token));
+    when(users.findById(userId)).thenReturn(Optional.of(user));
+    return token;
   }
 
   private org.springframework.test.web.servlet.request.RequestPostProcessor candidate() {
