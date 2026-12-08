@@ -184,86 +184,91 @@ Hệ thống hỗ trợ chạy toàn bộ dịch vụ (PostgreSQL, Spring Boot B
 
 ---
 
-## 8. Demo Docker va kiem thu W5-T6
+## 8. Demo Docker và kiểm thử W5-T6 / W6-T6
 
-### Khoi dong he thong
+### Khởi động hệ thống
 
-Yeu cau: Docker Desktop, Docker Compose, PowerShell va Python 3.12+.
+Yêu cầu: Docker Desktop, Docker Compose, Windows PowerShell và Python 3.12 trở lên.
 
-Chay script scripts/reset-demo.ps1 de khoi tao moi truong
-va khoi dong PostgreSQL, Backend, Frontend.
+Sử dụng `scripts/reset-demo.ps1` để khởi tạo biến môi trường (nếu cần), kiểm tra cấu hình và khởi động PostgreSQL, Backend, Frontend.
 
-Frontend: http://localhost:3000
-Backend: http://localhost:8080
-Health: http://localhost:8080/api/health
+- Frontend chính: http://localhost:3000
+- Backend chính: http://localhost:8080
+- Health API: http://localhost:8080/api/health
 
-### Kiem tra an toan
+### Kiểm tra cấu hình an toàn
 
-Chay reset-demo.ps1 voi tham so -CheckOnly de kiem tra
-Docker Compose ma khong thay doi du lieu.
+Chạy `reset-demo.ps1 -CheckOnly` để kiểm tra Docker Compose mà không khởi động lại dịch vụ hoặc thay đổi dữ liệu. Khi thiếu `.env`, chế độ này báo lỗi rõ ràng và không tự tạo file. Chạy không có `-CheckOnly` nếu cần khởi tạo cấu hình.
 
-### Kiem thu E2E
+### Kiểm thử E2E
 
-Khai bao W4_DEMO_CANDIDATE_PASSWORD va
-W4_DEMO_ADMIN_PASSWORD trong PowerShell.
+Cung cấp biến môi trường `W4_DEMO_CANDIDATE_PASSWORD` và `W4_DEMO_ADMIN_PASSWORD` trước khi chạy kiểm thử trực tiếp trên môi trường chính:
 
-Chay: py -3 -B scripts/test-week5-e2e.py
+```powershell
+py -3 -B scripts/test-week5-e2e.py
+```
 
-E2E bao phu Health, Auth, Profile, Skills,
-Saved Occupations, LMI History, Recommendations,
-Skill Gap, Recommendation History va Admin APIs.
+Mặc định, script chạy toàn bộ bài W4 rồi chạy bài W5. Trong CI, W4 được thực thi riêng và W5 dùng `--skip-week4`, tránh chạy trùng 89 kiểm tra W4.
 
-Recommendation Compare dang cho API W5-T1.
+E2E bao phủ Health, Auth, Profile, Skills, Saved Occupations, LMI History, Recommendations, Skill Gap, Recommendation History, Admin APIs và Recommendation Compare. Compare kiểm tra 2–4 nghề, thứ tự đầu ra, dữ liệu điểm phù hợp, HTTP 400/401/403/404.
+
+**Kết quả local ngày 08/12/2026:** 105/105 kiểm tra W5 PASS trên Docker riêng, với tùy chọn bỏ qua W4. Đây không phải kết quả của GitHub CI cho branch W6-T6.
 
 ### Benchmark
 
-Chay: py -3 -B scripts/benchmark-week5.py
+Chạy trên môi trường chính:
 
-Moi API duoc do voi 50 request dong thoi.
+```powershell
+py -3 -B scripts/benchmark-week5.py
+```
 
-Nguong P95:
-- API doc: duoi 300 ms
-- Recommendation Top 10: duoi 500 ms
+Chạy trên môi trường Docker riêng:
 
-Bao cao: docs/audit/week5-performance-report.md
+```powershell
+py -3 -B scripts/benchmark-week5.py --isolated
+```
 
-### Clean Reset an toan
+Mỗi trường hợp đo 50 request đồng thời sau 3 request warm-up. Bảy trường hợp gồm Occupation Catalog, LMI History, Saved Occupations, Recommendation Top 10 và Compare 2, 3, 4 nghề.
 
-Script: scripts/reset-demo.ps1
+Benchmark tạo tài khoản tạm, thêm kỹ năng, lưu và xác minh ít nhất một nghề trước khi đo Saved Occupations; tài khoản tạm được dọn sau khi kết thúc.
 
-Kiem tra moi truong chinh, khong thay doi du lieu:
+- Ngưỡng P95: dưới 300 ms cho Catalog, LMI History, Saved Occupations.
+- Ngưỡng P95: dưới 500 ms cho Recommendation Top 10 và Compare 2–4 nghề.
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -CheckOnly
+**Kết quả local ngày 08/12/2026:** 350/350 HTTP 200; 6/7 trường hợp đạt ngưỡng P95. Recommendation Top 10 đạt P95 = **506,8 ms**, vượt ngưỡng 500 ms; benchmark trả mã thoát 1 theo đúng tiêu chí. Các số liệu được lưu tại `docs/audit/week5-performance-report.md`; Mục 4 tổng hợp ba lần benchmark W5 đã được khôi phục và bảo toàn.
 
-Kiem tra moi truong Docker rieng:
+### Clean Reset an toàn
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify -CheckOnly
+Kiểm tra môi trường chính mà không sửa dữ liệu:
 
-Khoi dong moi truong Docker rieng:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -CheckOnly
+```
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify
+Kiểm tra cấu hình Docker riêng:
 
-Clean Reset moi truong Docker rieng:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify -CheckOnly
+```
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify -Clean -ConfirmDataLoss
+Khởi động môi trường riêng, không xóa volume:
 
-Canh bao: Clean Reset se XOA du lieu PostgreSQL
-cua project career-w5t6-cleanverify.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify
+```
 
-Script chan thao tac Clean neu khong co IsolatedVerify.
+**Cảnh báo mất dữ liệu thử nghiệm:** Chỉ khi đã chủ động đồng ý xóa volume PostgreSQL của môi trường riêng mới sử dụng:
 
-Moi truong rieng:
-- Frontend: http://localhost:13000
-- Backend: http://localhost:18080
-- PostgreSQL: volume rieng, khong mo cong ra host
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify -Clean -ConfirmDataLoss
+```
 
-Bang chung kiem thu:
-docs/audit/week5-clean-reset-verification.md
+Script chặn `-Clean` trên môi trường chính. Hệ thống thử nghiệm chạy Backend tại http://localhost:18080, Frontend tại http://localhost:13000 và sử dụng PostgreSQL volume riêng không mở cổng ra host.
+
+Bằng chứng: [`docs/audit/week5-clean-reset-verification.md`](docs/audit/week5-clean-reset-verification.md).
+
 ### CI/CD
 
-Workflow: .github/workflows/ci.yml
+Workflow: `.github/workflows/ci.yml`, gồm ba job: Backend Tests, Frontend Build và Docker Integration/E2E. W4 được gọi một lần trong luồng Docker Integration; bước W5 dùng `--skip-week4`. Cần xác nhận 3/3 job PASS trên GitHub sau khi tạo Pull Request W6-T6.
 
-Bao gom Backend Tests, Frontend Build,
-Docker Integration, W4 E2E va W5 E2E.
-
-Khong commit file .env, JWT secret hoac mat khau that.
+Không commit `.env`, mật khẩu thật, JWT secret hoặc token.

@@ -2,8 +2,8 @@
 
 ## 1. Môi trường và phương pháp
 
-- Thời điểm (UTC): 2026-12-03T17:05:32.282713+00:00
-- Hệ điều hành máy chạy: Windows-11-10.0.26200-SP0
+- Thời điểm (UTC): 2026-12-08T15:20:56.465093+00:00
+- Hệ điều hành máy chạy: Windows-11-10.0.26300-SP0
 - Môi trường: Backend + PostgreSQL trên Docker local
 - Số request đồng thời cho mỗi API: **50**
 - Warm-up: 3 request trước mỗi lượt đo
@@ -16,14 +16,17 @@
 
 | API | HTTP 200 | Avg (ms) | P50 (ms) | P95 (ms) | Max (ms) | Ngưỡng P95 | Kết quả |
 |---|---:|---:|---:|---:|---:|---:|---|
-| Occupation catalog | 50/50 | 122.4 | 121.7 | 193.5 | 199.0 | < 300 ms | PASS |
-| LMI history | 50/50 | 126.6 | 135.6 | 193.4 | 200.6 | < 300 ms | PASS |
-| Saved occupations | 50/50 | 137.4 | 152.0 | 194.5 | 196.7 | < 300 ms | PASS |
-| Recommendation Top 10 | 50/50 | 232.1 | 221.8 | 346.4 | 353.4 | < 500 ms | PASS |
+| Occupation catalog | 50/50 | 189.2 | 185.5 | 295.4 | 299.1 | < 300 ms | PASS |
+| LMI history | 50/50 | 159.0 | 172.6 | 214.1 | 222.2 | < 300 ms | PASS |
+| Saved occupations | 50/50 | 105.7 | 112.6 | 142.1 | 147.2 | < 300 ms | PASS |
+| Recommendation Top 10 | 50/50 | 335.9 | 336.8 | 506.8 | 511.9 | < 500 ms | FAIL |
+| Recommendation Compare 2 | 50/50 | 196.5 | 206.4 | 297.6 | 308.9 | < 500 ms | PASS |
+| Recommendation Compare 3 | 50/50 | 234.7 | 234.9 | 358.4 | 370.6 | < 500 ms | PASS |
+| Recommendation Compare 4 | 50/50 | 186.7 | 175.3 | 288.5 | 305.6 | < 500 ms | PASS |
 
 ## 3. Kết luận
 
-**PASS:** Tất cả API đạt ngưỡng P95 đã chọn.
+**CHƯA ĐẠT:** Có API vượt ngưỡng P95 hoặc có lỗi HTTP.
 
 Đây là kết quả một lượt benchmark trên Docker local. Cần chạy lặp lại và kiểm tra số lượng SQL query để kết luận riêng về N+1 query.
 
