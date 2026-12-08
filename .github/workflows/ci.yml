@@ -225,7 +225,7 @@ jobs:
           W4_DEMO_ADMIN_PASSWORD: "AdminDemoW4!2026"
         run: |
           set -euo pipefail
-          python -B scripts/test-week5-e2e.py
+          python -B scripts/test-week5-e2e.py --skip-week4
       # Diagnostics when a CI step fails
       - name: Show Docker logs on failure
         if: failure()

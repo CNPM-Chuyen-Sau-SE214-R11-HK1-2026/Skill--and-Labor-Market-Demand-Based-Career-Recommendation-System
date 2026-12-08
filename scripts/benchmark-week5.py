@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """W5-T6 performance benchmark - Python standard library only.
 
@@ -9,7 +8,7 @@ Uses a temporary candidate and cleans it up afterward.
 
 import importlib.util
 import math
-import os
+import subprocess
 import platform
 import statistics
 import sys
@@ -193,17 +192,66 @@ def write_report():
         ""
     ])
 
-    report.write_text("\n".join(lines), encoding="utf-8")
+    preserved = ""
+    if report.exists():
+        existing = report.read_text(encoding="utf-8")
+        heading = "## 4."
+        if heading in existing:
+            preserved = existing[existing.index(heading):]
+
+    content = "\n".join(lines).rstrip() + "\n"
+    if preserved:
+        content += "\n---\n\n" + preserved
+
+    report.write_text(content, encoding="utf-8")
     print(f"\nReport: {report.relative_to(ROOT)}")
     return all_passed
 
 
+def configure_isolated():
+    def isolated_docker(*args):
+        command = [
+            "docker", "compose",
+            "--project-name", "career-w5t6-cleanverify",
+            "--env-file", ".env",
+            "-f", "scripts/docker-compose.clean-verify.yml",
+            *args
+        ]
+
+        result = subprocess.run(
+            command,
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace"
+        )
+
+        if result.returncode:
+            raise RuntimeError(
+                "Isolated Docker failed: "
+                + (result.stderr or result.stdout)[:450]
+            )
+
+        return result.stdout.strip()
+
+    w4.BASE_URL = "http://127.0.0.1:18080"
+    w4.docker = isolated_docker
+
+
 def main():
+    if sys.argv[1:] == ["--isolated"]:
+        configure_isolated()
+    elif sys.argv[1:]:
+        raise RuntimeError("Usage: benchmark-week5.py [--isolated]")
     print("===== W5-T6 PERFORMANCE BENCHMARK =====")
     print(f"Concurrent requests: {CONCURRENCY}")
 
     # Prevent accidentally using a remote deployment.
-    if w4.BASE_URL != "http://127.0.0.1:8080":
+    if w4.BASE_URL not in (
+        "http://127.0.0.1:8080",
+        "http://127.0.0.1:18080"
+    ):
         raise RuntimeError("Benchmark only supports local Docker")
 
     require_api("GET", "/api/health")
@@ -215,10 +263,14 @@ def main():
 
     occupations = catalog.get("content", [])
 
-    if not occupations:
-        raise RuntimeError("Occupation catalog is empty")
+    occupation_ids = list(dict.fromkeys(
+        item["id"] for item in occupations
+    ))
 
-    occupation_id = occupations[0]["id"]
+    if len(occupation_ids) < 4:
+        raise RuntimeError("Benchmark requires four occupations")
+
+    occupation_id = occupation_ids[0]
 
     marker = uuid.uuid4().hex[:16]
     email = f"w5-benchmark-{marker}@test.invalid"
@@ -275,6 +327,51 @@ def main():
             expected=201
         )
 
+        saved = require_api(
+            "POST",
+            f"/api/v1/profile/saved-occupations/{occupation_id}",
+            token,
+            expected=200
+        )
+
+        owned = require_api(
+            "GET",
+            "/api/v1/profile/saved-occupations",
+            token
+        )
+
+        if (
+            not isinstance(owned, list)
+            or not any(
+                item.get("occupationId") == occupation_id
+                for item in owned
+            )
+        ):
+            raise RuntimeError("Saved occupation seed failed")
+
+        print("Saved occupation seed verified: non-empty list")
+
+        compare_paths = []
+
+        for count in (2, 3, 4):
+            selected = occupation_ids[:count]
+            ids = ",".join(map(str, selected))
+            compare_path = (
+                "/api/v1/recommendations/compare?occupationIds=" + ids
+            )
+            response = require_api("GET", compare_path, token)
+
+            if (
+                not isinstance(response, list)
+                or [item.get("occupationId") for item in response]
+                != selected
+            ):
+                raise RuntimeError(
+                    f"Compare {count} occupation seed failed"
+                )
+
+            compare_paths.append((count, compare_path))
+
         benchmark(
             "Occupation catalog",
             "/api/v1/occupations?page=0&size=10",
@@ -302,6 +399,14 @@ def main():
             token,
             500
         )
+
+        for count, compare_path in compare_paths:
+            benchmark(
+                f"Recommendation Compare {count}",
+                compare_path,
+                token,
+                500
+            )
 
     finally:
         if user_created:
