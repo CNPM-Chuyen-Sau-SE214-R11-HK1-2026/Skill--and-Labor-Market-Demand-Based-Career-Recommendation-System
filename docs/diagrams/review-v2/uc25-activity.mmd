@@ -1,0 +1,28 @@
+%%{init: {"flowchart": {"curve": "linear", "rankSpacing": 10, "nodeSpacing": 10, "padding": 2}, "themeVariables": {"fontSize": "20px"}}}%%
+flowchart TB
+ A([Mở trang quản trị]) --> B{Bearer và ROLE_ADMIN?}
+ B -- Thiếu/sai token --> E401[401]
+ B -- Sai vai trò --> E403[403]
+ B -- Có --> C[GET /api/v1/admin/users và /api/v1/admin/stats]
+ C --> D[Hiện danh sách, thống kê]
+ D --> E{Thao tác}
+ E -- Lọc/phân trang --> F[GET /api/v1/admin/users]
+ F --> G{Filter/page/role hợp lệ?}
+ G -- Không --> E400FILTER[400 bộ lọc hoặc trang không hợp lệ]
+ G -- Có --> H[200 PageResponse]
+ E -- Đổi trạng thái --> I[Chọn user, xem role và status]
+ I --> IC{Xác nhận đổi trạng thái?}
+ IC -- Hủy --> ISTOP([Không thay đổi])
+ IC -- Có --> J[PATCH /api/v1/admin/users/id/status]
+ E -- Đổi vai trò --> K[Chọn user, xem role và status]
+ K --> KC{Xác nhận đổi vai trò?}
+ KC -- Hủy --> KSTOP([Không thay đổi])
+ KC -- Có --> L[PATCH /api/v1/admin/users/id/role]
+ J --> M{Body và ID hợp lệ?}
+ L --> M
+ M -- Không --> E400INPUT[400 body hoặc ID không hợp lệ]
+ M -- User không có --> E404[404 USER_NOT_FOUND]
+ M -- Có --> N{Tự vô hiệu hóa / tự hạ quyền?}
+ N -- Có --> E400SELF[400 tự đổi quyền/trạng thái bị chặn]
+ N -- Không --> O[200 AdminUserResponse]
+ O --> P[Tải lại danh sách và thống kê]

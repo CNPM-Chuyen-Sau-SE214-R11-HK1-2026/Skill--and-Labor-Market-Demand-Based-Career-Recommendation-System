@@ -1,0 +1,10 @@
+%%{init: {"flowchart": {"curve": "linear", "rankSpacing": 10, "nodeSpacing": 10, "padding": 2}, "themeVariables": {"fontSize": "20px"}}}%%
+flowchart TB
+ A([Mở Hồ sơ]) --> B[GET /api/v1/profile với Bearer]
+ B -- 401/403 --> AUTH([Đăng nhập hoặc đúng vai trò])
+ B -- 200 có hồ sơ / 404 PROFILE_NOT_FOUND --> H[UI điền dữ liệu hoặc mở biểu mẫu mới]
+ H --> I[Người dùng sửa hồ sơ]
+ I -- Rời khi chưa lưu --> K([Cảnh báo rời trang])
+ I -- Lưu --> L[PUT /api/v1/profile]
+ L -- DTO hoặc lương sai --> E400([400, hiện lỗi])
+ L -- Hợp lệ --> N[Upsert cho user hiện tại] --> O([200 ProfileResponse, cập nhật UI])

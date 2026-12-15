@@ -1,0 +1,7 @@
+%%{init: {"flowchart": {"curve": "linear", "rankSpacing": 10, "nodeSpacing": 10, "padding": 2}, "themeVariables": {"fontSize": "20px"}}}%%
+flowchart TB
+ A([Chọn Đăng xuất]) --> B[AuthContext.logout]
+ B --> C[clearSession: xóa token và user nếu có]
+ C --> D[Đặt token và user trong React state thành null]
+ D --> E[Chuyển /login với replace]
+ E --> F([Hiện trang đăng nhập; kết thúc])
