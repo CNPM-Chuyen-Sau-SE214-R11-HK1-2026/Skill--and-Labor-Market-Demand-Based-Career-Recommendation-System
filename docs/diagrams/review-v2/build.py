@@ -104,10 +104,9 @@ DIAGRAMS = {
 ''',
 "uc04-activity": r'''flowchart TB
  A([Chọn Đăng xuất]) --> B[AuthContext.logout]
- B --> C[clearSession: xóa token và user nếu có]
- C --> D[Đặt token và user trong React state thành null]
- D --> E[Chuyển /login với replace]
- E --> F([Hiện trang đăng nhập; kết thúc])
+ B --> C[Xóa token và user trong storage và React state]
+ C --> D[Chuyển /login với replace]
+ D --> E([Hiện trang đăng nhập; kết thúc])
 ''',
 "uc04-sequence": r'''sequenceDiagram
  actor U as Người dùng
@@ -381,7 +380,58 @@ DIAGRAMS = {
 ''',
 }
 
-assert len(DIAGRAMS) == 14
+DIAGRAMS["uc07-activity"] = r'''flowchart LR
+ A([Mở Hồ sơ]) --> B[GET /api/v1/profile với Bearer]
+ B -- 401/403 --> X([Đăng nhập hoặc đúng vai trò])
+ B -- 200 / 404 chưa có hồ sơ --> C[Hiện số năm kinh nghiệm hoặc biểu mẫu mới]
+ C --> D[Nhập tổng số năm kinh nghiệm]
+ D --> E{Giá trị hợp lệ?}
+ E -- Không: âm, quá 999.9 hoặc nhiều chữ số thập phân --> F[Hiện lỗi, giữ biểu mẫu]
+ F --> D
+ E -- Có --> G[PUT /api/v1/profile với ProfileRequest]
+ G -- 400 --> F
+ G --> H[Upsert hồ sơ của user từ principal]
+ H -- 200 --> I([Hiện số năm kinh nghiệm đã lưu])
+ N[P1 theo Chương 1; học vấn, chứng chỉ, dự án và mục kinh nghiệm chi tiết chưa triển khai]
+ A -. Phạm vi .-> N
+'''
+DIAGRAMS["uc07-sequence"] = r'''sequenceDiagram
+ actor U as Ứng viên
+ participant W as ProfilePage
+ participant C as ProfileController
+ participant S as ProfileService
+ participant R as CandidateProfileRepository
+ Note over U,R: P1 theo báo cáo, chưa có API học vấn và kinh nghiệm chi tiết
+ U->>W: Mở Hồ sơ
+ W->>C: GET /api/v1/profile + Bearer
+ Note over C: 401/403 do Security xử lý trước controller
+ C->>S: getProfile(userId từ principal)
+ S->>R: findByUserId(userId)
+ alt Chưa có hồ sơ
+  C-->>W: 404 PROFILE_NOT_FOUND
+  W-->>U: Hiện biểu mẫu mới
+ else Đã có hồ sơ
+  C-->>W: 200 ProfileResponse
+  W-->>U: Hiện yearsOfExperience
+ end
+ U->>W: Nhập tổng số năm kinh nghiệm và lưu
+ alt Giá trị âm, quá 999.9 hoặc nhiều chữ số thập phân
+  W-->>U: Hiện lỗi, không gửi PUT
+ else Hợp lệ
+  W->>C: PUT /api/v1/profile + Bearer, yearsOfExperience trong ProfileRequest
+  alt DTO sai
+   C-->>W: 400 Bad Request
+   W-->>U: Hiện lỗi
+  else DTO đúng
+   C->>S: upsertProfile(userId, request)
+   S->>R: findByUserId, saveAndFlush
+   C-->>W: 200 ProfileResponse
+   W-->>U: Hiện số năm kinh nghiệm đã lưu
+  end
+ end
+'''
+
+assert len(DIAGRAMS) == 16
 for name, content in DIAGRAMS.items():
     if name.endswith("-activity"):
         content = '%%{init: {"flowchart": {"curve": "linear", "rankSpacing": 10, "nodeSpacing": 10, "padding": 2}, "themeVariables": {"fontSize": "20px"}}}%%\n' + content
@@ -398,10 +448,11 @@ for name, content in DIAGRAMS.items():
 
 names = [("uc01", "Đăng ký", "3.3–3.4"), ("uc03", "Đăng nhập", "3.7–3.8"),
          ("uc04", "Đăng xuất", "3.9–3.10"), ("uc06", "Hồ sơ cá nhân", "3.13–3.14"),
+         ("uc07", "Học vấn và kinh nghiệm — phần đã triển khai", "3.15–3.16"),
          ("uc08", "Kỹ năng cá nhân", "3.17–3.18"), ("uc20", "Lưu nghề quan tâm", "3.41–3.42"),
          ("uc25", "Quản lý tài khoản và phân quyền", "3.51–3.52")]
 header = ["# Bản thiết kế sơ đồ UC cốt lõi — bản sửa để duyệt", "",
-          f"Đối chiếu `origin/main` tại `{COMMIT}`. Đã chèn và kiểm tra đủ 14 vị trí trong Google Docs (15/12/2026).", "",
+          f"Đối chiếu mã nguồn tại `{COMMIT}`. UC-07 là P1 trong Chương 1 nhưng mã nguồn chỉ hỗ trợ tổng số năm kinh nghiệm; chi tiết học vấn và kinh nghiệm chưa triển khai.", "",
           "Mỗi hình có nguồn Mermaid (`.mmd`), PNG độ phân giải cao và SVG. Bản sequence thể hiện cả thao tác UI khi có triển khai.", ""]
 preview = header.copy()
 for uc, title, fig in names:
@@ -409,10 +460,10 @@ for uc, title, fig in names:
                 "### Activity Diagram", "", f"![{uc} Activity](./{uc}-activity.svg)", "",
                 "### Sequence Diagram", "", f"![{uc} Sequence](./{uc}-sequence.svg)", ""]
 (ROOT / "preview.md").write_text("\n".join(preview), encoding="utf-8")
-review_index = header + ["Mở [preview.md](./preview.md) để xem cả 14 hình SVG theo thứ tự Use Case.", "",
+review_index = header + ["Mở [preview.md](./preview.md) để xem cả 16 hình SVG theo thứ tự Use Case.", "",
                          "| Use Case | Activity PNG | Sequence PNG |", "|---|---|---|"]
 for uc, title, _ in names:
     review_index.append(f"| {uc.upper()} {title} | [PNG](./{uc}-activity.png) | [PNG](./{uc}-sequence.png) |")
 review_index += ["", "Ảnh PNG xuất ở tỷ lệ 2×; dùng SVG nếu cần phóng lớn hoặc chèn vào tài liệu mà vẫn giữ nét.", ""]
 (ROOT / "README.md").write_text("\n".join(review_index), encoding="utf-8")
-print("Wrote 14 Mermaid sources and review preview")
+print("Wrote 16 Mermaid sources and review preview")

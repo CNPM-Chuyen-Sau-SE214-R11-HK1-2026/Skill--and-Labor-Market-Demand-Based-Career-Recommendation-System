@@ -105,10 +105,9 @@ sequenceDiagram
 %%{init: {"flowchart": {"curve": "linear", "rankSpacing": 10, "nodeSpacing": 10, "padding": 2}, "themeVariables": {"fontSize": "20px"}}}%%
 flowchart TB
  A([Chọn Đăng xuất]) --> B[AuthContext.logout]
- B --> C[clearSession: xóa token và user nếu có]
- C --> D[Đặt token và user trong React state thành null]
- D --> E[Chuyển /login với replace]
- E --> F([Hiện trang đăng nhập; kết thúc])
+ B --> C[Xóa token và user trong storage và React state]
+ C --> D[Chuyển /login với replace]
+ D --> E([Hiện trang đăng nhập; kết thúc])
 ```
 ```mermaid
 sequenceDiagram
@@ -390,6 +389,59 @@ sequenceDiagram
    W->>C: GET /api/v1/admin/users
    W->>C: GET /api/v1/admin/stats
    end
+  end
+ end
+```
+```mermaid
+%%{init: {"flowchart": {"curve": "linear", "rankSpacing": 10, "nodeSpacing": 10, "padding": 2}, "themeVariables": {"fontSize": "20px"}}}%%
+flowchart LR
+ A([Mở Hồ sơ]) --> B[GET /api/v1/profile với Bearer]
+ B -- 401/403 --> X([Đăng nhập hoặc đúng vai trò])
+ B -- 200 / 404 chưa có hồ sơ --> C[Hiện số năm kinh nghiệm hoặc biểu mẫu mới]
+ C --> D[Nhập tổng số năm kinh nghiệm]
+ D --> E{Giá trị hợp lệ?}
+ E -- Không: âm, quá 999.9 hoặc nhiều chữ số thập phân --> F[Hiện lỗi, giữ biểu mẫu]
+ F --> D
+ E -- Có --> G[PUT /api/v1/profile với ProfileRequest]
+ G -- 400 --> F
+ G --> H[Upsert hồ sơ của user từ principal]
+ H -- 200 --> I([Hiện số năm kinh nghiệm đã lưu])
+ N[P1 theo Chương 1; học vấn, chứng chỉ, dự án và mục kinh nghiệm chi tiết chưa triển khai]
+ A -. Phạm vi .-> N
+```
+```mermaid
+sequenceDiagram
+ actor U as Ứng viên
+ participant W as ProfilePage
+ participant C as ProfileController
+ participant S as ProfileService
+ participant R as CandidateProfileRepository
+ Note over U,R: P1 theo báo cáo, chưa có API học vấn và kinh nghiệm chi tiết
+ U->>W: Mở Hồ sơ
+ W->>C: GET /api/v1/profile + Bearer
+ Note over C: 401/403 do Security xử lý trước controller
+ C->>S: getProfile(userId từ principal)
+ S->>R: findByUserId(userId)
+ alt Chưa có hồ sơ
+  C-->>W: 404 PROFILE_NOT_FOUND
+  W-->>U: Hiện biểu mẫu mới
+ else Đã có hồ sơ
+  C-->>W: 200 ProfileResponse
+  W-->>U: Hiện yearsOfExperience
+ end
+ U->>W: Nhập tổng số năm kinh nghiệm và lưu
+ alt Giá trị âm, quá 999.9 hoặc nhiều chữ số thập phân
+  W-->>U: Hiện lỗi, không gửi PUT
+ else Hợp lệ
+  W->>C: PUT /api/v1/profile + Bearer, yearsOfExperience trong ProfileRequest
+  alt DTO sai
+   C-->>W: 400 Bad Request
+   W-->>U: Hiện lỗi
+  else DTO đúng
+   C->>S: upsertProfile(userId, request)
+   S->>R: findByUserId, saveAndFlush
+   C-->>W: 200 ProfileResponse
+   W-->>U: Hiện số năm kinh nghiệm đã lưu
   end
  end
 ```

@@ -1,6 +1,6 @@
-# Nghiệm thu 14 sơ đồ UC cốt lõi
+# Nghiệm thu 16 sơ đồ UC
 
-Nguồn đối chiếu: `Báo cáo đồ án v14-12-2026.docx` (bản ở Downloads), `preview.md`, 14 nguồn Mermaid và ảnh render, frontend/backend, migration V6 và test liên quan. Repository ở đúng commit `94f092debc9efc4782ce2402e4f178d54d39e1b5`; `docs/diagrams/` là bản thiết kế chưa được commit. Các nhận xét dưới đây ghi lỗi phát hiện ở bản trước và cách đã xử lý trong bản hiện tại. Nguồn Mermaid của từng hình là `ucNN-activity.mmd` hoặc `ucNN-sequence.mmd` cùng thư mục.
+Nguồn đối chiếu: `Báo cáo đồ án v14-12-2026.docx`, `preview.md`, 16 nguồn Mermaid và ảnh render, frontend/backend, migration V6 và test liên quan. Đối chiếu nghiệp vụ gốc tại commit `94f092debc9efc4782ce2402e4f178d54d39e1b5`. Các nhận xét dưới đây ghi lỗi phát hiện ở bản trước và cách đã xử lý trong bản hiện tại. Nguồn Mermaid của từng hình là `ucNN-activity.mmd` hoặc `ucNN-sequence.mmd` cùng thư mục.
 
 ## Bảng tổng hợp
 
@@ -14,6 +14,8 @@ Nguồn đối chiếu: `Báo cáo đồ án v14-12-2026.docx` (bản ở Downlo
 | 3.10 UC-04 Sequence | Đúng logout phía ứng dụng | APPROVED |
 | 3.13 UC-06 Activity | Đúng GET 404 tạo mới và PUT upsert | APPROVED |
 | 3.14 UC-06 Sequence | Thiếu nguồn userId và giới hạn trường; Minor | APPROVED WITH MINOR CHANGES |
+| 3.15 UC-07 Activity | Bản trước chỉ có chữ giữ chỗ; UC-07 P1 trong Chương 1 nhưng mới hỗ trợ tổng số năm kinh nghiệm | REQUEST CHANGES cho toàn UC; hình đã ghi rõ phạm vi hiện có |
+| 3.16 UC-07 Sequence | Bản trước chỉ có chữ giữ chỗ; chưa có API học vấn/chứng chỉ/mục kinh nghiệm chi tiết | REQUEST CHANGES cho toàn UC; hình đã ghi rõ phạm vi hiện có |
 | 3.17 UC-08 Activity | Thiếu cập nhật UI sau thêm/sửa/xóa; Major | APPROVED WITH MINOR CHANGES |
 | 3.18 UC-08 Sequence | Thiếu refetch sau thêm, cập nhật cục bộ sau sửa, rollback sau xóa; Major | APPROVED WITH MINOR CHANGES |
 | 3.41 UC-20 Activity | Thiếu lỗi tải và danh sách rỗng; Major | APPROVED WITH MINOR CHANGES |
@@ -51,6 +53,13 @@ Nguồn đối chiếu: `Báo cáo đồ án v14-12-2026.docx` (bản ở Downlo
 - **C. Luồng:** Mở hồ sơ → GET → điền dữ liệu hoặc mở form mới sau 404 → người dùng sửa → frontend kiểm tra → PUT → backend lấy userId từ principal, kiểm tra DTO/khoảng lương, upsert → 200 ProfileResponse. Hết phiên hoặc sai vai trò bị chặn 401/403 trước controller.
 - **D. Ưu tiên:** Minor.
 
+### UC-07 — Hình 3.15 và 3.16
+
+- **A. Hiện trạng:** Hai hình chỉ có chữ giữ chỗ. Chương 1 xếp UC-07 ở P1 và đặc tả yêu cầu học vấn, chứng chỉ, kinh nghiệm, dự án; frontend/backend hiện chỉ có trường `yearsOfExperience` tổng quát trong hồ sơ, chưa có API hoặc dữ liệu chi tiết tương ứng.
+- **B. Sửa:** Thêm Activity và Sequence cho luồng GET/PUT hồ sơ hiện có, kèm ghi chú P1 và phần chi tiết chưa triển khai. Không dựng endpoint hoặc bảng dữ liệu giả.
+- **C. Luồng:** Mở hồ sơ → GET 200/404 → nhập tổng số năm kinh nghiệm → kiểm tra 0–999.9, tối đa một chữ số thập phân → PUT ProfileRequest → upsert theo userId từ principal → 200 và cập nhật UI. 401/403 do Security chặn; dữ liệu sai trả lỗi.
+- **D. Ưu tiên:** Critical đối với khoảng cách giữa đặc tả P1 và implementation. Hai hình phản ánh trung thực phần đã có; cần phát triển tính năng chi tiết để nghiệm thu trọn UC-07.
+
 ### UC-08 — Hình 3.17 và 3.18
 
 - **A. Hiện trạng:** Đã có ba API thêm/sửa/xóa và 400/404/409/201/200/204. Thiếu phần đầu vào rõ ràng trong Activity và cách cập nhật danh sách đúng thực tế. Sequence chưa có actor ở nhánh sửa/xóa và chưa thể hiện rollback khi xóa lỗi. Không có upload minh chứng.
@@ -74,7 +83,7 @@ Nguồn đối chiếu: `Báo cáo đồ án v14-12-2026.docx` (bản ở Downlo
 
 ## Kiểm tra sau khi chèn Google Docs
 
-Ngày 15/12/2026, đã chèn 14 PNG vào tài liệu Google Docs gốc. Tải lại dưới dạng DOCX (`Báo cáo đồ án v14-12-2026 (2).docx`) và kiểm tra `word/document.xml`: mỗi chú thích Hình 3.3, 3.4, 3.7, 3.8, 3.9, 3.10, 3.13, 3.14, 3.17, 3.18, 3.41, 3.42, 3.51, 3.52 xuất hiện đúng một lần, có đúng một ảnh ở đoạn ngay trước, không còn chữ giữ chỗ `Hình`. Tài liệu hiển thị trạng thái đã lưu vào Drive. Bản PNG cao và nhiều bước được Google Docs tự giảm về chiều cao tối đa 2048 px khi xuất DOCX; SVG nguồn vẫn còn trong thư mục này để phóng lớn khi cần.
+Ngày 16/12/2026, đã bổ sung Hình 3.15–3.16, thay Hình 3.9 bằng bố cục gọn và chỉnh Hình 3.7 cao 21 cm. Bản DOCX xuất từ Google Docs (`Báo cáo đồ án v14-12-2026 (5).docx`) được kiểm tra trong `word/document.xml`: cả 16 chú thích mục tiêu xuất hiện đúng một lần, mỗi chú thích có đúng một ảnh ở đoạn ngay trước, không còn chữ giữ chỗ. Thuộc tính crop của cả 16 ảnh đều bằng 0. Vùng nội dung cao 10,31 inch; ảnh cao nhất 9,15 inch, Hình 3.9 cao 8,27 inch. Docs báo đã lưu vào Drive. SVG nguồn vẫn có thể dùng để phóng lớn.
 
 ## Giới hạn đối chiếu
 

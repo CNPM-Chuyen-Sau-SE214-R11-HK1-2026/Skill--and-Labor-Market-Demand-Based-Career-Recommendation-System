@@ -1,6 +1,6 @@
 # Bản thiết kế sơ đồ UC cốt lõi — bản sửa để duyệt
 
-Đối chiếu `origin/main` tại `94f092debc9efc4782ce2402e4f178d54d39e1b5`. Đã chèn và kiểm tra đủ 14 vị trí trong Google Docs (15/12/2026).
+Đối chiếu mã nguồn tại `94f092debc9efc4782ce2402e4f178d54d39e1b5`. UC-07 là P1 trong Chương 1 nhưng mã nguồn chỉ hỗ trợ tổng số năm kinh nghiệm; chi tiết học vấn và kinh nghiệm chưa triển khai.
 
 Mỗi hình có nguồn Mermaid (`.mmd`), PNG độ phân giải cao và SVG. Bản sequence thể hiện cả thao tác UI khi có triển khai.
 
@@ -43,6 +43,16 @@ Mỗi hình có nguồn Mermaid (`.mmd`), PNG độ phân giải cao và SVG. B�
 ### Sequence Diagram
 
 ![uc06 Sequence](./uc06-sequence.svg)
+
+## UC07 — Học vấn và kinh nghiệm — phần đã triển khai (Hình 3.15–3.16)
+
+### Activity Diagram
+
+![uc07 Activity](./uc07-activity.svg)
+
+### Sequence Diagram
+
+![uc07 Sequence](./uc07-sequence.svg)
 
 ## UC08 — Kỹ năng cá nhân (Hình 3.17–3.18)
 
