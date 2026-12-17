@@ -210,6 +210,15 @@ py -3 -B scripts/test-week5-e2e.py
 
 Mặc định, script chạy toàn bộ bài W4 rồi chạy bài W5. Trong CI, W4 được thực thi riêng và W5 dùng `--skip-week4`, tránh chạy trùng 89 kiểm tra W4.
 
+Để kiểm thử trên Docker Compose project riêng (`http://127.0.0.1:18080`), chạy:
+
+```powershell
+py -3 -B scripts/test-week5-e2e.py --isolated --skip-week4
+```
+
+Tùy chọn `--isolated` tự chọn đúng backend và database test; `--skip-week4` chỉ bỏ lượt W4 khi bộ W4 đã được thực thi độc lập. Script từ chối các tham số CLI không hợp lệ và yêu cầu biến môi trường `W4_DEMO_ADMIN_PASSWORD` cho lượt kiểm thử Compare.
+
+
 E2E bao phủ Health, Auth, Profile, Skills, Saved Occupations, LMI History, Recommendations, Skill Gap, Recommendation History, Admin APIs và Recommendation Compare. Compare kiểm tra 2–4 nghề, thứ tự đầu ra, dữ liệu điểm phù hợp, HTTP 400/401/403/404.
 
 **Kết quả local ngày 08/12/2026:** 105/105 kiểm tra W5 PASS trên Docker riêng, với tùy chọn bỏ qua W4. Đây không phải kết quả của GitHub CI cho branch W6-T6.
@@ -269,6 +278,6 @@ Bằng chứng: [`docs/audit/week5-clean-reset-verification.md`](docs/audit/week
 
 ### CI/CD
 
-Workflow: `.github/workflows/ci.yml`, gồm ba job: Backend Tests, Frontend Build và Docker Integration/E2E. W4 được gọi một lần trong luồng Docker Integration; bước W5 dùng `--skip-week4`. Cần xác nhận 3/3 job PASS trên GitHub sau khi tạo Pull Request W6-T6.
+Workflow: `.github/workflows/ci.yml`, gồm ba job: Backend Tests, Frontend Build và Docker Integration/E2E. W4 được gọi một lần trong luồng Docker Integration; bước W5 dùng `--skip-week4`. PR #31 đã xác nhận CI **3/3 job PASS** trên commit `17e536d` (run `48107472774`): W4 **89/89** chỉ chạy một lần, W5-T2 **33/33**, W5 E2E **105/105**. Đây là kết quả của commit trước review; các commit chỉnh sửa theo review vẫn phải chạy CI lại.
 
 Không commit `.env`, mật khẩu thật, JWT secret hoặc token.

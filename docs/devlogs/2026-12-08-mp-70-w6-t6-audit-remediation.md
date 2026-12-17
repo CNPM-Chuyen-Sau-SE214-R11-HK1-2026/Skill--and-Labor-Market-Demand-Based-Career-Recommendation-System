@@ -20,8 +20,11 @@ Khắc phục 4 phát hiện Medium và 3 phát hiện Low sau audit PR #28; m�
 - Sửa tiếng Việt có dấu trong Mục 8 `README.md` và báo cáo Clean Reset; bổ sung DevLog W5-T6 bị thiếu và DevLog W6-T6 này.
 - Loại bỏ dòng trống trước shebang và `import os` không dùng trong hai script Python.
 
+- **Cập nhật theo review PR #31 (17/12/2026):** tăng cường các assertion FR-18 (thứ tự đảo, không ghi recommendation_logs, chống giả mạo userId, mã lỗi/ưu tiên HTTP 404); bổ sung tùy chọn CLI `--isolated`, kiểm tra sai tham số và thông báo biến môi trường còn thiếu. Đồng bộ hướng dẫn chuẩn `docs/development/README.md`.
+
 ## 3. Khu vực bị ảnh hưởng (Affected Areas)
 
+- `docs/development/README.md` (bổ sung sau review PR #31)
 - `.github/workflows/ci.yml`
 - `scripts/test-week5-e2e.py`
 - `scripts/benchmark-week5.py`
@@ -54,10 +57,12 @@ Khắc phục 4 phát hiện Medium và 3 phát hiện Low sau audit PR #28; m�
 | `reset-demo.ps1 -IsolatedVerify` và khôi phục biến môi trường | PASS | Backend/PostgreSQL Healthy; giá trị gốc được phục hồi |
 | Thiếu `.env` ở thư mục tạm với `-CheckOnly` | PASS | Báo lỗi an toàn, thư mục tạm đã dọn |
 | Git diff --check | PASS | Chỉ có cảnh báo chuyển đổi LF/CRLF, không có lỗi whitespace |
+| GitHub Actions trên commit `17e536d` (PR #31) | **3/3 PASS** | Run `48107472774`, W4 89/89, W5-T2 33/33, W5 105/105; các thay đổi tiếp theo vẫn cần CI mới |
 
 ## 6. Công việc tồn đọng & Bước tiếp theo (Outstanding Work)
 
-- [ ] **GitHub CI W6-T6 chưa chạy:** phải tạo PR và xác nhận đủ 3/3 job PASS trước khi nghiệm thu.
+- [x] **CI trên PR #31:** 3/3 job PASS cho commit `17e536d`, run `48107472774` (W4 89/89, W5-T2 33/33, W5 105/105).
+- [ ] **Sau review PR #31 (17/12/2026):** cần xác nhận lại toàn bộ CI cho commit bổ sung trước khi merge.
 - [ ] **PowerShell 7 chưa kiểm chứng:** lệnh `pwsh` không có trên máy hiện tại, ghi nhận là SKIP.
 - [ ] **Benchmark Top 10 P95 vượt ngưỡng:** 506,8 ms so với ngưỡng 500 ms. Cần đo lại/đánh giá khi cần; không thay đổi kết quả đo gốc.
 - [ ] Rà soát cuối, cập nhật Jira MP-70 và PR theo kết quả thực tế.

@@ -4,7 +4,7 @@
 
 - Thời điểm (UTC): 2026-12-08T15:20:56.465093+00:00
 - Hệ điều hành máy chạy: Windows-11-10.0.26300-SP0
-- Môi trường: Backend + PostgreSQL trên Docker local
+- Môi trường: Backend 127.0.0.1:18080 + PostgreSQL trong Docker project riêng (kết quả ngày 08/12/2026)
 - Số request đồng thời cho mỗi API: **50**
 - Warm-up: 3 request trước mỗi lượt đo
 - Công cụ: Python standard library, ThreadPoolExecutor

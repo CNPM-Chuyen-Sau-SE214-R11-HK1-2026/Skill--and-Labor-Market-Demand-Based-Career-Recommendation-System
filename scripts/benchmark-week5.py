@@ -144,7 +144,7 @@ def write_report():
         "",
         f"- Thời điểm (UTC): {datetime.now(timezone.utc).isoformat()}",
         f"- Hệ điều hành máy chạy: {platform.platform()}",
-        "- Môi trường: Backend + PostgreSQL trên Docker local",
+        f"- Môi trường đích: {w4.BASE_URL} (Backend + PostgreSQL Docker local)",
         f"- Số request đồng thời cho mỗi API: **{CONCURRENCY}**",
         "- Warm-up: 3 request trước mỗi lượt đo",
         "- Công cụ: Python standard library, ThreadPoolExecutor",
@@ -195,9 +195,11 @@ def write_report():
     preserved = ""
     if report.exists():
         existing = report.read_text(encoding="utf-8")
-        heading = "## 4."
-        if heading in existing:
-            preserved = existing[existing.index(heading):]
+        marker = "\n## 4."
+        if existing.startswith("## 4."):
+            preserved = existing
+        elif marker in existing:
+            preserved = existing[existing.index(marker) + 1:]
 
     content = "\n".join(lines).rstrip() + "\n"
     if preserved:
@@ -327,7 +329,7 @@ def main():
             expected=201
         )
 
-        saved = require_api(
+        require_api(
             "POST",
             f"/api/v1/profile/saved-occupations/{occupation_id}",
             token,
