@@ -19,8 +19,34 @@
 .selection li { flex-wrap: wrap; }
 .selection a { flex: 1 1 150px; min-width: 0; }
 .selection button { flex-shrink: 0; white-space: nowrap; }
+
+/* MP-66: occupation comparison table (FR-18). Scrolls horizontally inside its
+   own region so the page never overflows at 375px / 768px / 1366px+. */
+.tableScroll { overflow-x: auto; min-width: 0; max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.compareTable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .92rem; }
+.compareTable th, .compareTable td { padding: .7rem .8rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--color-border); }
+.compareTable thead th { min-width: 200px; background: var(--color-surface); }
+.compareTable thead th:first-child { position: sticky; left: 0; z-index: 2; min-width: 150px; max-width: 220px; }
+.compareTable thead th span { display: block; font-weight: 400; margin-top: .2rem; }
+.compareTable tbody th[scope="row"] { position: sticky; left: 0; z-index: 1; min-width: 150px; max-width: 220px; background: var(--color-surface); font-weight: 600; }
+.compareTable tbody th[scope="row"] span { display: block; font-weight: 400; margin-top: .2rem; }
+.compareTable tbody tr:last-child th, .compareTable tbody tr:last-child td { border-bottom: none; }
+.metricList { display: flex; flex-direction: column; gap: .35rem; margin: 0; }
+.metricList div { display: flex; justify-content: space-between; gap: .75rem; }
+.metricList dt { color: var(--color-text-muted); }
+.metricList dd { margin: 0; font-weight: 600; }
+.cellCount { font-weight: 600; margin: 0 0 .4rem; }
+.skillList { list-style: none; display: flex; flex-direction: column; gap: .5rem; margin: 0; padding: 0; }
+.skillList li { display: flex; flex-direction: column; gap: .25rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: .45rem .6rem; }
+.skillName { font-weight: 600; }
+.skillBadges { display: flex; flex-wrap: wrap; gap: .3rem; }
+.cellActions { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
+.cellActions a { font-weight: 600; }
+
 @media (max-width: 600px) {
   .page { padding-top: 1rem; }
   .panel { padding: 1rem; }
   .pagination { justify-content: center; }
+  .compareTable thead th { min-width: 170px; }
+  .compareTable thead th:first-child, .compareTable tbody th[scope="row"] { min-width: 120px; }
 }

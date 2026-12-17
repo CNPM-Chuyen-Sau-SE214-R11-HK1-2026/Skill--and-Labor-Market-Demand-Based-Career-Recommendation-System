@@ -1,4 +1,4 @@
-/** Live W5-T4 acceptance. Requires W4-T1 + W5-T2 backend and seeded isolated PostgreSQL. */
+/** Live W5-T4 acceptance. Requires W4-T1 + W5-T2 backend and seeded isolated PostgreSQL. The comparison section exercises FR-18 GET /recommendations/compare (W5-T1, integrated by MP-66/W6-T2). */
 const assert = require('node:assert/strict');
 const { mkdir, writeFile } = require('node:fs/promises');
 const path = require('node:path');
@@ -50,10 +50,15 @@ async function run(width) {
   const unexpectedHttpErrors = [];
   const compareRequests = [];
   page.on('pageerror', error => errors.push(error.message));
+  let allowExpectedCompareErrors = false;
   page.on('response', response => {
     // A fresh account has no CandidateProfile until its first PUT.
     const expectedMissingProfile = response.status() === 404 && response.url() === `${api}/profile`;
-    if (response.status() >= 400 && !expectedMissingProfile) {
+    const expectedCompareError =
+      allowExpectedCompareErrors &&
+      ((response.status() === 400 && response.url().includes('/recommendations/compare')) ||
+        (response.status() === 404 && (response.url().includes('/recommendations/compare') || response.url().includes('/occupations/999999'))));
+    if (response.status() >= 400 && !expectedMissingProfile && !expectedCompareError) {
       unexpectedHttpErrors.push(`${response.status()} ${response.url()}`);
     }
   });
@@ -199,21 +204,99 @@ async function run(width) {
   pass(`${width}: real history fields, pagination, reload and reopen Skill Gap`);
 
   await activate(nav.getByRole('link', { name: 'So sánh', exact: true }), touch);
-  await visible(page.getByRole('heading', { name: 'So sánh chi tiết chưa khả dụng', exact: true }));
+  await visible(page.getByRole('heading', { name: 'So sánh nghề nghiệp', exact: true }));
+  await visible(page.getByText(/Chọn tối thiểu 2 nghề/));
   assert.equal(await page.getByRole('button', { name: 'So sánh chi tiết', exact: true }).isDisabled(), true);
-  await visible(page.locator('main article').first());
-  await activate(page.locator('main article').first().getByRole('button', { name: 'Chọn nghề', exact: true }), touch);
+  await visible(page.locator('main article').nth(4));
+
+  // 1 occupation selected: still blocked (< 2)
+  await activate(page.locator('main article').nth(0).getByRole('button', { name: 'Chọn nghề', exact: true }), touch);
+  await visible(page.getByRole('heading', { name: 'Nghề đã chọn (1/4)', exact: true }));
+  assert.equal(await page.getByRole('button', { name: 'So sánh chi tiết', exact: true }).isDisabled(), true);
+
+  // 2 occupations selected: real GET /recommendations/compare in exact requested order
+  const compare2Promise = page.waitForResponse(response => response.url().includes('/recommendations/compare') && response.status() === 200);
   await activate(page.locator('main article').nth(1).getByRole('button', { name: 'Chọn nghề', exact: true }), touch);
-  await visible(page.getByRole('heading', { name: 'Nghề đã chọn (2)', exact: true }));
+  await visible(page.locator('table'));
+  const compare2Result = await compare2Promise;
+  const compare2Body = await compare2Result.json();
+  assert.ok(Array.isArray(compare2Body) && compare2Body.length === 2, 'compare returns exactly 2 items');
+  const requested2Ids = (new URL(compare2Result.url()).searchParams.get('occupationIds') || '').split(',').map(Number);
+  assert.deepEqual(compare2Body.map(item => item.occupationId), requested2Ids, 'compare preserves the requested ID order');
+  await visible(page.getByRole('heading', { name: 'Nghề đã chọn (2/4)', exact: true }));
+
+  // Null-data preservation check on real API response (lmi === null or salary.entry/mid === null)
+  const tableText2 = await page.locator('table').innerText();
+  if (compare2Body.some(item => item.lmi === null)) {
+    assert.ok(tableText2.includes('Chưa có dữ liệu thị trường'), 'null LMI must render explicit no-data message');
+  }
+  if (compare2Body.some(item => item.salary.entry === null || item.salary.mid === null)) {
+    assert.ok(tableText2.includes('Chưa có dữ liệu'), 'null salary must render explicit no-data message');
+  }
+
+  // Rapid selection changes up to the 4-occupation cap (2 -> 3 -> 4)
+  await activate(page.locator('main article').nth(2).getByRole('button', { name: 'Chọn nghề', exact: true }), touch);
+  const compare4Promise = page.waitForResponse(response => {
+    if (!response.url().includes('/recommendations/compare') || response.status() !== 200) return false;
+    const ids = (new URL(response.url()).searchParams.get('occupationIds') || '').split(',').filter(Boolean);
+    return ids.length === 4;
+  });
+  await activate(page.locator('main article').nth(3).getByRole('button', { name: 'Chọn nghề', exact: true }), touch);
+  const compare4Result = await compare4Promise;
+  const compare4Body = await compare4Result.json();
+  assert.equal(compare4Body.length, 4, 'compare returns exactly 4 items at max limit');
+  const requested4Ids = (new URL(compare4Result.url()).searchParams.get('occupationIds') || '').split(',').map(Number);
+  assert.deepEqual(compare4Body.map(item => item.occupationId), requested4Ids, '4-item compare preserves exact ID order');
+  await visible(page.getByRole('heading', { name: 'Nghề đã chọn (4/4)', exact: true }));
+  await visible(page.getByText(/Đã đạt giới hạn 4 nghề so sánh/).first());
+  // 5th unselected occupation button must be disabled
+  assert.equal(await page.locator('main article').nth(4).getByRole('button', { name: 'Chọn nghề', exact: true }).isDisabled(), true);
+  assert.equal(await page.locator('table thead th').count(), 5, '1 criterion header + 4 occupation columns');
+  await fits(page, `${width} comparison 4-items`);
+
+  // Reload preserves 4-occupation URL selection and ordered table
   await page.reload();
-  await visible(page.getByRole('heading', { name: 'Nghề đã chọn (2)', exact: true }));
-  await fits(page, `${width} comparison selection`);
+  await visible(page.getByRole('heading', { name: 'Nghề đã chọn (4/4)', exact: true }));
+  await visible(page.locator('table'));
+  assert.equal(await page.locator('table thead th').count(), 5);
   await page.screenshot({ path: path.join(output, `${width}-compare.png`), fullPage: true });
+
+  // Deselect down to 3 occupations and verify final table matches 3 columns
+  const compare3Promise = page.waitForResponse(response => {
+    if (!response.url().includes('/recommendations/compare') || response.status() !== 200) return false;
+    const ids = (new URL(response.url()).searchParams.get('occupationIds') || '').split(',').filter(Boolean);
+    return ids.length === 3;
+  });
+  await activate(page.locator('section[aria-label="Nghề đã chọn"] ul button').first(), touch);
+  const compare3Body = await (await compare3Promise).json();
+  assert.equal(compare3Body.length, 3);
+  await visible(page.getByRole('heading', { name: 'Nghề đã chọn (3/4)', exact: true }));
+  assert.equal(await page.locator('table thead th').count(), 4);
+
+  // Network error + retry on compare
+  await context.setOffline(true);
+  await activate(page.getByRole('button', { name: 'So sánh chi tiết', exact: true }), touch);
+  await visible(page.getByRole('alert').filter({ hasText: /Không thể kết nối/ }));
+  await context.setOffline(false);
+  const compareRetryPromise = page.waitForResponse(response => response.url().includes('/recommendations/compare') && response.status() === 200);
+  await activate(page.getByRole('button', { name: 'Thử lại', exact: true }), touch);
+  await compareRetryPromise;
+  await visible(page.locator('table'));
+
+  // 404 RESOURCE_NOT_FOUND with nonexistent occupation ID
+  allowExpectedCompareErrors = true;
+  const notFoundPromise = page.waitForResponse(response => response.url().includes('/recommendations/compare') && response.status() === 404);
+  await page.goto(`${web}/recommendations/compare?ids=${requested2Ids[0]},999999`);
+  await notFoundPromise;
+  await visible(page.locator('section[aria-label="Kết quả so sánh nghề nghiệp"]').getByRole('alert'));
+  allowExpectedCompareErrors = false;
+
+  // Empty search in catalog
   await page.getByLabel('Tìm nghề nghiệp', { exact: true }).fill('no-such-occupation-' + randomUUID());
   await activate(page.getByRole('button', { name: 'Tìm kiếm', exact: true }), touch);
   await visible(page.getByText('Không tìm thấy nghề phù hợp với từ khóa.', { exact: true }));
-  assert.deepEqual(compareRequests, []);
-  pass(`${width}: comparison selection uses real catalogue; unavailable compare API never called`);
+  assert.ok(compareRequests.length >= 4, 'real compare API called across 2..4 selection transitions and retries');
+  pass(`${width}: comparison 2-4 cap, rapid changes, reload, network retry, 404 and responsive verified`);
 
   await page.goto(`${web}/this-page-does-not-exist`);
   await visible(page.getByRole('heading', { name: 'Không tìm thấy trang bạn cần', exact: true }));
@@ -232,6 +315,17 @@ async function run(width) {
   await page.goto(`${web}/profile/saved`);
   await visible(page.getByRole('heading', { name: 'Bạn chưa lưu nghề nào', exact: true }));
   pass(`${width}: account change resets saved data`);
+
+  // 400 NO_SKILLS_DECLARED on fresh second account with no skills
+  allowExpectedCompareErrors = true;
+  const noSkillsPromise = page.waitForResponse(response => response.url().includes('/recommendations/compare') && response.status() === 400);
+  await page.goto(`${web}/recommendations/compare?ids=${requested2Ids.join(',')}`);
+  const noSkillsResp = await noSkillsPromise;
+  const noSkillsJson = await noSkillsResp.json();
+  assert.equal(noSkillsJson.error, 'NO_SKILLS_DECLARED');
+  await visible(page.getByRole('button', { name: 'Khai báo kỹ năng trong hồ sơ', exact: true }));
+  allowExpectedCompareErrors = false;
+  pass(`${width}: compare handles 400 NO_SKILLS_DECLARED with CTA to profile`);
   assert.deepEqual(errors, [], 'Unexpected runtime or console errors');
   assert.deepEqual(warnings, [], 'Console warnings');
   assert.deepEqual(unexpectedHttpErrors, [], 'Unexpected failed HTTP responses');
@@ -244,8 +338,8 @@ async function run(width) {
   browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
   try {
     for (const width of [375, 768, 1366]) await run(width);
-    await writeFile(path.join(output, 'results.json'), JSON.stringify({ checks, passed: checks.length, compareApi: 'blocked: W5-T1 not implemented' }, null, 2));
-    console.log(`Completed ${checks.length} checks. Compare API integration remains blocked on W5-T1.`);
+    await writeFile(path.join(output, 'results.json'), JSON.stringify({ checks, passed: checks.length, compareApi: 'integrated: FR-18 GET /recommendations/compare (W5-T1, MP-66/W6-T2)' }, null, 2));
+    console.log(`Completed ${checks.length} checks. Compare API (FR-18) is integrated via MP-66/W6-T2.`);
   } catch (error) {
     for (const context of browser.contexts()) for (const page of context.pages()) {
       await page.screenshot({ path: path.join(output, 'failure.png'), fullPage: true }).catch(() => {});
