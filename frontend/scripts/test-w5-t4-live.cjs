@@ -1,4 +1,4 @@
-/** Live W5-T4 acceptance. Requires W4-T1 + W5-T2 backend and seeded isolated PostgreSQL. */
+/** Live W5-T4 acceptance. Requires W4-T1 + W5-T2 backend and seeded isolated PostgreSQL. The comparison section exercises FR-18 GET /recommendations/compare (W5-T1, integrated by MP-66/W6-T2). */
 const assert = require('node:assert/strict');
 const { mkdir, writeFile } = require('node:fs/promises');
 const path = require('node:path');
@@ -199,21 +199,30 @@ async function run(width) {
   pass(`${width}: real history fields, pagination, reload and reopen Skill Gap`);
 
   await activate(nav.getByRole('link', { name: 'So sánh', exact: true }), touch);
-  await visible(page.getByRole('heading', { name: 'So sánh chi tiết chưa khả dụng', exact: true }));
+  await visible(page.getByRole('heading', { name: 'So sánh nghề nghiệp', exact: true }));
+  await visible(page.getByText(/Chọn tối thiểu 2 nghề/));
   assert.equal(await page.getByRole('button', { name: 'So sánh chi tiết', exact: true }).isDisabled(), true);
   await visible(page.locator('main article').first());
   await activate(page.locator('main article').first().getByRole('button', { name: 'Chọn nghề', exact: true }), touch);
+  const compareResponse = page.waitForResponse(response => response.url().includes('/recommendations/compare') && response.status() === 200);
   await activate(page.locator('main article').nth(1).getByRole('button', { name: 'Chọn nghề', exact: true }), touch);
-  await visible(page.getByRole('heading', { name: 'Nghề đã chọn (2)', exact: true }));
+  await visible(page.locator('table'));
+  const compareResult = await compareResponse;
+  const compareBody = await compareResult.json();
+  assert.ok(Array.isArray(compareBody) && compareBody.length === 2, 'compare returns exactly 2 items');
+  const requestedIds = (new URL(compareResult.url()).searchParams.get('occupationIds') || '').split(',').map(Number);
+  assert.deepEqual(compareBody.map(item => item.occupationId), requestedIds, 'compare preserves the requested ID order');
+  await visible(page.getByRole('heading', { name: 'Nghề đã chọn (2/4)', exact: true }));
   await page.reload();
-  await visible(page.getByRole('heading', { name: 'Nghề đã chọn (2)', exact: true }));
+  await visible(page.getByRole('heading', { name: 'Nghề đã chọn (2/4)', exact: true }));
+  await visible(page.locator('table'));
   await fits(page, `${width} comparison selection`);
   await page.screenshot({ path: path.join(output, `${width}-compare.png`), fullPage: true });
   await page.getByLabel('Tìm nghề nghiệp', { exact: true }).fill('no-such-occupation-' + randomUUID());
   await activate(page.getByRole('button', { name: 'Tìm kiếm', exact: true }), touch);
   await visible(page.getByText('Không tìm thấy nghề phù hợp với từ khóa.', { exact: true }));
-  assert.deepEqual(compareRequests, []);
-  pass(`${width}: comparison selection uses real catalogue; unavailable compare API never called`);
+  assert.ok(compareRequests.length >= 1, 'real compare API called for the 2 selected occupations');
+  pass(`${width}: comparison selection calls the real compare API (FR-18) and renders ordered results`);
 
   await page.goto(`${web}/this-page-does-not-exist`);
   await visible(page.getByRole('heading', { name: 'Không tìm thấy trang bạn cần', exact: true }));
@@ -244,8 +253,8 @@ async function run(width) {
   browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
   try {
     for (const width of [375, 768, 1366]) await run(width);
-    await writeFile(path.join(output, 'results.json'), JSON.stringify({ checks, passed: checks.length, compareApi: 'blocked: W5-T1 not implemented' }, null, 2));
-    console.log(`Completed ${checks.length} checks. Compare API integration remains blocked on W5-T1.`);
+    await writeFile(path.join(output, 'results.json'), JSON.stringify({ checks, passed: checks.length, compareApi: 'integrated: FR-18 GET /recommendations/compare (W5-T1, MP-66/W6-T2)' }, null, 2));
+    console.log(`Completed ${checks.length} checks. Compare API (FR-18) is integrated via MP-66/W6-T2.`);
   } catch (error) {
     for (const context of browser.contexts()) for (const page of context.pages()) {
       await page.screenshot({ path: path.join(output, 'failure.png'), fullPage: true }).catch(() => {});
