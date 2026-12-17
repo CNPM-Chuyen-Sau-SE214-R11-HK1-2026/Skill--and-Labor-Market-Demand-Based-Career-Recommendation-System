@@ -5,6 +5,10 @@ export const MAX_HEADLINE_LENGTH = 255;
 export const MAX_LOCATION_LENGTH = 100;
 export const MAX_INDUSTRY_LENGTH = 100;
 export const MAX_SALARY_AMOUNT = 9_999_999_999.99;
+export const SALARY_RANGE_ERROR =
+  'Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu.';
+
+const SALARY_DECIMAL_PATTERN = /^\d+(?:\.\d{1,2})?$/;
 
 export interface ProfileFormValues {
   headline: string;
@@ -17,6 +21,40 @@ export interface ProfileFormValues {
 }
 
 export type ProfileFieldErrors = Partial<Record<keyof ProfileFormValues, string>>;
+
+function validateSalaryField(
+  trimmed: string,
+  label: 'tối thiểu' | 'tối đa'
+): { value: number | null; error: string | null } {
+  if (trimmed === '') {
+    return { value: null, error: null };
+  }
+
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return {
+      value: parsed,
+      error: `Mức lương ${label} phải lớn hơn hoặc bằng 0.`,
+    };
+  }
+
+  // Reject > 2 decimals and scientific notation (e.g. 1e-3, 15000000.123) to match @Digits(10, 2)
+  if (!SALARY_DECIMAL_PATTERN.test(trimmed)) {
+    return {
+      value: parsed,
+      error: `Mức lương ${label} chỉ được có tối đa 2 chữ số thập phân.`,
+    };
+  }
+
+  if (parsed > MAX_SALARY_AMOUNT) {
+    return {
+      value: parsed,
+      error: `Mức lương ${label} vượt quá giới hạn cho phép.`,
+    };
+  }
+
+  return { value: parsed, error: null };
+}
 
 /**
  * Validates candidate profile form fields against backend DTO limits and cross-field salary constraints.
@@ -35,36 +73,24 @@ export function validateProfileFormValues(values: ProfileFormValues): ProfileFie
     errors.yearsOfExperience = yearsError;
   }
 
-  const minTrimmed = values.expectedSalaryMin.trim();
-  const maxTrimmed = values.expectedSalaryMax.trim();
-  const parsedMin = minTrimmed === '' ? null : Number(minTrimmed);
-  const parsedMax = maxTrimmed === '' ? null : Number(maxTrimmed);
+  const minResult = validateSalaryField(values.expectedSalaryMin.trim(), 'tối thiểu');
+  const maxResult = validateSalaryField(values.expectedSalaryMax.trim(), 'tối đa');
 
-  if (parsedMin !== null) {
-    if (!Number.isFinite(parsedMin) || parsedMin < 0) {
-      errors.expectedSalaryMin = 'Mức lương tối thiểu phải lớn hơn hoặc bằng 0.';
-    } else if (parsedMin > MAX_SALARY_AMOUNT) {
-      errors.expectedSalaryMin = 'Mức lương tối thiểu vượt quá giới hạn cho phép.';
-    }
+  if (minResult.error) {
+    errors.expectedSalaryMin = minResult.error;
   }
-
-  if (parsedMax !== null) {
-    if (!Number.isFinite(parsedMax) || parsedMax < 0) {
-      errors.expectedSalaryMax = 'Mức lương tối đa phải lớn hơn hoặc bằng 0.';
-    } else if (parsedMax > MAX_SALARY_AMOUNT) {
-      errors.expectedSalaryMax = 'Mức lương tối đa vượt quá giới hạn cho phép.';
-    }
+  if (maxResult.error) {
+    errors.expectedSalaryMax = maxResult.error;
   }
 
   if (
-    parsedMin !== null &&
-    parsedMax !== null &&
+    minResult.value !== null &&
+    maxResult.value !== null &&
     !errors.expectedSalaryMin &&
     !errors.expectedSalaryMax &&
-    parsedMin > parsedMax
+    minResult.value > maxResult.value
   ) {
-    errors.expectedSalaryMax =
-      'Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu.';
+    errors.expectedSalaryMax = SALARY_RANGE_ERROR;
   }
 
   if (values.preferredLocation.trim().length > MAX_LOCATION_LENGTH) {

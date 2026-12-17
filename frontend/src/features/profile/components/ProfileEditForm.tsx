@@ -10,6 +10,7 @@ import { MAX_EXPERIENCE_YEARS } from '../utils/experienceValidation';
 import {
   type ProfileFieldErrors,
   type ProfileFormValues,
+  SALARY_RANGE_ERROR,
   validateProfileFormValues,
 } from '../utils/profileValidation';
 import styles from './ProfileEditForm.module.css';
@@ -95,14 +96,12 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
   const updateField = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }));
     setFieldErrors((prev) => {
-      const clearMaxToo =
-        (key === 'expectedSalaryMin' || key === 'expectedSalaryMax') &&
-        (prev.expectedSalaryMin !== undefined || prev.expectedSalaryMax !== undefined);
-      if (!prev[key] && !clearMaxToo) return prev;
+      const clearCrossFieldSalaryError =
+        key === 'expectedSalaryMin' && prev.expectedSalaryMax === SALARY_RANGE_ERROR;
+      if (!prev[key] && !clearCrossFieldSalaryError) return prev;
       const next = { ...prev };
       delete next[key];
-      if (clearMaxToo) {
-        delete next.expectedSalaryMin;
+      if (clearCrossFieldSalaryError) {
         delete next.expectedSalaryMax;
       }
       return next;

@@ -46,14 +46,15 @@ export function isProfileNotFoundError(error: unknown): boolean {
 export function extractProfileErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
     const apiMessage = error.response?.data?.message;
+    const trimmedApiMessage = typeof apiMessage === 'string' ? apiMessage.trim() : '';
     const firstFieldError = error.response?.data?.errors?.find(
       (item) => typeof item?.reason === 'string' && item.reason.trim().length > 0
     );
-    if (typeof apiMessage === 'string' && apiMessage.trim().length > 0) {
+    if (trimmedApiMessage.length > 0) {
       if (firstFieldError) {
-        return `${apiMessage} (${firstFieldError.reason.trim()})`;
+        return `${trimmedApiMessage} (${firstFieldError.reason.trim()})`;
       }
-      return apiMessage;
+      return trimmedApiMessage;
     }
     if (!error.response) {
       return 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra đường truyền và thử lại.';

@@ -34,6 +34,17 @@ const profileValidation = loadTsModule('src/features/profile/utils/profileValida
 const localizeRecommendationText = loadTsModule(
   'src/features/recommendations/utils/localizeRecommendationText.ts'
 );
+const dashboardQuickActions = loadTsModule('src/pages/candidate/dashboardQuickActions.ts');
+const profileService = loadTsModule('src/features/profile/services/profileService.ts', {
+  axios: {
+    __esModule: true,
+    default: {
+      isCancel: () => false,
+      isAxiosError: (err) => Boolean(err && err.isAxiosError),
+    },
+  },
+  '../../../api/client': { apiClient: {} },
+});
 
 const BASE_VALID_PROFILE = {
   headline: 'Backend Software Engineer',
@@ -66,24 +77,76 @@ test('validateProfileFormValues accepts valid values and blank optional fields',
   );
 });
 
-test('validateProfileFormValues rejects negative and excessive numeric inputs', () => {
-  const errors = profileValidation.validateProfileFormValues({
+test('validateProfileFormValues rejects negative, non-numeric, excessive, and >2-decimal salary inputs', () => {
+  const negativeErrors = profileValidation.validateProfileFormValues({
     ...BASE_VALID_PROFILE,
     yearsOfExperience: '-1',
     expectedSalaryMin: '-100',
-    expectedSalaryMax: '20000000',
+    expectedSalaryMax: '-200',
   });
   assert.equal(
-    errors.yearsOfExperience,
+    negativeErrors.yearsOfExperience,
     'Số năm kinh nghiệm phải là số hữu hạn lớn hơn hoặc bằng 0.'
   );
-  assert.equal(errors.expectedSalaryMin, 'Mức lương tối thiểu phải lớn hơn hoặc bằng 0.');
+  assert.equal(negativeErrors.expectedSalaryMin, 'Mức lương tối thiểu phải lớn hơn hoặc bằng 0.');
+  assert.equal(negativeErrors.expectedSalaryMax, 'Mức lương tối đa phải lớn hơn hoặc bằng 0.');
 
   const excessiveYears = profileValidation.validateProfileFormValues({
     ...BASE_VALID_PROFILE,
     yearsOfExperience: '1000',
   });
   assert.match(excessiveYears.yearsOfExperience, /tối đa/i);
+
+  const nonNumericSalary = profileValidation.validateProfileFormValues({
+    ...BASE_VALID_PROFILE,
+    expectedSalaryMin: 'abc',
+    expectedSalaryMax: 'xyz',
+  });
+  assert.equal(
+    nonNumericSalary.expectedSalaryMin,
+    'Mức lương tối thiểu phải lớn hơn hoặc bằng 0.'
+  );
+  assert.equal(
+    nonNumericSalary.expectedSalaryMax,
+    'Mức lương tối đa phải lớn hơn hoặc bằng 0.'
+  );
+
+  for (const invalidDecimal of ['15000000.123', '0.001', '1e-3', '1e5']) {
+    const decimalErrors = profileValidation.validateProfileFormValues({
+      ...BASE_VALID_PROFILE,
+      expectedSalaryMin: invalidDecimal,
+      expectedSalaryMax: '35000000',
+    });
+    assert.equal(
+      decimalErrors.expectedSalaryMin,
+      'Mức lương tối thiểu chỉ được có tối đa 2 chữ số thập phân.'
+    );
+  }
+
+  assert.deepEqual(
+    {
+      ...profileValidation.validateProfileFormValues({
+        ...BASE_VALID_PROFILE,
+        expectedSalaryMin: '15000000.25',
+        expectedSalaryMax: '9999999999.99',
+      }),
+    },
+    {}
+  );
+
+  const overMaxSalary = profileValidation.validateProfileFormValues({
+    ...BASE_VALID_PROFILE,
+    expectedSalaryMin: '10000000000',
+    expectedSalaryMax: '10000000000.01',
+  });
+  assert.equal(
+    overMaxSalary.expectedSalaryMin,
+    'Mức lương tối thiểu vượt quá giới hạn cho phép.'
+  );
+  assert.equal(
+    overMaxSalary.expectedSalaryMax,
+    'Mức lương tối đa vượt quá giới hạn cho phép.'
+  );
 });
 
 test('validateProfileFormValues checks salary min <= max and clears when fixed', () => {
@@ -92,10 +155,7 @@ test('validateProfileFormValues checks salary min <= max and clears when fixed',
     expectedSalaryMin: '50000000',
     expectedSalaryMax: '20000000',
   });
-  assert.equal(
-    invalidRange.expectedSalaryMax,
-    'Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu.'
-  );
+  assert.equal(invalidRange.expectedSalaryMax, profileValidation.SALARY_RANGE_ERROR);
 
   const fixedRange = profileValidation.validateProfileFormValues({
     ...BASE_VALID_PROFILE,
@@ -118,6 +178,79 @@ test('validateProfileFormValues enforces backend max lengths on text fields', ()
     'Địa điểm làm việc ưu tiên không được vượt quá 100 ký tự.'
   );
   assert.equal(errors.targetIndustry, 'Ngành nghề mục tiêu không được vượt quá 100 ký tự.');
+});
+
+test('extractProfileErrorMessage trims apiMessage and appends first field error reason when present', () => {
+  assert.equal(
+    profileService.extractProfileErrorMessage(
+      {
+        isAxiosError: true,
+        response: {
+          data: {
+            message: '  Dữ liệu đầu vào không hợp lệ  ',
+            errors: [{ field: 'headline', reason: '  size must be between 0 and 255  ' }],
+          },
+        },
+      },
+      'Fallback'
+    ),
+    'Dữ liệu đầu vào không hợp lệ (size must be between 0 and 255)'
+  );
+
+  assert.equal(
+    profileService.extractProfileErrorMessage(
+      {
+        isAxiosError: true,
+        response: {
+          data: {
+            message: '  Dữ liệu đầu vào không hợp lệ  ',
+            errors: [{ field: 'headline', reason: '   ' }],
+          },
+        },
+      },
+      'Fallback'
+    ),
+    'Dữ liệu đầu vào không hợp lệ'
+  );
+
+  assert.equal(
+    profileService.extractProfileErrorMessage(
+      {
+        isAxiosError: true,
+        response: undefined,
+      },
+      'Fallback'
+    ),
+    'Không thể kết nối đến máy chủ. Vui lòng kiểm tra đường truyền và thử lại.'
+  );
+
+  assert.equal(profileService.extractProfileErrorMessage(null, 'Fallback'), 'Fallback');
+});
+
+test('getDashboardQuickActions returns role-appropriate links without candidate-only routes for ROLE_ADMIN', () => {
+  const adminLinks = Array.from(
+    dashboardQuickActions.getDashboardQuickActions('ROLE_ADMIN'),
+    (item) => item.to
+  );
+  assert.deepEqual(adminLinks, [
+    '/admin',
+    '/admin/users',
+    '/admin/taxonomy',
+    '/admin/lmi',
+    '/occupations',
+  ]);
+
+  const candidateLinks = Array.from(
+    dashboardQuickActions.getDashboardQuickActions('ROLE_CANDIDATE'),
+    (item) => item.to
+  );
+  assert.deepEqual(candidateLinks, [
+    '/profile',
+    '/recommendations',
+    '/occupations',
+    '/profile/saved',
+    '/recommendations/history',
+  ]);
 });
 
 test('localizeNoSkillsMessage translates English backend error and preserves custom Vietnamese text', () => {

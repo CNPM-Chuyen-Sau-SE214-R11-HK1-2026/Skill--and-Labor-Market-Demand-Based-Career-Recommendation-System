@@ -106,6 +106,14 @@
 .quickActionLink:hover {
   border-color: var(--color-primary);
   background-color: var(--color-primary-light);
+  text-decoration: none;
+}
+
+.quickActionLink:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-color: var(--color-primary);
+  text-decoration: none;
 }
 
 .quickActionTitle {
