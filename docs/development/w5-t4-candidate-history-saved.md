@@ -11,7 +11,7 @@
 | Menu ứng viên | Khám phá nghề / Hồ sơ / Gợi ý / Lịch sử / So sánh; trạng thái active riêng và tự xuống dòng trên mobile |
 | ErrorBoundary, lỗi router và 404 | Có giao diện khôi phục, không hiển thị stack trace/thông tin lỗi nội bộ |
 
-W5-T1 đã được tích hợp vào frontend (MP-66/W6-T2). Nghiệm thu API compare với backend thật + PostgreSQL vẫn chờ môi trường chạy được backend; hiện UI đã kiểm chứng với stub đúng hợp đồng FR-18.
+W5-T1 đã được tích hợp vào frontend (MP-66/W6-T2) và đã nghiệm thu trực tiếp trên môi trường Docker Compose (PostgreSQL + Backend + Frontend thật) với `node scripts/test-w5-t4-live.cjs` (63/63 checks PASS ở 375/768/1366px) và regression test `node --test tests/occupation-comparison-hook.test.cjs` (PASS).
 
 ## Backend và cấu hình
 

@@ -24,53 +24,69 @@ export interface UseOccupationComparisonResult {
   reload: () => void;
 }
 
+interface ComparisonState {
+  idsKey: string;
+  comparison: CareerComparisonItem[] | null;
+  isLoading: boolean;
+  isNoSkillsError: boolean;
+  noSkillsMessage: string | null;
+  isInvalidParameter: boolean;
+  invalidParameterMessage: string | null;
+  isNotFound: boolean;
+  notFoundMessage: string | null;
+  error: string | null;
+}
+
+function createIdleState(idsKey: string, isLoading: boolean): ComparisonState {
+  return {
+    idsKey,
+    comparison: null,
+    isLoading,
+    isNoSkillsError: false,
+    noSkillsMessage: null,
+    isInvalidParameter: false,
+    invalidParameterMessage: null,
+    isNotFound: false,
+    notFoundMessage: null,
+    error: null,
+  };
+}
+
 /**
  * Manages the GET /recommendations/compare state for the current selection.
  *
+ * State is bound to `idsKey` so changing the selection never exposes stale
+ * comparison data or stale errors during the render before `useEffect` runs.
  * Fetches automatically while 2-4 unique occupation IDs are selected and
- * aborts the in-flight request whenever the selection changes (stale results
- * are never applied). Selections outside 2-4 IDs never call the API; the page
- * renders its own guidance instead. No mock fallback is ever used.
+ * aborts the in-flight request whenever the selection changes. Selections
+ * outside 2-4 IDs never call the API. No mock fallback is ever used.
  */
 export function useOccupationComparison(occupationIds: number[]): UseOccupationComparisonResult {
   const idsKey = occupationIds.join(',');
-  const isInitialSelectionComplete =
-    occupationIds.length >= COMPARE_MIN_OCCUPATIONS && occupationIds.length <= COMPARE_MAX_OCCUPATIONS;
+  const isSelectionComplete =
+    occupationIds.length >= COMPARE_MIN_OCCUPATIONS &&
+    occupationIds.length <= COMPARE_MAX_OCCUPATIONS;
 
-  const [comparison, setComparison] = useState<CareerComparisonItem[] | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(isInitialSelectionComplete);
-  const [isNoSkillsError, setIsNoSkillsError] = useState<boolean>(false);
-  const [noSkillsMessage, setNoSkillsMessage] = useState<string | null>(null);
-  const [isInvalidParameter, setIsInvalidParameter] = useState<boolean>(false);
-  const [invalidParameterMessage, setInvalidParameterMessage] = useState<string | null>(null);
-  const [isNotFound, setIsNotFound] = useState<boolean>(false);
-  const [notFoundMessage, setNotFoundMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [state, setState] = useState<ComparisonState>(() =>
+    createIdleState(idsKey, isSelectionComplete)
+  );
   const [reloadToken, setReloadToken] = useState<number>(0);
   const requestIdRef = useRef<number>(0);
 
   useEffect(() => {
     const currentRequestId = ++requestIdRef.current;
 
-    setComparison(null);
-    setIsNoSkillsError(false);
-    setNoSkillsMessage(null);
-    setIsInvalidParameter(false);
-    setInvalidParameterMessage(null);
-    setIsNotFound(false);
-    setNotFoundMessage(null);
-    setError(null);
-
     const ids = idsKey.length > 0 ? idsKey.split(',').map(Number) : [];
-    const isSelectionComplete =
+    const complete =
       ids.length >= COMPARE_MIN_OCCUPATIONS && ids.length <= COMPARE_MAX_OCCUPATIONS;
-    if (!isSelectionComplete) {
-      setIsLoading(false);
+
+    setState(createIdleState(idsKey, complete));
+
+    if (!complete) {
       return;
     }
 
     const controller = new AbortController();
-    setIsLoading(true);
 
     const loadComparison = async () => {
       try {
@@ -78,7 +94,10 @@ export function useOccupationComparison(occupationIds: number[]): UseOccupationC
         if (controller.signal.aborted || requestIdRef.current !== currentRequestId) {
           return;
         }
-        setComparison(data);
+        setState({
+          ...createIdleState(idsKey, false),
+          comparison: data,
+        });
       } catch (err: unknown) {
         if (
           controller.signal.aborted ||
@@ -89,40 +108,40 @@ export function useOccupationComparison(occupationIds: number[]): UseOccupationC
         }
 
         if (isNoSkillsDeclaredError(err)) {
-          setIsNoSkillsError(true);
-          setNoSkillsMessage(
-            extractRecommendationErrorMessage(
+          setState({
+            ...createIdleState(idsKey, false),
+            isNoSkillsError: true,
+            noSkillsMessage: extractRecommendationErrorMessage(
               err,
               'Bạn chưa khai báo kỹ năng nào trong hồ sơ cá nhân.'
-            )
-          );
+            ),
+          });
         } else if (isCompareResourceNotFoundError(err)) {
-          setIsNotFound(true);
-          setNotFoundMessage(
-            extractRecommendationErrorMessage(
+          setState({
+            ...createIdleState(idsKey, false),
+            isNotFound: true,
+            notFoundMessage: extractRecommendationErrorMessage(
               err,
               'Một hoặc các nghề đã chọn không tồn tại hoặc đã bị gỡ khỏi danh mục.'
-            )
-          );
+            ),
+          });
         } else if (isInvalidParameterError(err)) {
-          setIsInvalidParameter(true);
-          setInvalidParameterMessage(
-            extractRecommendationErrorMessage(
+          setState({
+            ...createIdleState(idsKey, false),
+            isInvalidParameter: true,
+            invalidParameterMessage: extractRecommendationErrorMessage(
               err,
               'Danh sách nghề so sánh không hợp lệ. Hãy chọn 2 đến 4 nghề không trùng nhau.'
-            )
-          );
+            ),
+          });
         } else {
-          setError(
-            extractRecommendationErrorMessage(
+          setState({
+            ...createIdleState(idsKey, false),
+            error: extractRecommendationErrorMessage(
               err,
               'Không thể tải kết quả so sánh nghề nghiệp lúc này. Vui lòng thử lại.'
-            )
-          );
-        }
-      } finally {
-        if (!controller.signal.aborted && requestIdRef.current === currentRequestId) {
-          setIsLoading(false);
+            ),
+          });
         }
       }
     };
@@ -138,16 +157,19 @@ export function useOccupationComparison(occupationIds: number[]): UseOccupationC
     setReloadToken((prev) => prev + 1);
   }, []);
 
+  const effectiveState =
+    state.idsKey === idsKey ? state : createIdleState(idsKey, isSelectionComplete);
+
   return {
-    comparison,
-    isLoading,
-    isNoSkillsError,
-    noSkillsMessage,
-    isInvalidParameter,
-    invalidParameterMessage,
-    isNotFound,
-    notFoundMessage,
-    error,
+    comparison: effectiveState.comparison,
+    isLoading: effectiveState.isLoading,
+    isNoSkillsError: effectiveState.isNoSkillsError,
+    noSkillsMessage: effectiveState.noSkillsMessage,
+    isInvalidParameter: effectiveState.isInvalidParameter,
+    invalidParameterMessage: effectiveState.invalidParameterMessage,
+    isNotFound: effectiveState.isNotFound,
+    notFoundMessage: effectiveState.notFoundMessage,
+    error: effectiveState.error,
     reload,
   };
 }

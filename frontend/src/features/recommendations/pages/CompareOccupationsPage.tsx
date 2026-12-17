@@ -60,6 +60,53 @@ function priorityTone(priority: string): 'danger' | 'warning' | 'info' | 'neutra
   }
 }
 
+function formatPriorityLabel(priority: string): string {
+  switch (priority.toUpperCase()) {
+    case 'CRITICAL':
+      return 'Ưu tiên rất cao';
+    case 'HIGH':
+      return 'Ưu tiên cao';
+    case 'MEDIUM':
+      return 'Ưu tiên trung bình';
+    case 'LOW':
+      return 'Ưu tiên thấp';
+    default:
+      return `Ưu tiên: ${priority}`;
+  }
+}
+
+function formatImportanceLabel(importance: string): string {
+  switch (importance.toUpperCase()) {
+    case 'HIGH':
+      return 'Quan trọng: Cao';
+    case 'MEDIUM':
+      return 'Quan trọng: Trung bình';
+    case 'LOW':
+      return 'Quan trọng: Thấp';
+    case 'ESSENTIAL':
+      return 'Cốt lõi';
+    case 'OPTIONAL':
+      return 'Bổ trợ';
+    default:
+      return importance;
+  }
+}
+
+function formatProficiencyLabel(level: string): string {
+  switch (level.toUpperCase()) {
+    case 'BEGINNER':
+      return 'Trình độ: Cơ bản';
+    case 'INTERMEDIATE':
+      return 'Trình độ: Trung cấp';
+    case 'ADVANCED':
+      return 'Trình độ: Nâng cao';
+    case 'EXPERT':
+      return 'Trình độ: Chuyên gia';
+    default:
+      return `Trình độ: ${level}`;
+  }
+}
+
 function MatchedSkillList({ skills }: { skills: MatchedSkillItem[] }) {
   if (skills.length === 0) {
     return <p className={styles.muted}>Chưa có kỹ năng nào trong hồ sơ khớp với nghề này.</p>;
@@ -72,8 +119,8 @@ function MatchedSkillList({ skills }: { skills: MatchedSkillItem[] }) {
           <li key={skill.skillId}>
             <span className={styles.skillName}>{skill.name}</span>
             <span className={styles.skillBadges}>
-              {skill.userProficiency && <Badge tone="success">{skill.userProficiency}</Badge>}
-              {skill.requiredImportance && <Badge tone="info">{skill.requiredImportance}</Badge>}
+              {skill.userProficiency && <Badge tone="success">{formatProficiencyLabel(skill.userProficiency)}</Badge>}
+              {skill.requiredImportance && <Badge tone="info">{formatImportanceLabel(skill.requiredImportance)}</Badge>}
               {weight !== null && <Badge tone="neutral">Trọng số {weight}</Badge>}
             </span>
           </li>
@@ -95,8 +142,8 @@ function MissingSkillList({ skills }: { skills: MissingSkillItem[] }) {
           <li key={skill.skillId}>
             <span className={styles.skillName}>{skill.name}</span>
             <span className={styles.skillBadges}>
-              {skill.priority && <Badge tone={priorityTone(skill.priority)}>{skill.priority}</Badge>}
-              {skill.requiredImportance && <Badge tone="info">{skill.requiredImportance}</Badge>}
+              {skill.priority && <Badge tone={priorityTone(skill.priority)}>{formatPriorityLabel(skill.priority)}</Badge>}
+              {skill.requiredImportance && <Badge tone="info">{formatImportanceLabel(skill.requiredImportance)}</Badge>}
               {weight !== null && <Badge tone="neutral">Trọng số {weight}</Badge>}
             </span>
           </li>
@@ -168,7 +215,7 @@ function ComparisonTable({ items }: { items: CareerComparisonItem[] }) {
                     <dd>{formatScore(item.scoreBreakdown.demandScore)}</dd>
                   </div>
                   <div>
-                    <dt>Khớp sở thích</dt>
+                    <dt>Khớp nguyện vọng</dt>
                     <dd>{formatScore(item.scoreBreakdown.preferenceMatchPct)}%</dd>
                   </div>
                 </dl>
@@ -427,10 +474,7 @@ export default function CompareOccupationsPage() {
     </section>
 
     {isSelectionComplete && <section className={styles.panel} aria-label="Kết quả so sánh nghề nghiệp">
-      <div className={styles.row}>
-        <h2>Kết quả so sánh</h2>
-        <Button type="button" variant="outline" onClick={reloadComparison} disabled={isComparing}>Làm mới</Button>
-      </div>
+      <h2>Kết quả so sánh</h2>
       {isComparing ? <LoadingSpinner text="Đang tải kết quả so sánh..." />
         : isNoSkillsError ? <>
           <Alert type="warning" message={noSkillsMessage ?? 'Bạn chưa khai báo kỹ năng nào trong hồ sơ cá nhân.'} />
