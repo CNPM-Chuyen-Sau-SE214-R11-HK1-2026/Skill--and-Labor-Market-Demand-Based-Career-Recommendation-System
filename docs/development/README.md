@@ -520,3 +520,51 @@ Các chức năng nghiệp vụ như đăng nhập, quản lý người dùng, p
 ## 7. Xác thực W1-T5
 
 Đăng ký, đăng nhập, JWT/RBAC và hướng dẫn kiểm thử Windows: [w1-t5-auth-guide.md](w1-t5-auth-guide.md).
+
+---
+
+## W6-T6 / PR #31 — Quy trình kiểm thử E2E, benchmark và Clean Reset
+
+Các hướng dẫn này cập nhật sau review ngày 17/12/2026 và không thay thế quy trình phát triển khác trong tài liệu.
+
+### 1. Kiểm tra và khởi động Docker an toàn
+
+Chạy từ thư mục gốc repository trên Windows PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify -CheckOnly
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reset-demo.ps1 -IsolatedVerify
+```
+
+`-CheckOnly` cần `.env` sẵn có, không khởi tạo môi trường hoặc xóa dữ liệu. `-IsolatedVerify` sử dụng Docker Compose project `career-w5t6-cleanverify`, Backend `http://127.0.0.1:18080`, Frontend `http://127.0.0.1:13000`, và PostgreSQL volume tách biệt. Không sử dụng `-Clean` nếu không chủ động chấp nhận xóa dữ liệu thử nghiệm; môi trường chính không được Clean Reset.
+
+### 2. Kiểm thử W5 E2E và API Compare
+
+Cung cấp `W4_DEMO_ADMIN_PASSWORD` trong môi trường chạy trước khi kiểm thử; nếu chạy toàn bộ W4 còn cần `W4_DEMO_CANDIDATE_PASSWORD`. Không đưa mật khẩu thật vào repository.
+
+```powershell
+# Chay W5 tren Docker rieng, bo W4 neu da chay W4 baseline
+py -3 -B scripts/test-week5-e2e.py --isolated --skip-week4
+
+# Chay W4 + W5 tren Docker rieng
+py -3 -B scripts/test-week5-e2e.py --isolated
+
+# Chay W4 + W5 tren Docker mac dinh (backend 8080)
+py -3 -B scripts/test-week5-e2e.py
+```
+
+Các cờ `--isolated` và `--skip-week4` hoạt động độc lập; cờ không xác định sẽ bị từ chối. Bộ E2E Compare theo FR-18 kiểm tra thứ tự nghề được yêu cầu, tình trạng recommendation_logs không đổi, ngăn truy cập sai userId, dữ liệu không hợp lệ và HTTP 400/401/403/404.
+
+### 3. Benchmark
+
+```powershell
+py -3 -B scripts/benchmark-week5.py --isolated
+```
+
+Benchmark dùng 50 request đồng thời cho mỗi trong 7 trường hợp, seed nghề đã lưu thật trước khi đo và làm sạch tài khoản tạm. Báo cáo được lưu tại `docs/audit/week5-performance-report.md` và giữ lại Mục 4 lịch sử. Ngưỡng P95 vẫn được giữ nguyên; kết quả ngày 08/12/2026 có Recommendation Top 10 đạt **506,8 ms**, vượt ngưỡng 500 ms.
+
+### 4. CI/CD và trạng thái xác nhận
+
+Workflow `.github/workflows/ci.yml` gồm ba job: Backend Tests, Frontend Build, Docker API Integration. W4 chạy **89 kiểm tra một lần** trong job integration; W5 chạy riêng bằng `--skip-week4`. PR #31 trên commit `17e536d` đạt **3/3 job PASS**, GitHub Actions run `48107472774`, trong đó W5 E2E đạt **105/105**. Mọi commit sửa review sau đó cần được CI xác minh lại trước khi merge.
+
+Chưa kiểm chứng trực tiếp `pwsh` 7 trên máy Windows đã dùng để thực hiện W6-T6.

@@ -1,16 +1,17 @@
-
 #!/usr/bin/env python3
 """W5-T6 - E2E tests for Week 1 through Week 5.
 
 Reuses all W4 checks, then tests W5 saved occupations,
 LMI history, recommendation history, and IDOR protection.
 
-W5-T1 compare tests remain pending until that API is merged.
+W5-T1 Compare API is now covered by automated E2E tests.
 Requires local development Docker Compose and Python 3.12+.
 """
 
+import argparse
 import importlib.util
 import os
+import subprocess
 import sys
 import uuid
 from pathlib import Path
@@ -514,10 +515,253 @@ def test_recommendation_history(a_id, a, b):
     )
 
 
+def test_compare(a, b, a_id):
+    print("===== W5 STAGE 4: RECOMMENDATION COMPARE =====")
+
+    endpoint = "/api/v1/recommendations/compare"
+
+    catalog = expect(
+        "Compare occupation catalog HTTP 200",
+        api("GET", "/api/v1/occupations?page=0&size=20"),
+        200
+    )
+
+    ids = [
+        item["id"]
+        for item in catalog.get("content", [])[:4]
+    ]
+
+    check(
+        "Four unique occupations available",
+        len(ids) == 4 and len(set(ids)) == 4
+    )
+
+    before = expect(
+        "Compare history before HTTP 200",
+        api("GET", "/api/v1/recommendations/history?page=0&size=1", a),
+        200
+    )
+    check(
+        "Compare baseline recommendation history is valid",
+        isinstance(before, dict)
+        and isinstance(before.get("totalElements"), int)
+    )
+    before_count = before["totalElements"]
+
+    for count in (2, 3, 4):
+        requested = sorted(ids[:count], reverse=True)
+        query = ",".join(map(str, requested))
+
+        result = expect(
+            f"Compare {count} occupations HTTP 200",
+            api("GET", endpoint + "?occupationIds=" + query, a),
+            200
+        )
+
+        check(
+            f"Compare {count} preserves requested order",
+            isinstance(result, list)
+            and [item["occupationId"] for item in result] == requested
+        )
+
+        check(
+            f"Compare {count} returns complete data",
+            all(
+                isinstance(item.get("occupationTitle"), str)
+                and isinstance(item.get("finalScore"), (int, float))
+                and 0 <= item["finalScore"] <= 100
+                and isinstance(item.get("matchPercentage"), (int, float))
+                and isinstance(item.get("scoreBreakdown"), dict)
+                and isinstance(item.get("matchedSkills"), list)
+                and isinstance(item.get("missingEssentialSkills"), list)
+                and isinstance(item.get("missingOptionalSkills"), list)
+                and isinstance(item.get("salary"), dict)
+                and item["salary"].get("currency") == "VND"
+                and "lmi" in item
+                for item in result
+            )
+        )
+
+        check(
+            f"Compare {count} skill-match score consistent",
+            all(
+                abs(
+                    item["matchPercentage"]
+                    - item["scoreBreakdown"]["skillMatchPct"]
+                ) < 0.11
+                for item in result
+            )
+        )
+
+    invalid_queries = [
+        ("missing parameter", ""),
+        ("blank parameter", "?occupationIds="),
+        ("one occupation", f"?occupationIds={ids[0]}"),
+        (
+            "five occupations",
+            "?occupationIds="
+            + ",".join(map(str, ids + [9223372036854775807]))
+        ),
+        ("duplicate IDs", f"?occupationIds={ids[0]},{ids[0]}"),
+        ("non-numeric ID", f"?occupationIds=abc,{ids[1]}"),
+        ("zero ID", f"?occupationIds=0,{ids[1]}"),
+        (
+            "overflow ID",
+            f"?occupationIds=9223372036854775808,{ids[1]}"
+        )
+    ]
+
+    for name, query in invalid_queries:
+        error = expect(
+            f"Compare {name} HTTP 400",
+            api("GET", endpoint + query, a),
+            400
+        )
+
+        check(
+            f"Compare {name} error code",
+            isinstance(error, dict)
+            and error.get("error") == "INVALID_PARAMETER"
+        )
+
+    valid_query = f"?occupationIds={ids[0]},{ids[1]}"
+
+    unknown_query = f"?occupationIds={ids[0]},9223372036854775807"
+    for label, token in (
+        ("candidate with skills", a),
+        ("candidate without skills", b)
+    ):
+        error = expect(
+            f"Compare unknown occupation HTTP 404 - {label}",
+            api("GET", endpoint + unknown_query, token),
+            404
+        )
+        check(
+            f"Compare missing occupation code - {label}",
+            isinstance(error, dict)
+            and error.get("error") == "RESOURCE_NOT_FOUND"
+        )
+
+    error = expect(
+        "Compare candidate without skills HTTP 400",
+        api("GET", endpoint + valid_query, b),
+        400
+    )
+
+    check(
+        "Compare requires candidate skills",
+        isinstance(error, dict)
+        and error.get("error") == "NO_SKILLS_DECLARED"
+    )
+
+    spoofed = expect(
+        "Compare ignores spoofed userId HTTP 400",
+        api("GET", endpoint + valid_query + f"&userId={a_id}", b),
+        400
+    )
+    check(
+        "Compare candidate identity comes from JWT",
+        isinstance(spoofed, dict)
+        and spoofed.get("error") == "NO_SKILLS_DECLARED"
+    )
+
+    expect(
+        "Compare anonymous request HTTP 401",
+        api("GET", endpoint + valid_query),
+        401
+    )
+
+    admin_login = expect(
+        "Compare security admin login",
+        api(
+            "POST",
+            "/api/v1/auth/login",
+            payload={
+                "email": "w4-demo-admin@demo.invalid",
+                "password": os.environ["W4_DEMO_ADMIN_PASSWORD"]
+            }
+        ),
+        200
+    )
+
+    expect(
+        "Compare admin forbidden HTTP 403",
+        api(
+            "GET",
+            endpoint + valid_query,
+            admin_login["accessToken"]
+        ),
+        403
+    )
+
+    after = expect(
+        "Compare history after HTTP 200",
+        api("GET", "/api/v1/recommendations/history?page=0&size=1", a),
+        200
+    )
+    check(
+        "Compare never writes recommendation_logs",
+        isinstance(after, dict)
+        and after.get("totalElements") == before_count
+    )
+
+def configure_isolated():
+    def isolated_docker(*args):
+        command = [
+            "docker", "compose",
+            "--project-name", "career-w5t6-cleanverify",
+            "--env-file", ".env",
+            "-f", "scripts/docker-compose.clean-verify.yml",
+            *args
+        ]
+        result = subprocess.run(
+            command,
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace"
+        )
+        if result.returncode:
+            raise RuntimeError(
+                "Isolated Docker failed: "
+                + (result.stderr or result.stdout)[:450]
+            )
+        return result.stdout.strip()
+
+    w4.BASE_URL = "http://127.0.0.1:18080"
+    w4.docker = isolated_docker
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="W5 E2E with optional isolated Docker environment"
+    )
+    parser.add_argument(
+        "--skip-week4", action="store_true",
+        help="Skip W4 baseline if it was executed separately"
+    )
+    parser.add_argument(
+        "--isolated", action="store_true",
+        help="Use isolated Docker project and backend port 18080"
+    )
+    return parser.parse_args()
+
+
 def main():
-    # Preserve all 89 Week 4 integration assertions.
+    args = parse_args()
+    if args.isolated:
+        configure_isolated()
+
+    if not os.getenv("W4_DEMO_ADMIN_PASSWORD"):
+        raise RuntimeError("Set W4_DEMO_ADMIN_PASSWORD before W5 E2E")
+
+    # Preserve all 89 Week 4 integration assertions when not skipped.
     print("===== W5-T6: FULL SYSTEM E2E =====")
-    w4.main()
+    if not args.skip_week4:
+        w4.main()
+    else:
+        print("W4 baseline was skipped (already run independently).")
 
     migration = database_sql(
         "SELECT COUNT(*) FROM flyway_schema_history "
@@ -543,6 +787,7 @@ def main():
 
         test_saved_occupations(token_a, token_b, occupation_id)
         test_recommendation_history(a_id, token_a, token_b)
+        test_compare(token_a, token_b, a_id)
 
     finally:
         # Only delete uniquely named, temporary E2E accounts.
@@ -554,16 +799,7 @@ def main():
 
         print("Temporary W5 test accounts cleaned.")
 
-    print("PENDING - W5-T1 Recommendation Compare API")
-    print(
-        "Compare tests will become mandatory "
-        "after the API contract is merged."
-    )
-
-    print(
-        f"===== W5 AVAILABLE E2E PASSED: "
-        f"{w4.CHECKS} CHECKS; COMPARE PENDING ====="
-    )
+    print(f"===== W5 FULL E2E PASSED: {w4.CHECKS} CHECKS =====")
 
 
 if __name__ == "__main__":

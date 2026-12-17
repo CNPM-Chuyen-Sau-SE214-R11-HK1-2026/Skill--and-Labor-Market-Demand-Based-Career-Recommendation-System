@@ -10,6 +10,13 @@ $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
 
+$hadDemoFlag = Test-Path Env:W4_DEMO_ACCOUNTS_ENABLED
+$originalDemoFlag = if ($hadDemoFlag) {
+    $env:W4_DEMO_ACCOUNTS_ENABLED
+} else {
+    $null
+}
+
 function Invoke-Docker {
     param([string[]]$DockerArgs)
 
@@ -47,6 +54,12 @@ if ($IsolatedVerify) {
     )
 }
 
+if ($CheckOnly -and -not (
+    Test-Path -LiteralPath (Join-Path $root ".env") -PathType Leaf
+)) {
+    throw "Missing .env. Run without -CheckOnly to initialize it."
+}
+
 Push-Location $root
 
 try {
@@ -60,10 +73,9 @@ try {
     }
 
     if (-not $CheckOnly) {
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass `
-            -File (Join-Path $PSScriptRoot "init-env.ps1")
+        & (Join-Path $PSScriptRoot "init-env.ps1")
 
-        if ($LASTEXITCODE -ne 0) {
+        if (-not $?) {
             throw "Environment initialization failed."
         }
     }
@@ -116,5 +128,13 @@ try {
     }
 }
 finally {
+    if ($hadDemoFlag) {
+        $env:W4_DEMO_ACCOUNTS_ENABLED = $originalDemoFlag
+    }
+    else {
+        Remove-Item Env:W4_DEMO_ACCOUNTS_ENABLED `
+            -ErrorAction SilentlyContinue
+    }
+
     Pop-Location
 }
