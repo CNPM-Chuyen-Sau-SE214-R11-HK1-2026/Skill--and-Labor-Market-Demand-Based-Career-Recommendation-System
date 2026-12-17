@@ -14,6 +14,7 @@ import type {
 } from '../types/recommendation.types';
 import styles from './SkillGapPage.module.css';
 import { SaveOccupationButton } from '../../profile/components/SaveOccupationButton';
+import { localizeSkillGapNote } from '../utils/localizeRecommendationText';
 
 function formatPercentage(value: number): string {
   if (!Number.isFinite(value)) {
@@ -77,6 +78,7 @@ function formatImportanceLabel(importance: string): string {
 
 const MatchedSkillRow: React.FC<{ skill: MatchedSkillItem }> = ({ skill }) => {
   const formattedWeight = formatWeight(skill.importanceWeight);
+  const localizedNote = localizeSkillGapNote(skill.recommendationNote);
 
   return (
     <li className={styles.skillItem}>
@@ -94,8 +96,8 @@ const MatchedSkillRow: React.FC<{ skill: MatchedSkillItem }> = ({ skill }) => {
           )}
         </div>
       </div>
-      {skill.recommendationNote && (
-        <p className={styles.skillNote}>{skill.recommendationNote}</p>
+      {localizedNote && (
+        <p className={styles.skillNote}>{localizedNote}</p>
       )}
     </li>
   );
@@ -103,6 +105,7 @@ const MatchedSkillRow: React.FC<{ skill: MatchedSkillItem }> = ({ skill }) => {
 
 const MissingSkillRow: React.FC<{ skill: MissingSkillItem }> = ({ skill }) => {
   const formattedWeight = formatWeight(skill.importanceWeight);
+  const localizedNote = localizeSkillGapNote(skill.recommendationNote);
 
   return (
     <li className={styles.skillItem}>
@@ -122,8 +125,8 @@ const MissingSkillRow: React.FC<{ skill: MissingSkillItem }> = ({ skill }) => {
           )}
         </div>
       </div>
-      {skill.recommendationNote && (
-        <p className={styles.skillNote}>{skill.recommendationNote}</p>
+      {localizedNote && (
+        <p className={styles.skillNote}>{localizedNote}</p>
       )}
     </li>
   );

@@ -7,6 +7,7 @@ import {
   recommendationService,
 } from '../services/recommendationService';
 import type { CareerRecommendationItem } from '../types/recommendation.types';
+import { localizeNoSkillsMessage } from '../utils/localizeRecommendationText';
 
 export interface UseRecommendationsResult {
   recommendations: CareerRecommendationItem[];
@@ -51,9 +52,11 @@ export function useRecommendations(
         if (isNoSkillsDeclaredError(err)) {
           setIsNoSkillsError(true);
           setNoSkillsMessage(
-            extractRecommendationErrorMessage(
-              err,
-              'Bạn chưa khai báo kỹ năng nào trong hồ sơ cá nhân.'
+            localizeNoSkillsMessage(
+              extractRecommendationErrorMessage(
+                err,
+                'Bạn chưa khai báo kỹ năng nào trong hồ sơ cá nhân.'
+              )
             )
           );
         } else {

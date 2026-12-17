@@ -6,7 +6,12 @@ import type {
   WorkMode,
 } from '../types/profile.types';
 import { WORK_MODE_OPTIONS } from '../types/profile.types';
-import { MAX_EXPERIENCE_YEARS, validateExperienceYears } from '../utils/experienceValidation';
+import { MAX_EXPERIENCE_YEARS } from '../utils/experienceValidation';
+import {
+  type ProfileFieldErrors,
+  type ProfileFormValues,
+  validateProfileFormValues,
+} from '../utils/profileValidation';
 import styles from './ProfileEditForm.module.css';
 
 export interface ProfileEditFormProps {
@@ -17,15 +22,7 @@ export interface ProfileEditFormProps {
   onSubmit: (payload: UpdateCandidateProfileRequest) => Promise<void>;
 }
 
-interface FormValues {
-  headline: string;
-  yearsOfExperience: string;
-  expectedSalaryMin: string;
-  expectedSalaryMax: string;
-  preferredLocation: string;
-  workMode: WorkMode;
-  targetIndustry: string;
-}
+type FormValues = ProfileFormValues;
 
 function buildFormValues(profile: CandidateProfile | null): FormValues {
   if (!profile) {
@@ -78,7 +75,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
 }) => {
   const initialValues = useMemo(() => buildFormValues(profile), [profile]);
   const [values, setValues] = useState<FormValues>(initialValues);
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof FormValues, string>>>({});
+  const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
 
   // Sync form values when profile loads or after a successful save
   useEffect(() => {
@@ -98,9 +95,16 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
   const updateField = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }));
     setFieldErrors((prev) => {
-      if (!prev[key]) return prev;
+      const clearMaxToo =
+        (key === 'expectedSalaryMin' || key === 'expectedSalaryMax') &&
+        (prev.expectedSalaryMin !== undefined || prev.expectedSalaryMax !== undefined);
+      if (!prev[key] && !clearMaxToo) return prev;
       const next = { ...prev };
       delete next[key];
+      if (clearMaxToo) {
+        delete next.expectedSalaryMin;
+        delete next.expectedSalaryMax;
+      }
       return next;
     });
   };
@@ -108,39 +112,21 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const errors: Partial<Record<keyof FormValues, string>> = {};
-
-    const yearsTrimmed = values.yearsOfExperience.trim();
-    const parsedYears = yearsTrimmed === '' ? 0 : Number(yearsTrimmed);
-    const yearsError = validateExperienceYears(parsedYears);
-    if (yearsError) errors.yearsOfExperience = yearsError;
-
-    const minTrimmed = values.expectedSalaryMin.trim();
-    const maxTrimmed = values.expectedSalaryMax.trim();
-    const parsedMin = minTrimmed === '' ? null : Number(minTrimmed);
-    const parsedMax = maxTrimmed === '' ? null : Number(maxTrimmed);
-
-    if (parsedMin !== null && (!Number.isFinite(parsedMin) || parsedMin < 0)) {
-      errors.expectedSalaryMin = 'Mức lương tối thiểu phải lớn hơn hoặc bằng 0.';
-    }
-    if (parsedMax !== null && (!Number.isFinite(parsedMax) || parsedMax < 0)) {
-      errors.expectedSalaryMax = 'Mức lương tối đa phải lớn hơn hoặc bằng 0.';
-    }
-    if (
-      parsedMin !== null &&
-      parsedMax !== null &&
-      !errors.expectedSalaryMin &&
-      !errors.expectedSalaryMax &&
-      parsedMin > parsedMax
-    ) {
-      errors.expectedSalaryMax =
-        'Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu.';
-    }
+    const errors = validateProfileFormValues(values);
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
     }
+
+    setFieldErrors({});
+
+    const yearsTrimmed = values.yearsOfExperience.trim();
+    const parsedYears = yearsTrimmed === '' ? 0 : Number(yearsTrimmed);
+    const minTrimmed = values.expectedSalaryMin.trim();
+    const maxTrimmed = values.expectedSalaryMax.trim();
+    const parsedMin = minTrimmed === '' ? null : Number(minTrimmed);
+    const parsedMax = maxTrimmed === '' ? null : Number(maxTrimmed);
 
     const payload: UpdateCandidateProfileRequest = {
       headline: values.headline.trim() ? values.headline.trim() : null,
@@ -163,7 +149,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
     <form onSubmit={handleSubmit} className={styles.form} noValidate>
       {isNewProfile && (
         <div className={styles.infoBanner} role="status">
-          <strong>Chưa có hồ sơ ứng viên:</strong> Hãy điền thông tin nguyện vọng nghề nghiệp bên dưới và nhấn <em>Lưu thay đổi</em> để khởi tạo hồ sơ của bạn.
+          <strong>Chưa có hồ sơ ứng viên:</strong> Hãy điền thông tin nguyện vọng nghề nghiệp bên dưới và nhấn <em>Khởi tạo hồ sơ</em> để khởi tạo hồ sơ của bạn.
         </div>
       )}
 
@@ -174,11 +160,16 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
         <input
           id="profile-headline"
           type="text"
-          className={styles.input}
+          className={`${styles.input} ${fieldErrors.headline ? styles.inputError : ''}`}
           placeholder="Ví dụ: Fullstack Java & React Developer"
           value={values.headline}
           onChange={(e) => updateField('headline', e.target.value)}
         />
+        {fieldErrors.headline && (
+          <span className={styles.errorText} role="alert">
+            {fieldErrors.headline}
+          </span>
+        )}
       </div>
 
       <div className={styles.rowTwoCols}>
@@ -283,11 +274,18 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
           <input
             id="profile-location"
             type="text"
-            className={styles.input}
+            className={`${styles.input} ${
+              fieldErrors.preferredLocation ? styles.inputError : ''
+            }`}
             placeholder="Ví dụ: Hồ Chí Minh, Hà Nội, Đà Nẵng"
             value={values.preferredLocation}
             onChange={(e) => updateField('preferredLocation', e.target.value)}
           />
+          {fieldErrors.preferredLocation && (
+            <span className={styles.errorText} role="alert">
+              {fieldErrors.preferredLocation}
+            </span>
+          )}
         </div>
 
         <div className={styles.fieldGroup}>
@@ -297,11 +295,18 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
           <input
             id="profile-industry"
             type="text"
-            className={styles.input}
+            className={`${styles.input} ${
+              fieldErrors.targetIndustry ? styles.inputError : ''
+            }`}
             placeholder="Ví dụ: Công nghệ thông tin"
             value={values.targetIndustry}
             onChange={(e) => updateField('targetIndustry', e.target.value)}
           />
+          {fieldErrors.targetIndustry && (
+            <span className={styles.errorText} role="alert">
+              {fieldErrors.targetIndustry}
+            </span>
+          )}
         </div>
       </div>
 

@@ -5,6 +5,7 @@ import { Card } from '../../../components/common/Card';
 import type { CareerRecommendationItem } from '../types/recommendation.types';
 import { ScoreBar } from './ScoreBar';
 import { SaveOccupationButton } from '../../profile/components/SaveOccupationButton';
+import { localizeRecommendationExplanation } from '../utils/localizeRecommendationText';
 import styles from './RecommendationCard.module.css';
 
 export interface RecommendationCardProps {
@@ -31,6 +32,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
   const hasSkillsSummary =
     typeof item.matchedSkillsCount === 'number' &&
     typeof item.totalRequiredSkillsCount === 'number';
+  const localizedExplanation = localizeRecommendationExplanation(item.explanation);
 
   return (
     <Card as="article" className={styles.card}>
@@ -89,8 +91,8 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
         />
       </div>
 
-      {item.explanation && (
-        <p className={styles.explanation}>{item.explanation}</p>
+      {localizedExplanation && (
+        <p className={styles.explanation}>{localizedExplanation}</p>
       )}
 
       <div className={styles.footer}>

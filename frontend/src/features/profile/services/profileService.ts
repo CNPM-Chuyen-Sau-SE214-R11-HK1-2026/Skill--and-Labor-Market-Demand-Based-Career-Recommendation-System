@@ -46,7 +46,13 @@ export function isProfileNotFoundError(error: unknown): boolean {
 export function extractProfileErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
     const apiMessage = error.response?.data?.message;
+    const firstFieldError = error.response?.data?.errors?.find(
+      (item) => typeof item?.reason === 'string' && item.reason.trim().length > 0
+    );
     if (typeof apiMessage === 'string' && apiMessage.trim().length > 0) {
+      if (firstFieldError) {
+        return `${apiMessage} (${firstFieldError.reason.trim()})`;
+      }
       return apiMessage;
     }
     if (!error.response) {

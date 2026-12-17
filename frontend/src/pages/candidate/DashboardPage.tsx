@@ -1,6 +1,35 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import styles from './DashboardPage.module.css';
+
+const QUICK_ACTIONS = [
+  {
+    to: '/profile',
+    title: 'Cập nhật hồ sơ & kỹ năng',
+    description: 'Điền nguyện vọng nghề nghiệp và khai báo mức độ thành thạo kỹ năng.',
+  },
+  {
+    to: '/recommendations',
+    title: 'Xem Top 10 gợi ý nghề nghiệp',
+    description: 'Nhận bảng xếp hạng nghề nghiệp phù hợp theo kỹ năng và nhu cầu thị trường.',
+  },
+  {
+    to: '/occupations',
+    title: 'Khám phá danh mục nghề nghiệp',
+    description: 'Tra cứu mức lương, kỹ năng yêu cầu và xu hướng tuyển dụng theo khu vực.',
+  },
+  {
+    to: '/profile/saved',
+    title: 'Nghề đã lưu',
+    description: 'Xem lại danh sách các nghề nghiệp bạn đã đánh dấu quan tâm.',
+  },
+  {
+    to: '/recommendations/history',
+    title: 'Lịch sử gợi ý',
+    description: 'Theo dõi các lần gợi ý trước đây và kiểm tra lại khoảng cách kỹ năng.',
+  },
+] as const;
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
@@ -38,19 +67,20 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         <div className={styles.infoCard}>
-          <h3 className={styles.cardHeader}>Trạng thái hệ thống</h3>
+          <h3 className={styles.cardHeader}>Lối tắt nhanh</h3>
           <p className={styles.statusText}>
-            Khung khởi tạo Frontend (Task W1-T2) đã thiết lập thành công.
+            Hoàn thiện hồ sơ kỹ năng để nhận gợi ý nghề nghiệp cá nhân hóa và theo dõi xu hướng thị trường lao động.
           </p>
-          <div className={styles.roadmapBox}>
-            <p className={styles.roadmapTitle}>Lộ trình phát triển tiếp theo (Tuần 2):</p>
-            <ul className={styles.roadmapList}>
-              <li>Quản lý hồ sơ chi tiết ứng viên (W2-FE-CND-01)</li>
-              <li>Bộ chọn kỹ năng cá nhân &amp; mức độ thành thạo (User Skills)</li>
-              <li>Khám phá danh mục nghề nghiệp chuẩn O*NET (W2-FE-ADM-01)</li>
-              <li>Bảng gợi ý nghề nghiệp có trọng số thị trường (Tuần 3)</li>
-            </ul>
-          </div>
+          <ul className={styles.quickActionsList}>
+            {QUICK_ACTIONS.map((action) => (
+              <li key={action.to}>
+                <Link to={action.to} className={styles.quickActionLink}>
+                  <span className={styles.quickActionTitle}>{action.title}</span>
+                  <span className={styles.quickActionDesc}>{action.description}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>
