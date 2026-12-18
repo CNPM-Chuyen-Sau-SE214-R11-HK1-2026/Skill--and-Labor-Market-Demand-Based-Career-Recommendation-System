@@ -1,38 +1,43 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { adminApi, adminError } from './adminApi';
 import { ConfirmDialog } from './ConfirmDialog';
 import { OccupationSkillsDialog } from './OccupationSkillsDialog';
 import { TaxonomyEditDialog } from './TaxonomyEditDialog';
+import { taxonomyRequestKey, currentResult, deleteCatalogItem, type CatalogKind as Kind } from './adminReadScope';
 import type { CatalogItem } from './model';
 import styles from './Admin.module.css';
 
-type Kind = 'occupation' | 'skill';
 const labels = { occupation: 'nghề nghiệp', skill: 'kỹ năng' };
 
 export default function TaxonomyPage() {
-    const [kind, setKind] = useState<Kind>('occupation');
-    const [query, setQuery] = useState('');
-    const [page, setPage] = useState(0);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const kind: Kind = searchParams.get('tab') === 'skills' ? 'skill' : 'occupation';
+    const routeQuery = searchParams.get('q') ?? '';
+    const routeKey = useLocation().key;
+    const [filters, setFilters] = useState({ routeKey, query: routeQuery, page: 0 });
+    const { query, page } = filters.routeKey === routeKey ? filters : { query: routeQuery, page: 0 };
+    const setPage = (value: number) => setFilters({ routeKey, query, page: value });
     const [version, setVersion] = useState(0);
-    const [rows, setRows] = useState<CatalogItem[]>([]);
-    const [total, setTotal] = useState(0);
-    const [pages, setPages] = useState(0);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+    const key = taxonomyRequestKey(kind, query, page, version, routeKey);
+    const [result, setResult] = useState<{ key: string; rows: CatalogItem[]; total: number; pages: number; error?: string }>();
+    const visibleResult = currentResult(result, key);
+    const { rows, total, pages, error } = visibleResult ?? { rows: [], total: 0, pages: 0, error: undefined };
+    const loading = !visibleResult;
     const [message, setMessage] = useState('');
-    const [edit, setEdit] = useState<{ row?: CatalogItem } | null>(null);
+    const [edit, setEdit] = useState<{ kind: Kind; row?: CatalogItem } | null>(null);
     const [mapping, setMapping] = useState<CatalogItem | null>(null);
-    const [deletion, setDeletion] = useState<CatalogItem | null>(null);
+    const [deletion, setDeletion] = useState<{ kind: Kind; row: CatalogItem } | null>(null);
     const [deleteError, setDeleteError] = useState('');
     const [deleting, setDeleting] = useState(false);
+    const [busy, setBusy] = useState(false);
     const lock = useRef(false);
     const addButton = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
         const controller = new AbortController();
-        setLoading(true);
-        setError('');
         const timer = window.setTimeout(async () => {
+            if (busy || edit || mapping || deletion) return;
             try {
                 let items: CatalogItem[];
                 let count: number;
@@ -58,17 +63,13 @@ export default function TaxonomyPage() {
                     setPage(Math.max(0, pageCount - 1));
                     return;
                 }
-                setRows(items);
-                setTotal(count);
-                setPages(pageCount);
+                setResult({ key, rows: items, total: count, pages: pageCount });
             } catch (err) {
-                if (!controller.signal.aborted) setError(adminError(err));
-            } finally {
-                if (!controller.signal.aborted) setLoading(false);
+                if (!controller.signal.aborted) setResult({ key, rows: [], total: 0, pages: 0, error: adminError(err) });
             }
         }, 250);
         return () => { window.clearTimeout(timer); controller.abort(); };
-    }, [kind, query, page, version]);
+    }, [key, kind, query, page, busy, edit, mapping, deletion]);
 
     function notify(text: string) {
         setMessage(text);
@@ -79,17 +80,18 @@ export default function TaxonomyPage() {
     async function remove() {
         if (!deletion || lock.current) return;
         lock.current = true;
+        setBusy(true);
         setDeleting(true);
         setDeleteError('');
         try {
-            if (kind === 'occupation') await adminApi.deleteOccupation(deletion.id);
-            else await adminApi.deleteSkill(deletion.id);
+            await deleteCatalogItem(adminApi, deletion.kind, deletion.row.id);
             setDeletion(null);
-            notify(`Đã xóa ${labels[kind]}.`);
+            notify(`Đã xóa ${labels[deletion.kind]}.`);
         } catch (err) {
             setDeleteError(adminError(err));
         } finally {
             lock.current = false;
+            setBusy(false);
             setDeleting(false);
         }
     }
@@ -102,18 +104,19 @@ export default function TaxonomyPage() {
                     {(['occupation', 'skill'] as const).map(value => (
                         <button key={value} type="button" className={kind === value ? styles.button : styles.secondary}
                             aria-pressed={kind === value}
-                            onClick={() => { setKind(value); setPage(0); setQuery(''); setMessage(''); }}>
+                            onClick={() => { if (value !== kind) { setFilters({ routeKey: '', query: '', page: 0 }); setSearchParams(value === 'skill' ? { tab: 'skills' } : {}); setMessage(''); } }}>
                             {value === 'occupation' ? 'Nghề nghiệp' : 'Kỹ năng'}
                         </button>
                     ))}
                     <label className={styles.field}>Tìm kiếm
-                        <input value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} />
+                        <input value={query} onChange={e => { setFilters({ routeKey, query: e.target.value, page: 0 }); }} />
                     </label>
                     <button type="button" className={styles.secondary}
                         onClick={() => setVersion(v => v + 1)}>Tải lại</button>
                     <button ref={addButton} type="button" className={styles.button}
-                        onClick={() => { setMessage(''); setEdit({}); }}>Thêm {labels[kind]}</button>
+                        onClick={() => { setMessage(''); setEdit({ kind }); }}>Thêm {labels[kind]}</button>
                 </div>
+                {kind === 'skill' && <p className={styles.muted}>Tìm kiếm và phân trang kỹ năng được thực hiện trên danh mục đã tải về.</p>}
                 {message && <p className={styles.success} role="status">{message}</p>}
                 {loading && <p role="status">Đang tải…</p>}
                 {!loading && error && <p role="alert" className={styles.error}>{error}</p>}
@@ -127,7 +130,7 @@ export default function TaxonomyPage() {
                                         <td>{row.code}</td><td>{row.label}</td><td>{row.group ?? '—'}</td>
                                         <td><div className={styles.actions}>
                                             <button type="button" className={styles.secondary}
-                                                onClick={() => { setMessage(''); setEdit({ row }); }}>Sửa</button>
+                                                onClick={() => { setMessage(''); setEdit({ kind, row }); }}>Sửa</button>
                                             {kind === 'occupation' && (
                                                 <button type="button" className={styles.secondary}
                                                     onClick={() => setMapping(row)}>Gán kỹ năng</button>
@@ -136,7 +139,7 @@ export default function TaxonomyPage() {
                                                 onClick={() => {
                                                     setMessage('');
                                                     setDeleteError('');
-                                                    setDeletion(row);
+                                                    setDeletion({ kind, row });
                                                 }}>Xóa</button>
                                         </div></td>
                                     </tr>
@@ -145,22 +148,24 @@ export default function TaxonomyPage() {
                         </div>
                         <div className={styles.pager}>
                             <button type="button" className={styles.secondary} disabled={page === 0}
-                                onClick={() => setPage(p => p - 1)}>Trước</button>
+                                onClick={() => setPage(page - 1)}>Trước</button>
                             <span>Trang {page + 1}/{pages} · {total} mục</span>
                             <button type="button" className={styles.secondary} disabled={page + 1 >= pages}
-                                onClick={() => setPage(p => p + 1)}>Sau</button>
+                                onClick={() => setPage(page + 1)}>Sau</button>
                         </div>
                     </>
                 ) : <p>Không tìm thấy dữ liệu.</p>)}
             </section>
             {edit && (
-                <TaxonomyEditDialog kind={kind} row={edit.row} onClose={() => setEdit(null)}
-                    onSaved={() => { setEdit(null); notify(`Đã lưu ${labels[kind]}.`); }} />
+                <TaxonomyEditDialog kind={edit.kind} row={edit.row} onClose={() => setEdit(null)}
+                    onSaved={() => { setEdit(null); notify(`Đã lưu ${labels[edit.kind]}.`); }} />
             )}
             {mapping && <OccupationSkillsDialog occupation={mapping} onClose={() => setMapping(null)} />}
             {deletion && (
-                <ConfirmDialog title={`Xóa ${labels[kind]}`}
-                    prompt={`Xóa “${deletion.label}” và dữ liệu liên quan?`}
+                <ConfirmDialog title={`Xóa ${labels[deletion.kind]}`}
+                    prompt={deletion.kind === 'occupation'
+                        ? `Xóa nghề nghiệp “${deletion.row.label}” (${deletion.row.code})? Cơ sở dữ liệu sẽ xóa cả ánh xạ kỹ năng, bản ghi LMI, lịch sử gợi ý và nghề đã lưu liên quan.`
+                        : `Xóa kỹ năng “${deletion.row.label}” (${deletion.row.code})? Cơ sở dữ liệu sẽ xóa cả ánh xạ kỹ năng nghề và khai báo kỹ năng hồ sơ ứng viên liên quan.`}
                     busy={deleting} error={deleteError} onCancel={() => setDeletion(null)}
                     onConfirm={() => void remove()} />
             )}

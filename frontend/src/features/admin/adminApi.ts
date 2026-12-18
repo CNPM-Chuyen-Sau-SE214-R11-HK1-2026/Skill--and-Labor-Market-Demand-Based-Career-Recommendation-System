@@ -7,6 +7,11 @@ import type {
 import { parseLmiResult } from './model';
 
 export const adminApi = {
+    heartbeat: (signal?: AbortSignal) => apiClient.post('/activity/heartbeat', undefined, { signal }),
+    activitySummary: async (signal?: AbortSignal) =>
+        (await apiClient.get<{ activeUsers: number; windowMinutes: number; generatedAt: string }>('/activity/admin-summary', { signal })).data,
+    auditEvents: async (params: { page: number; size: number; action?: string; actor?: string; from?: string; to?: string; outcome?: string }, signal?: AbortSignal) =>
+        (await apiClient.get<PageResponse<AuditEvent>>('/admin/audit-events', { params, signal })).data,
     importLmi: async (items: LmiItem[]) =>
         parseLmiResult((await apiClient.post<unknown>('/admin/lmi/import', { items })).data),
     users: async (params: {
@@ -22,9 +27,9 @@ export const adminApi = {
     status: (id: number, active: boolean) => apiClient.patch(`/admin/users/${id}/status`, { active }),
     role: (id: number, role: AdminUser['role']) => apiClient.patch(`/admin/users/${id}/role`, { role }),
 
-    occupations: async (query: string, page: number, signal?: AbortSignal) =>
+    occupations: async (query: string, page: number, signal?: AbortSignal, size = 10) =>
         (await apiClient.get<PageResponse<OccupationSummary>>('/occupations', {
-            params: { query: query || undefined, page, size: 10, sort: 'title,asc' }, signal,
+            params: { query: query || undefined, page, size, sort: 'title,asc' }, signal,
         })).data,
     skills: async (signal?: AbortSignal) =>
         (await apiClient.get<SkillOption[]>('/skills', { signal })).data,
@@ -53,7 +58,14 @@ export const adminApi = {
         apiClient.put(`/admin/occupations/${id}/skills/${skillId}`, requirements),
     removeMapping: (id: number, skillId: number) =>
         apiClient.delete(`/admin/occupations/${id}/skills/${skillId}`),
+    occupationRegions: async (id: number, signal?: AbortSignal) =>
+        (await apiClient.get<string[]>(`/occupations/${id}/lmi-regions`, { signal })).data,
 };
+
+export interface AuditEvent {
+    id: number; occurredAt: string; actorId: number; actorLabel: string; actionCode: string;
+    targetType: string; targetId: string | null; outcome: 'SUCCESS'; summary: string;
+}
 
 export function adminError(error: unknown): string {
     const e = error as {

@@ -12,6 +12,10 @@ const USER_KEY = 'user';
  * It will be evaluated for upgrade to httpOnly cookies and refresh token rotation in future phases.
  */
 export const tokenStorage = {
+  isSessionKey(key: string | null): boolean {
+    return key === null || key === TOKEN_KEY || key === USER_KEY;
+  },
+
   getToken(): string | null {
     try {
       return localStorage.getItem(TOKEN_KEY);

@@ -33,7 +33,7 @@ export function OccupationSkillsDialog({ occupation, onClose }: {
     useEffect(() => {
         const controller = new AbortController();
         const { signal } = controller;
-        setLoading(true);
+        if (!document.hidden) setLoading(true);
         setLoadError('');
         Promise.all([adminApi.occupationSkills(occupation.id, signal), adminApi.skills(signal)])
             .then(([items, dictionary]) => {

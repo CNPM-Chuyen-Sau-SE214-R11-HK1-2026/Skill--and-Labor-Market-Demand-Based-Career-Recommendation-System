@@ -65,6 +65,25 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
   }, [navigate]);
 
+  useEffect(() => {
+    const syncSession = (event: StorageEvent) => {
+      if (event.storageArea !== localStorage || !tokenStorage.isSessionKey(event.key)) return;
+      const nextToken = tokenStorage.getToken();
+      const nextUser = tokenStorage.getUser();
+      if (!nextToken || !nextUser || isTokenExpired(nextToken)) {
+        setToken(null);
+        setUser(null);
+        return;
+      }
+      if (nextToken !== token) resetUnauthorizedHandling();
+      setToken(nextToken);
+      setUser(nextUser);
+    };
+
+    window.addEventListener('storage', syncSession);
+    return () => window.removeEventListener('storage', syncSession);
+  }, [token]);
+
   const login = useCallback(
     async (payload: LoginRequest): Promise<void> => {
       const response: AuthResponse = await authService.login(payload);

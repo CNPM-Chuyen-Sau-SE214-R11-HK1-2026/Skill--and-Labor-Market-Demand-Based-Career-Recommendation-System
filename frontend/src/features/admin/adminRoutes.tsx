@@ -4,6 +4,7 @@ import AdminHome from './AdminHome';
 import LmiPage from './LmiPage';
 import TaxonomyPage from './TaxonomyPage';
 import UsersPage from './UsersPage';
+import AuditPage from './AuditPage';
 type FeatureRoute = {
     path: string;
     element: ReactElement;
@@ -19,6 +20,7 @@ const adminRoutes: FeatureRoute[] = [
     { path: '/admin/lmi', element: <LmiPage />, handle: { layout: 'admin', roles: ['ROLE_ADMIN'] } },
     { path: '/admin/taxonomy', element: <TaxonomyPage />, handle: { layout: 'admin', roles: ['ROLE_ADMIN'] } },
     { path: '/admin/users', element: <UsersPage />, handle: { layout: 'admin', roles: ['ROLE_ADMIN'] } },
+    { path: '/admin/audit', element: <AuditPage />, handle: { layout: 'admin', roles: ['ROLE_ADMIN'] } },
     { path: '/admin/*', element: <NotFoundPage />, handle: { layout: 'admin', roles: ['ROLE_ADMIN'] } },
 ];
 export default adminRoutes;

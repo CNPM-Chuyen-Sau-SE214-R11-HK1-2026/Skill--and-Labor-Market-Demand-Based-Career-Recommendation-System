@@ -2,15 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { adminApi, adminError } from './adminApi';
 import { ConfirmDialog } from './ConfirmDialog';
-import type { AdminUser, Stats } from './model';
+import type { AdminUser } from './model';
 import type { PageResponse } from '../occupations/types/occupation.types';
 import styles from './Admin.module.css';
 
-const metrics: [keyof Stats, string][] = [
-    ['totalUsers', 'Tài khoản'], ['totalProfiles', 'Hồ sơ'],
-    ['totalOccupations', 'Nghề nghiệp'], ['totalSkills', 'Kỹ năng'],
-    ['totalLmiRecords', 'Bản ghi LMI'], ['totalRecommendationLogs', 'Lượt gợi ý'],
-];
 const roleName = { ROLE_ADMIN: 'Quản trị', ROLE_CANDIDATE: 'Ứng viên' };
 type Change = { kind: 'status' | 'role'; target: AdminUser };
 
@@ -22,8 +17,6 @@ export default function UsersPage() {
     const [page, setPage] = useState(0);
     const [version, setVersion] = useState(0);
     const [data, setData] = useState<PageResponse<AdminUser> | null>(null);
-    const [stats, setStats] = useState<Stats | null>(null);
-    const [statsError, setStatsError] = useState('');
     const [error, setError] = useState('');
     const [actionError, setActionError] = useState('');
     const [message, setMessage] = useState('');
@@ -35,9 +28,10 @@ export default function UsersPage() {
 
     useEffect(() => {
         const controller = new AbortController();
-        setLoading(true);
-        setError('');
         const timer = window.setTimeout(async () => {
+            if (busy || change) return;
+            if (!document.hidden) setLoading(true);
+            setError('');
             try {
                 const response = await adminApi.users({
                     email: email.trim() || undefined,
@@ -58,16 +52,7 @@ export default function UsersPage() {
             }
         }, 250);
         return () => { window.clearTimeout(timer); controller.abort(); };
-    }, [email, role, active, page, version]);
-
-    useEffect(() => {
-        const controller = new AbortController();
-        setStatsError('');
-        adminApi.stats(controller.signal)
-            .then(response => { if (!controller.signal.aborted) setStats(response); })
-            .catch(err => { if (!controller.signal.aborted) setStatsError(adminError(err)); });
-        return () => controller.abort();
-    }, [version]);
+    }, [email, role, active, page, version, busy, change]);
 
     const oppositeRole = (target: AdminUser) => target.role === 'ROLE_ADMIN' ? 'ROLE_CANDIDATE' : 'ROLE_ADMIN';
 
@@ -101,15 +86,7 @@ export default function UsersPage() {
 
     return (
         <div className={styles.page}>
-            <header className={styles.heading}><h1>Người dùng & thống kê</h1></header>
-            <div className={styles.grid}>
-                {metrics.map(([key, label]) => (
-                    <div key={key} className={styles.metric}>
-                        <span>{label}</span><strong>{stats?.[key]?.toLocaleString('vi-VN') ?? '—'}</strong>
-                    </div>
-                ))}
-            </div>
-            {statsError && <p role="alert" className={styles.error}>Thống kê hệ thống. {statsError}</p>}
+            <header className={styles.heading}><h1>Người dùng</h1><p>Tìm kiếm tài khoản, vai trò và trạng thái truy cập.</p></header>
             <section className={styles.panel} aria-label="Danh sách tài khoản">
                 <div className={styles.toolbar}>
                     <label className={styles.field}>Email
@@ -125,8 +102,8 @@ export default function UsersPage() {
                     <label className={styles.field}>Trạng thái
                         <select value={active} onChange={e => { setActive(e.target.value); setPage(0); }}>
                             <option value="">Tất cả</option>
-                            <option value="true">Hoạt động</option>
-                            <option value="false">Vô hiệu hóa</option>
+                            <option value="true">Được phép truy cập</option>
+                            <option value="false">Đã khóa</option>
                         </select>
                     </label>
                     <button ref={reloadButton} type="button" className={styles.secondary}
@@ -145,7 +122,7 @@ export default function UsersPage() {
                                         <tr key={target.id}>
                                             <td><strong>{target.fullName}</strong><br />{target.email}</td>
                                             <td>{roleName[target.role]}</td>
-                                            <td>{target.active ? 'Hoạt động' : 'Vô hiệu hóa'}</td>
+                                            <td><span className={styles.statusBadge} data-disabled={!target.active}>{target.active ? 'Được phép truy cập' : 'Đã khóa'}</span></td>
                                             <td>{target.id === user?.id ? 'Tài khoản của bạn' : (
                                                 <div className={styles.actions}>
                                                     <button type="button" className={styles.secondary}
