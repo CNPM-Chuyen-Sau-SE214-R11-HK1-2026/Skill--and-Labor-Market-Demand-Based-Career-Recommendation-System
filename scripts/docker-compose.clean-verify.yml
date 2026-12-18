@@ -29,7 +29,7 @@ services:
       BACKEND_PORT: 8080
       JWT_SECRET: ${JWT_SECRET:?Missing JWT_SECRET}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
-      CORS_ALLOWED_ORIGINS: http://localhost:13000
+      CORS_ALLOWED_ORIGINS: http://localhost:13000,http://127.0.0.1:13000,http://localhost:3000,http://127.0.0.1:3000
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB:-career_recommendation_db}?options=-c%20w4.demo_accounts_enabled%3Don"
     ports:
       - "127.0.0.1:18080:8080"

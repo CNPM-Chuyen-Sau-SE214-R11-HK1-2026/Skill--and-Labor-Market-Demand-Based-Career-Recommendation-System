@@ -38,17 +38,16 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         <div className={styles.infoCard}>
-          <h3 className={styles.cardHeader}>Trạng thái hệ thống</h3>
+          <h3 className={styles.cardHeader}>Bắt đầu khám phá nghề nghiệp</h3>
           <p className={styles.statusText}>
-            Khung khởi tạo Frontend (Task W1-T2) đã thiết lập thành công.
+            Hoàn thiện hồ sơ và kỹ năng để nhận gợi ý nghề nghiệp phù hợp.
           </p>
           <div className={styles.roadmapBox}>
-            <p className={styles.roadmapTitle}>Lộ trình phát triển tiếp theo (Tuần 2):</p>
+            <p className={styles.roadmapTitle}>Các bước bạn có thể thực hiện:</p>
             <ul className={styles.roadmapList}>
-              <li>Quản lý hồ sơ chi tiết ứng viên (W2-FE-CND-01)</li>
-              <li>Bộ chọn kỹ năng cá nhân &amp; mức độ thành thạo (User Skills)</li>
-              <li>Khám phá danh mục nghề nghiệp chuẩn O*NET (W2-FE-ADM-01)</li>
-              <li>Bảng gợi ý nghề nghiệp có trọng số thị trường (Tuần 3)</li>
+              <li>Cập nhật hồ sơ và kỹ năng cá nhân.</li>
+              <li>Khám phá và lưu các nghề bạn quan tâm.</li>
+              <li>Xem gợi ý, khoảng cách kỹ năng và so sánh nghề.</li>
             </ul>
           </div>
         </div>
