@@ -18,6 +18,8 @@ import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationSkillMappingR
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationSkillRequest;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.SkillCategoryResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.UpdateOccupationSkillRequest;
+import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService;
+import com.cnpm.careerrecommendation.common.security.AuthenticatedUser;
 import com.cnpm.careerrecommendation.repository.OccupationGroupRepository;
 import com.cnpm.careerrecommendation.repository.OccupationRepository;
 import com.cnpm.careerrecommendation.repository.OccupationSkillRepository;
@@ -66,17 +68,20 @@ public class AdminTaxonomyService {
     private final SkillRepository skillRepository;
     private final SkillCategoryRepository skillCategoryRepository;
     private final OccupationSkillRepository occupationSkillRepository;
+    private final AdminAuditService audit;
 
     public AdminTaxonomyService(OccupationRepository occupationRepository,
                                 OccupationGroupRepository occupationGroupRepository,
                                 SkillRepository skillRepository,
                                 SkillCategoryRepository skillCategoryRepository,
-                                OccupationSkillRepository occupationSkillRepository) {
+                                OccupationSkillRepository occupationSkillRepository,
+                                AdminAuditService audit) {
         this.occupationRepository = occupationRepository;
         this.occupationGroupRepository = occupationGroupRepository;
         this.skillRepository = skillRepository;
         this.skillCategoryRepository = skillCategoryRepository;
         this.occupationSkillRepository = occupationSkillRepository;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -95,7 +100,7 @@ public class AdminTaxonomyService {
      * Creates a new standardized occupation.
      */
     @Transactional
-    public AdminOccupationResponse createOccupation(AdminOccupationRequest request) {
+    public AdminOccupationResponse createOccupation(AdminOccupationRequest request, AuthenticatedUser actor) {
         ValidatedOccupation input = validateOccupationRequest(request);
         if (occupationRepository.existsByCode(input.code())) {
             throw duplicateOccupationCode(input.code());
@@ -106,6 +111,7 @@ public class AdminTaxonomyService {
         applyOccupationFields(occupation, input, group);
 
         Occupation saved = saveOccupationSafely(occupation, input.code());
+        audit.record(actor.userId(), actor.email(), "OCCUPATION_CREATED", "OCCUPATION", saved.getId(), "Tạo nghề " + saved.getCode());
         return toOccupationResponse(saved);
     }
 
@@ -113,7 +119,7 @@ public class AdminTaxonomyService {
      * Updates an existing occupation by ID.
      */
     @Transactional
-    public AdminOccupationResponse updateOccupation(Long id, AdminOccupationRequest request) {
+    public AdminOccupationResponse updateOccupation(Long id, AdminOccupationRequest request, AuthenticatedUser actor) {
         requirePositiveId(id, "occupationId");
         ValidatedOccupation input = validateOccupationRequest(request);
 
@@ -128,6 +134,7 @@ public class AdminTaxonomyService {
         applyOccupationFields(existing, input, group);
 
         Occupation saved = saveOccupationSafely(existing, input.code());
+        audit.record(actor.userId(), actor.email(), "OCCUPATION_UPDATED", "OCCUPATION", id, "Cập nhật nghề " + saved.getCode());
         return toOccupationResponse(saved);
     }
 
@@ -135,11 +142,13 @@ public class AdminTaxonomyService {
      * Deletes an occupation by ID; dependent mappings, LMI records, and logs cascade in PostgreSQL.
      */
     @Transactional
-    public void deleteOccupation(Long id) {
+    public void deleteOccupation(Long id, AuthenticatedUser actor) {
         requirePositiveId(id, "occupationId");
         Occupation occupation = findOccupationOrThrow(id);
+        String code = occupation.getCode();
         occupationRepository.delete(occupation);
         occupationRepository.flush();
+        audit.record(actor.userId(), actor.email(), "OCCUPATION_DELETED", "OCCUPATION", id, "Xóa nghề " + code + " và dữ liệu phụ thuộc theo quy tắc CSDL");
     }
 
     /**
@@ -161,7 +170,7 @@ public class AdminTaxonomyService {
      * Creates a new standardized skill in the dictionary.
      */
     @Transactional
-    public AdminSkillResponse createSkill(AdminSkillRequest request) {
+    public AdminSkillResponse createSkill(AdminSkillRequest request, AuthenticatedUser actor) {
         ValidatedSkill input = validateSkillRequest(request);
         if (skillRepository.existsByCode(input.code())) {
             throw duplicateSkillCode(input.code());
@@ -172,6 +181,7 @@ public class AdminTaxonomyService {
         applySkillFields(skill, input, category);
 
         Skill saved = saveSkillSafely(skill, input.code());
+        audit.record(actor.userId(), actor.email(), "SKILL_CREATED", "SKILL", saved.getId(), "Tạo kỹ năng " + saved.getCode());
         return toSkillResponse(saved);
     }
 
@@ -179,7 +189,7 @@ public class AdminTaxonomyService {
      * Updates an existing standardized skill by ID.
      */
     @Transactional
-    public AdminSkillResponse updateSkill(Long id, AdminSkillRequest request) {
+    public AdminSkillResponse updateSkill(Long id, AdminSkillRequest request, AuthenticatedUser actor) {
         requirePositiveId(id, "skillId");
         ValidatedSkill input = validateSkillRequest(request);
 
@@ -194,6 +204,7 @@ public class AdminTaxonomyService {
         applySkillFields(existing, input, category);
 
         Skill saved = saveSkillSafely(existing, input.code());
+        audit.record(actor.userId(), actor.email(), "SKILL_UPDATED", "SKILL", id, "Cập nhật kỹ năng " + saved.getCode());
         return toSkillResponse(saved);
     }
 
@@ -201,11 +212,13 @@ public class AdminTaxonomyService {
      * Deletes a standardized skill by ID; dependent occupation_skills and user_skills cascade in PostgreSQL.
      */
     @Transactional
-    public void deleteSkill(Long id) {
+    public void deleteSkill(Long id, AuthenticatedUser actor) {
         requirePositiveId(id, "skillId");
         Skill skill = findSkillOrThrow(id);
+        String code = skill.getCode();
         skillRepository.delete(skill);
         skillRepository.flush();
+        audit.record(actor.userId(), actor.email(), "SKILL_DELETED", "SKILL", id, "Xóa kỹ năng " + code + " và dữ liệu phụ thuộc theo quy tắc CSDL");
     }
 
     /**
@@ -239,7 +252,7 @@ public class AdminTaxonomyService {
      * Assigns a skill to an occupation, or updates weight/required flag if the mapping already exists.
      */
     @Transactional
-    public OccupationSkillAssignment assignOccupationSkill(Long occupationId, OccupationSkillRequest request) {
+    public OccupationSkillAssignment assignOccupationSkill(Long occupationId, OccupationSkillRequest request, AuthenticatedUser actor) {
         requirePositiveId(occupationId, "occupationId");
         if (request == null) {
             throw invalidOccSkillRequest("Dữ liệu ánh xạ kỹ năng không được null.");
@@ -261,6 +274,8 @@ public class AdminTaxonomyService {
         mapping.setIsRequired(isRequired);
 
         OccupationSkill saved = saveMappingSafely(mapping);
+        audit.record(actor.userId(), actor.email(), created ? "OCCUPATION_SKILL_ASSIGNED" : "OCCUPATION_SKILL_UPDATED", "OCCUPATION_SKILL", occupationId + ":" + skillId,
+                "Trọng số " + weight.stripTrailingZeros().toPlainString() + "; bắt buộc " + isRequired);
         return new OccupationSkillAssignment(toMappingResponse(saved), created);
     }
 
@@ -270,7 +285,7 @@ public class AdminTaxonomyService {
     @Transactional
     public OccupationSkillMappingResponse updateOccupationSkill(Long occupationId,
                                                                 Long skillId,
-                                                                UpdateOccupationSkillRequest request) {
+                                                                UpdateOccupationSkillRequest request, AuthenticatedUser actor) {
         requirePositiveId(occupationId, "occupationId");
         requirePositiveId(skillId, "skillId");
         if (request == null) {
@@ -294,6 +309,8 @@ public class AdminTaxonomyService {
         }
 
         OccupationSkill saved = saveMappingSafely(mapping);
+        audit.record(actor.userId(), actor.email(), "OCCUPATION_SKILL_UPDATED", "OCCUPATION_SKILL", occupationId + ":" + skillId,
+                "Cập nhật trọng số/yêu cầu bắt buộc");
         return toMappingResponse(saved);
     }
 
@@ -301,7 +318,7 @@ public class AdminTaxonomyService {
      * Removes a skill mapping from an occupation.
      */
     @Transactional
-    public void removeOccupationSkill(Long occupationId, Long skillId) {
+    public void removeOccupationSkill(Long occupationId, Long skillId, AuthenticatedUser actor) {
         requirePositiveId(occupationId, "occupationId");
         requirePositiveId(skillId, "skillId");
         findOccupationOrThrow(occupationId);
@@ -313,6 +330,7 @@ public class AdminTaxonomyService {
 
         occupationSkillRepository.delete(mapping);
         occupationSkillRepository.flush();
+        audit.record(actor.userId(), actor.email(), "OCCUPATION_SKILL_REMOVED", "OCCUPATION_SKILL", occupationId + ":" + skillId, "Gỡ kỹ năng khỏi nghề");
     }
 
     private ValidatedOccupation validateOccupationRequest(AdminOccupationRequest request) {

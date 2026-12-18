@@ -1,6 +1,8 @@
 package com.cnpm.careerrecommendation.module.lmi.service;
 
 import com.cnpm.careerrecommendation.common.exception.ApiException;
+import com.cnpm.careerrecommendation.common.security.AuthenticatedUser;
+import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService;
 import com.cnpm.careerrecommendation.entity.MarketDemandIndicator;
 import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.module.lmi.dto.LmiBatchItemDto;
@@ -46,11 +48,14 @@ public class LmiIngestionService {
 
     private final OccupationRepository occupationRepository;
     private final MarketDemandIndicatorRepository marketDemandIndicatorRepository;
+    private final AdminAuditService audit;
 
     public LmiIngestionService(OccupationRepository occupationRepository,
-                               MarketDemandIndicatorRepository marketDemandIndicatorRepository) {
+                               MarketDemandIndicatorRepository marketDemandIndicatorRepository,
+                               AdminAuditService audit) {
         this.occupationRepository = occupationRepository;
         this.marketDemandIndicatorRepository = marketDemandIndicatorRepository;
+        this.audit = audit;
     }
 
     /**
@@ -60,7 +65,7 @@ public class LmiIngestionService {
      * @return summary counts of processed, inserted, and updated records
      */
     @Transactional
-    public LmiImportResponse importMarketData(LmiImportRequest request) {
+    public LmiImportResponse importMarketData(LmiImportRequest request, AuthenticatedUser actor) {
         if (request == null || request.items() == null || request.items().isEmpty()) {
             throw invalidRequest("Danh sách chỉ số LMI không được rỗng.");
         }
@@ -115,12 +120,15 @@ public class LmiIngestionService {
             throw ex;
         }
 
-        return new LmiImportResponse(
+        LmiImportResponse response = new LmiImportResponse(
                 resolvedItems.size(),
                 inserted,
                 updated,
                 Instant.now()
         );
+        audit.record(actor.userId(), actor.email(), "LMI_BATCH_IMPORTED", "LMI_BATCH", response.timestamp(),
+                "Đã xử lý " + resolvedItems.size() + "; thêm " + inserted + "; cập nhật " + updated);
+        return response;
     }
 
     private NormalizedItem validateAndNormalize(LmiBatchItemDto raw, int index) {

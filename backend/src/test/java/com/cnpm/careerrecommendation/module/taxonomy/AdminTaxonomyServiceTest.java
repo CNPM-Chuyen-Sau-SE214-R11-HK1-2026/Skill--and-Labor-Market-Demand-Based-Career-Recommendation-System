@@ -16,6 +16,9 @@ import com.cnpm.careerrecommendation.module.taxonomy.dto.AdminSkillResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationSkillRequest;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.UpdateOccupationSkillRequest;
 import com.cnpm.careerrecommendation.module.taxonomy.service.AdminTaxonomyService;
+import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService;
+import com.cnpm.careerrecommendation.common.security.AuthenticatedUser;
+import com.cnpm.careerrecommendation.common.entity.Role;
 import com.cnpm.careerrecommendation.repository.OccupationGroupRepository;
 import com.cnpm.careerrecommendation.repository.OccupationRepository;
 import com.cnpm.careerrecommendation.repository.OccupationSkillRepository;
@@ -64,7 +67,11 @@ class AdminTaxonomyServiceTest {
     @Mock
     private OccupationSkillRepository occupationSkillRepository;
 
+    @Mock
+    private AdminAuditService audit;
+
     private AdminTaxonomyService service;
+    private final AuthenticatedUser actor = new AuthenticatedUser(1L, "admin@example.test", Role.ROLE_ADMIN);
 
     @BeforeEach
     void setUp() {
@@ -73,14 +80,15 @@ class AdminTaxonomyServiceTest {
                 occupationGroupRepository,
                 skillRepository,
                 skillCategoryRepository,
-                occupationSkillRepository
+                occupationSkillRepository,
+                audit
         );
     }
 
     @Test
     @DisplayName("createOccupation: trims fields, resolves group, normalizes salary scales, and returns response")
     void createOccupation_Success() {
-        OccupationGroup group = new OccupationGroup("GRP-SWE", "Kỹ thuật phần mềm", "Desc");
+        OccupationGroup group = new OccupationGroup("GRP-SWE", "Ká»¹ thuáº­t pháº§n má»m", "Desc");
         group.setId(2L);
 
         when(occupationRepository.existsByCode("SOC-NEW-01")).thenReturn(false);
@@ -103,13 +111,13 @@ class AdminTaxonomyServiceTest {
                 new BigDecimal("42000000.5")
         );
 
-        AdminOccupationResponse response = service.createOccupation(request);
+        AdminOccupationResponse response = service.createOccupation(request, actor);
 
         assertEquals(50L, response.id());
         assertEquals("SOC-NEW-01", response.code());
         assertEquals("Platform Engineer", response.title());
         assertEquals(2L, response.groupId());
-        assertEquals("Kỹ thuật phần mềm", response.groupName());
+        assertEquals("Ká»¹ thuáº­t pháº§n má»m", response.groupName());
         assertNull(response.description());
         assertEquals("Cloud & DevOps", response.industry());
         assertEquals(new BigDecimal("20000000.00"), response.entrySalaryAvg());
@@ -124,7 +132,7 @@ class AdminTaxonomyServiceTest {
         AdminOccupationRequest request = new AdminOccupationRequest(
                 "SOC-15-1252", "Duplicate", null, null, null, null, null);
 
-        ApiException ex = assertThrows(ApiException.class, () -> service.createOccupation(request));
+        ApiException ex = assertThrows(ApiException.class, () -> service.createOccupation(request, actor));
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());
         assertEquals("OCCUPATION_CODE_ALREADY_EXISTS", ex.getErrorCode());
     }
@@ -141,7 +149,7 @@ class AdminTaxonomyServiceTest {
         AdminOccupationRequest request = new AdminOccupationRequest(
                 "SOC-RACE", "Race Occ", null, null, null, null, null);
 
-        ApiException ex = assertThrows(ApiException.class, () -> service.createOccupation(request));
+        ApiException ex = assertThrows(ApiException.class, () -> service.createOccupation(request, actor));
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());
         assertEquals("OCCUPATION_CODE_ALREADY_EXISTS", ex.getErrorCode());
     }
@@ -153,7 +161,7 @@ class AdminTaxonomyServiceTest {
                 "SOC-SAL-ERR", "Test", null, null, null,
                 new BigDecimal("40000000"), new BigDecimal("20000000"));
 
-        ApiException ex = assertThrows(ApiException.class, () -> service.createOccupation(request));
+        ApiException ex = assertThrows(ApiException.class, () -> service.createOccupation(request, actor));
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
         assertEquals("INVALID_OCCUPATION_REQUEST", ex.getErrorCode());
     }
@@ -168,7 +176,7 @@ class AdminTaxonomyServiceTest {
                 "SOC-NO-GRP", "Test", new BigDecimal("999"), null, null, null, null);
 
         ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class,
-                () -> service.createOccupation(request));
+                () -> service.createOccupation(request, actor));
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
     }
 
@@ -190,7 +198,7 @@ class AdminTaxonomyServiceTest {
                 "SOC-15-1252", "Updated Title", null, "Updated desc", "Fintech",
                 new BigDecimal("18000000"), new BigDecimal("36000000"));
 
-        AdminOccupationResponse response = service.updateOccupation(10L, request);
+        AdminOccupationResponse response = service.updateOccupation(10L, request, actor);
 
         assertEquals(10L, response.id());
         assertEquals("Updated Title", response.title());
@@ -213,7 +221,7 @@ class AdminTaxonomyServiceTest {
         AdminOccupationRequest request = new AdminOccupationRequest(
                 "SOC-2", "Updated", null, null, null, null, null);
 
-        ApiException ex = assertThrows(ApiException.class, () -> service.updateOccupation(10L, request));
+        ApiException ex = assertThrows(ApiException.class, () -> service.updateOccupation(10L, request, actor));
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());
         assertEquals("OCCUPATION_CODE_ALREADY_EXISTS", ex.getErrorCode());
     }
@@ -226,12 +234,12 @@ class AdminTaxonomyServiceTest {
         when(occupationRepository.findById(77L)).thenReturn(Optional.of(existing));
         when(occupationRepository.findById(88L)).thenReturn(Optional.empty());
 
-        service.deleteOccupation(77L);
+        service.deleteOccupation(77L, actor);
         verify(occupationRepository).delete(existing);
         verify(occupationRepository).flush();
 
         ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class,
-                () -> service.deleteOccupation(88L));
+                () -> service.deleteOccupation(88L, actor));
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
     }
 
@@ -259,7 +267,7 @@ class AdminTaxonomyServiceTest {
                 " Infrastructure provisioning "
         );
 
-        AdminSkillResponse response = service.createSkill(request);
+        AdminSkillResponse response = service.createSkill(request, actor);
 
         assertEquals(99L, response.id());
         assertEquals("SK-TERRAFORM", response.code());
@@ -274,13 +282,13 @@ class AdminTaxonomyServiceTest {
     @DisplayName("createSkill: invalid skillType throws 400 and duplicate code throws 409")
     void createSkill_ValidationAndDuplicate() {
         AdminSkillRequest badType = new AdminSkillRequest("SK-1", "Skill 1", null, "INVALID", null);
-        ApiException badEx = assertThrows(ApiException.class, () -> service.createSkill(badType));
+        ApiException badEx = assertThrows(ApiException.class, () -> service.createSkill(badType, actor));
         assertEquals(HttpStatus.BAD_REQUEST, badEx.getStatus());
         assertEquals("INVALID_SKILL_REQUEST", badEx.getErrorCode());
 
         when(skillRepository.existsByCode("SK-JAVA")).thenReturn(true);
         AdminSkillRequest dup = new AdminSkillRequest("SK-JAVA", "Java", null, null, null);
-        ApiException dupEx = assertThrows(ApiException.class, () -> service.createSkill(dup));
+        ApiException dupEx = assertThrows(ApiException.class, () -> service.createSkill(dup, actor));
         assertEquals(HttpStatus.CONFLICT, dupEx.getStatus());
         assertEquals("SKILL_CODE_ALREADY_EXISTS", dupEx.getErrorCode());
     }
@@ -298,18 +306,18 @@ class AdminTaxonomyServiceTest {
         when(skillRepository.saveAndFlush(existing)).thenReturn(existing);
 
         AdminSkillRequest req = new AdminSkillRequest("SOC-2B1", "Systems Analysis", null, null, null);
-        AdminSkillResponse updated = service.updateSkill(15L, req);
+        AdminSkillResponse updated = service.updateSkill(15L, req, actor);
 
         assertEquals("SOC-2B1", updated.code());
         assertEquals("TECHNICAL", updated.skillType());
         assertEquals("O*NET", updated.standardSource());
 
-        service.deleteSkill(15L);
+        service.deleteSkill(15L, actor);
         verify(skillRepository).delete(existing);
         verify(skillRepository).flush();
 
         when(skillRepository.findById(404L)).thenReturn(Optional.empty());
-        assertThrows(ResourceNotFoundException.class, () -> service.deleteSkill(404L));
+        assertThrows(ResourceNotFoundException.class, () -> service.deleteSkill(404L, actor));
     }
 
     @Test
@@ -332,7 +340,7 @@ class AdminTaxonomyServiceTest {
         });
 
         AdminTaxonomyService.OccupationSkillAssignment first = service.assignOccupationSkill(
-                1L, new OccupationSkillRequest(new BigDecimal("12"), null, null));
+                1L, new OccupationSkillRequest(new BigDecimal("12"), null, null), actor);
 
         assertTrue(first.created());
         assertEquals(new BigDecimal("1.00"), first.mapping().importanceWeight());
@@ -344,7 +352,7 @@ class AdminTaxonomyServiceTest {
                 .thenReturn(Optional.of(persisted));
 
         AdminTaxonomyService.OccupationSkillAssignment second = service.assignOccupationSkill(
-                1L, new OccupationSkillRequest(new BigDecimal("12"), new BigDecimal("0.00"), false));
+                1L, new OccupationSkillRequest(new BigDecimal("12"), new BigDecimal("0.00"), false), actor);
 
         assertFalse(second.created());
         assertEquals(new BigDecimal("0.00"), second.mapping().importanceWeight());
@@ -358,7 +366,7 @@ class AdminTaxonomyServiceTest {
             OccupationSkillRequest req = new OccupationSkillRequest(
                     new BigDecimal("12"), new BigDecimal(badWeight), true);
             ApiException ex = assertThrows(ApiException.class,
-                    () -> service.assignOccupationSkill(1L, req));
+                    () -> service.assignOccupationSkill(1L, req, actor));
             assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
             assertEquals("INVALID_OCCUPATION_SKILL_REQUEST", ex.getErrorCode());
         }
@@ -379,16 +387,16 @@ class AdminTaxonomyServiceTest {
         when(occupationSkillRepository.saveAndFlush(mapping)).thenReturn(mapping);
 
         var updated = service.updateOccupationSkill(
-                1L, 2L, new UpdateOccupationSkillRequest(new BigDecimal("0.45"), false));
+                1L, 2L, new UpdateOccupationSkillRequest(new BigDecimal("0.45"), false), actor);
         assertEquals(new BigDecimal("0.45"), updated.importanceWeight());
         assertFalse(updated.isRequired());
 
-        service.removeOccupationSkill(1L, 2L);
+        service.removeOccupationSkill(1L, 2L, actor);
         verify(occupationSkillRepository).delete(mapping);
         verify(occupationSkillRepository).flush();
 
         when(occupationSkillRepository.findByOccupationIdAndSkillId(1L, 99L)).thenReturn(Optional.empty());
-        assertThrows(ResourceNotFoundException.class, () -> service.removeOccupationSkill(1L, 99L));
+        assertThrows(ResourceNotFoundException.class, () -> service.removeOccupationSkill(1L, 99L, actor));
     }
 
     @Test
@@ -468,28 +476,28 @@ class AdminTaxonomyServiceTest {
         when(skillRepository.findByCode("SK-2")).thenReturn(Optional.of(other));
 
         ApiException dupEx = assertThrows(ApiException.class,
-                () -> service.updateSkill(15L, new AdminSkillRequest("SK-2", "Skill 1", null, null, null)));
+                () -> service.updateSkill(15L, new AdminSkillRequest("SK-2", "Skill 1", null, null, null), actor));
         assertEquals(HttpStatus.CONFLICT, dupEx.getStatus());
         assertEquals("SKILL_CODE_ALREADY_EXISTS", dupEx.getErrorCode());
 
         when(skillRepository.findByCode("SK-1")).thenReturn(Optional.of(target));
         when(skillCategoryRepository.findById(777L)).thenReturn(Optional.empty());
         assertThrows(ResourceNotFoundException.class,
-                () -> service.updateSkill(15L, new AdminSkillRequest("SK-1", "Skill 1", new BigDecimal("777"), null, null)));
+                () -> service.updateSkill(15L, new AdminSkillRequest("SK-1", "Skill 1", new BigDecimal("777"), "TECHNICAL", null), actor));
     }
 
     @Test
     @DisplayName("assignOccupationSkill & updateOccupationSkill: rejects null/empty bodies and maps concurrent 409")
     void occupationSkill_NegativeBoundaryCases() {
-        ApiException nullAssign = assertThrows(ApiException.class, () -> service.assignOccupationSkill(1L, null));
+        ApiException nullAssign = assertThrows(ApiException.class, () -> service.assignOccupationSkill(1L, null, actor));
         assertEquals(HttpStatus.BAD_REQUEST, nullAssign.getStatus());
 
         ApiException emptyUpdate = assertThrows(ApiException.class,
-                () -> service.updateOccupationSkill(1L, 2L, new UpdateOccupationSkillRequest(null, null)));
+                () -> service.updateOccupationSkill(1L, 2L, new UpdateOccupationSkillRequest(null, null), actor));
         assertEquals(HttpStatus.BAD_REQUEST, emptyUpdate.getStatus());
 
         ApiException nullUpdate = assertThrows(ApiException.class,
-                () -> service.updateOccupationSkill(1L, 2L, null));
+                () -> service.updateOccupationSkill(1L, 2L, null, actor));
         assertEquals(HttpStatus.BAD_REQUEST, nullUpdate.getStatus());
 
         Occupation occ = new Occupation("SOC-1", "Dev", "IT", null);
@@ -506,7 +514,7 @@ class AdminTaxonomyServiceTest {
                 .thenThrow(new DataIntegrityViolationException("conflict", cve));
 
         ApiException conflictEx = assertThrows(ApiException.class,
-                () -> service.assignOccupationSkill(1L, new OccupationSkillRequest(new BigDecimal("2"), new BigDecimal("0.70"), true)));
+                () -> service.assignOccupationSkill(1L, new OccupationSkillRequest(new BigDecimal("2"), new BigDecimal("0.70"), true), actor));
         assertEquals(HttpStatus.CONFLICT, conflictEx.getStatus());
         assertEquals("OCCUPATION_SKILL_CONFLICT", conflictEx.getErrorCode());
     }

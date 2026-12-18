@@ -8,6 +8,9 @@ import com.cnpm.careerrecommendation.module.lmi.dto.LmiBatchItemDto;
 import com.cnpm.careerrecommendation.module.lmi.dto.LmiImportRequest;
 import com.cnpm.careerrecommendation.module.lmi.dto.LmiImportResponse;
 import com.cnpm.careerrecommendation.module.lmi.service.LmiIngestionService;
+import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService;
+import com.cnpm.careerrecommendation.common.security.AuthenticatedUser;
+import com.cnpm.careerrecommendation.common.entity.Role;
 import com.cnpm.careerrecommendation.repository.MarketDemandIndicatorRepository;
 import com.cnpm.careerrecommendation.repository.OccupationRepository;
 import java.math.BigDecimal;
@@ -44,6 +47,9 @@ class LmiServiceTest {
     @Mock
     private MarketDemandIndicatorRepository marketDemandIndicatorRepository;
 
+    @Mock
+    private AdminAuditService audit;
+    private final AuthenticatedUser actor = new AuthenticatedUser(1L, "admin@example.test", Role.ROLE_ADMIN);
     private LmiIngestionService lmiIngestionService;
 
     private Occupation softwareDev;
@@ -51,7 +57,7 @@ class LmiServiceTest {
 
     @BeforeEach
     void setUp() {
-        lmiIngestionService = new LmiIngestionService(occupationRepository, marketDemandIndicatorRepository);
+        lmiIngestionService = new LmiIngestionService(occupationRepository, marketDemandIndicatorRepository, audit);
 
         OccupationGroup group = new OccupationGroup("GRP-SWE", "Software Engineering", "Desc");
         group.setId(1L);
@@ -79,7 +85,7 @@ class LmiServiceTest {
         when(marketDemandIndicatorRepository.findByOccupationIdInAndSnapshotDateIn(anyCollection(), anyCollection()))
                 .thenReturn(List.of());
 
-        LmiImportResponse response = lmiIngestionService.importMarketData(new LmiImportRequest(List.of(byId, byCode)));
+        LmiImportResponse response = lmiIngestionService.importMarketData(new LmiImportRequest(List.of(byId, byCode)), actor);
 
         assertThat(response.totalRecordsProcessed()).isEqualTo(2);
         assertThat(response.recordsInserted()).isEqualTo(2);
@@ -121,7 +127,7 @@ class LmiServiceTest {
         when(marketDemandIndicatorRepository.findByOccupationIdInAndSnapshotDateIn(anyCollection(), anyCollection()))
                 .thenReturn(List.of(existing));
 
-        LmiImportResponse response = lmiIngestionService.importMarketData(new LmiImportRequest(List.of(updateItem)));
+        LmiImportResponse response = lmiIngestionService.importMarketData(new LmiImportRequest(List.of(updateItem)), actor);
 
         assertThat(response.totalRecordsProcessed()).isEqualTo(1);
         assertThat(response.recordsInserted()).isZero();
@@ -150,7 +156,7 @@ class LmiServiceTest {
                 .thenReturn(List.of());
 
         LmiImportResponse response = lmiIngestionService.importMarketData(
-                new LmiImportRequest(List.of(first, duplicateInBatch)));
+                new LmiImportRequest(List.of(first, duplicateInBatch)), actor);
 
         assertThat(response.totalRecordsProcessed()).isEqualTo(2);
         assertThat(response.recordsInserted()).isEqualTo(1);
@@ -169,7 +175,7 @@ class LmiServiceTest {
     @Test
     @DisplayName("importMarketData: rejects null, empty, or oversized (>500) batch requests")
     void importMarketData_RejectsEmptyOrOversizedRequest() {
-        assertThatThrownBy(() -> lmiIngestionService.importMarketData(null))
+        assertThatThrownBy(() -> lmiIngestionService.importMarketData(null, actor))
                 .isInstanceOf(ApiException.class)
                 .satisfies(ex -> {
                     ApiException api = (ApiException) ex;
@@ -177,7 +183,7 @@ class LmiServiceTest {
                     assertThat(api.getErrorCode()).isEqualTo("INVALID_LMI_REQUEST");
                 });
 
-        assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(List.of())))
+        assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(List.of()), actor))
                 .isInstanceOf(ApiException.class)
                 .satisfies(ex -> assertThat(((ApiException) ex).getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
 
@@ -185,7 +191,7 @@ class LmiServiceTest {
                 BigDecimal.valueOf(101L), null, "NATIONAL", new BigDecimal("80.00"),
                 null, BigDecimal.TEN, null, LocalDate.of(2026, 11, 1));
         List<LmiBatchItemDto> oversized = Collections.nCopies(LmiImportRequest.MAX_BATCH_SIZE + 1, sample);
-        assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(oversized)))
+        assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(oversized), actor))
                 .isInstanceOf(ApiException.class)
                 .satisfies(ex -> {
                     ApiException api = (ApiException) ex;
@@ -216,7 +222,7 @@ class LmiServiceTest {
         );
 
         for (LmiBatchItemDto invalid : invalidItems) {
-            assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(List.of(invalid))))
+            assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(List.of(invalid)), actor))
                     .isInstanceOf(ApiException.class)
                     .satisfies(ex -> {
                         ApiException api = (ApiException) ex;
@@ -237,7 +243,7 @@ class LmiServiceTest {
                 BigDecimal.valueOf(999L), null, "NATIONAL", new BigDecimal("80.00"), null, BigDecimal.TEN, null, snapshot);
         when(occupationRepository.findAllById(any())).thenReturn(List.of());
 
-        assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(List.of(unknownId))))
+        assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(List.of(unknownId)), actor))
                 .isInstanceOf(ApiException.class)
                 .satisfies(ex -> {
                     ApiException api = (ApiException) ex;
@@ -250,7 +256,7 @@ class LmiServiceTest {
         when(occupationRepository.findAllById(any())).thenReturn(List.of(softwareDev));
         when(occupationRepository.findByCodeIn(anyCollection())).thenReturn(List.of(dataEngineer));
 
-        assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(List.of(mismatched))))
+        assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(List.of(mismatched)), actor))
                 .isInstanceOf(ApiException.class)
                 .satisfies(ex -> {
                     ApiException api = (ApiException) ex;
@@ -277,7 +283,7 @@ class LmiServiceTest {
         when(marketDemandIndicatorRepository.saveAllAndFlush(any()))
                 .thenThrow(new DataIntegrityViolationException("constraint", duplicateKey));
 
-        assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(List.of(item))))
+        assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(List.of(item)), actor))
                 .isInstanceOf(ApiException.class)
                 .satisfies(ex -> {
                     ApiException api = (ApiException) ex;
@@ -302,7 +308,7 @@ class LmiServiceTest {
         when(marketDemandIndicatorRepository.saveAllAndFlush(any()))
                 .thenThrow(new DataIntegrityViolationException("other", otherConstraint));
 
-        assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(List.of(item))))
+        assertThatThrownBy(() -> lmiIngestionService.importMarketData(new LmiImportRequest(List.of(item)), actor))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

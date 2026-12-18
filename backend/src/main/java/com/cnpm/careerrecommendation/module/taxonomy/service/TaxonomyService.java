@@ -169,6 +169,13 @@ public class TaxonomyService {
                 .toList();
     }
 
+    public List<String> getLmiRegions(Long occupationId) {
+        if (occupationId == null || occupationId <= 0 || !occupationRepository.existsById(occupationId))
+            throw new ResourceNotFoundException("Nghề nghiệp", "id", occupationId);
+        return marketDemandIndicatorRepository.findByOccupationIdOrderBySnapshotDateAscRegionAsc(occupationId).stream()
+                .map(MarketDemandIndicator::getRegion).filter(java.util.Objects::nonNull).distinct().sorted().toList();
+    }
+
     /**
      * Search standardized skills dictionary by keyword and optional category ID.
      */

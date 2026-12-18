@@ -36,6 +36,7 @@ public interface OccupationRepository extends JpaRepository<Occupation, Long> {
             WHERE (:groupId IS NULL OR o.group.id = :groupId)
               AND (CAST(:keyword AS String) IS NULL
                    OR LOWER(o.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS String), '%'))
+                   OR LOWER(o.code) LIKE LOWER(CONCAT('%', CAST(:keyword AS String), '%'))
                    OR (o.description IS NOT NULL AND LOWER(o.description) LIKE LOWER(CONCAT('%', CAST(:keyword AS String), '%'))))
         """,
         countQuery = """
@@ -43,6 +44,7 @@ public interface OccupationRepository extends JpaRepository<Occupation, Long> {
             WHERE (:groupId IS NULL OR o.group.id = :groupId)
               AND (CAST(:keyword AS String) IS NULL
                    OR LOWER(o.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS String), '%'))
+                   OR LOWER(o.code) LIKE LOWER(CONCAT('%', CAST(:keyword AS String), '%'))
                    OR (o.description IS NOT NULL AND LOWER(o.description) LIKE LOWER(CONCAT('%', CAST(:keyword AS String), '%'))))
         """
     )

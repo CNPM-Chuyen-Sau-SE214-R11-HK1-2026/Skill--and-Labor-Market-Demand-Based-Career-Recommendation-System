@@ -5,6 +5,8 @@ import com.cnpm.careerrecommendation.common.exception.GlobalExceptionHandler;
 import com.cnpm.careerrecommendation.common.exception.ResourceNotFoundException;
 import com.cnpm.careerrecommendation.common.repository.UserRepository;
 import com.cnpm.careerrecommendation.common.security.JwtTokenProvider;
+import com.cnpm.careerrecommendation.common.security.AuthenticatedUser;
+import com.cnpm.careerrecommendation.common.entity.Role;
 import com.cnpm.careerrecommendation.common.security.SecurityErrorHandler;
 import com.cnpm.careerrecommendation.config.CorsProperties;
 import com.cnpm.careerrecommendation.config.SecurityConfig;
@@ -27,6 +29,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -47,7 +50,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, CorsProperties.class, SecurityErrorHandler.class, GlobalExceptionHandler.class})
 class AdminTaxonomyControllerTest {
 
+    private static org.springframework.security.core.Authentication adminAuthentication() {
+        return new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(ADMIN, null,
+                List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")));
+    }
+
     private static final Instant FIXED_TIME = Instant.parse("2026-11-26T10:00:00Z");
+    private static final AuthenticatedUser ADMIN = new AuthenticatedUser(7L, "admin@example.test", Role.ROLE_ADMIN);
 
     @Autowired
     private MockMvc mockMvc;
@@ -88,9 +97,9 @@ class AdminTaxonomyControllerTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
 
-        verify(adminTaxonomyService, never()).createOccupation(any());
-        verify(adminTaxonomyService, never()).createSkill(any());
-        verify(adminTaxonomyService, never()).removeOccupationSkill(any(), any());
+        verify(adminTaxonomyService, never()).createOccupation(any(), any());
+        verify(adminTaxonomyService, never()).createSkill(any(), any());
+        verify(adminTaxonomyService, never()).removeOccupationSkill(any(), any(), any());
         verify(adminTaxonomyService, never()).getOccupation(any());
         verify(adminTaxonomyService, never()).getSkill(any());
     }
@@ -129,9 +138,9 @@ class AdminTaxonomyControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
-        verify(adminTaxonomyService, never()).createOccupation(any());
-        verify(adminTaxonomyService, never()).updateSkill(any(), any());
-        verify(adminTaxonomyService, never()).assignOccupationSkill(any(), any());
+        verify(adminTaxonomyService, never()).createOccupation(any(), any());
+        verify(adminTaxonomyService, never()).updateSkill(any(), any(), any());
+        verify(adminTaxonomyService, never()).assignOccupationSkill(any(), any(), any());
         verify(adminTaxonomyService, never()).getOccupation(any());
         verify(adminTaxonomyService, never()).getSkill(any());
     }
@@ -144,9 +153,9 @@ class AdminTaxonomyControllerTest {
                 10L, "SOC-NEW", "AI Systems Engineer", 1L, "Data & AI",
                 "Design AI systems", "IT", new BigDecimal("20000000.00"), new BigDecimal("45000000.00"),
                 FIXED_TIME, FIXED_TIME);
-        when(adminTaxonomyService.createOccupation(any())).thenReturn(created);
+        when(adminTaxonomyService.createOccupation(any(), eq(ADMIN))).thenReturn(created);
 
-        mockMvc.perform(post("/api/v1/admin/occupations")
+        mockMvc.perform(post("/api/v1/admin/occupations").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -164,28 +173,28 @@ class AdminTaxonomyControllerTest {
                 .andExpect(jsonPath("$.code").value("SOC-NEW"))
                 .andExpect(jsonPath("$.groupName").value("Data & AI"));
 
-        when(adminTaxonomyService.updateOccupation(eq(10L), any())).thenReturn(created);
-        mockMvc.perform(put("/api/v1/admin/occupations/10")
+        when(adminTaxonomyService.updateOccupation(eq(10L), any(), eq(ADMIN))).thenReturn(created);
+        mockMvc.perform(put("/api/v1/admin/occupations/10").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"SOC-NEW\",\"title\":\"AI Systems Engineer\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(10));
 
-        doNothing().when(adminTaxonomyService).deleteOccupation(10L);
-        mockMvc.perform(delete("/api/v1/admin/occupations/10"))
+        doNothing().when(adminTaxonomyService).deleteOccupation(10L, ADMIN);
+        mockMvc.perform(delete("/api/v1/admin/occupations/10").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication())))
                 .andExpect(status().isNoContent());
 
-        when(adminTaxonomyService.createOccupation(any())).thenThrow(
+        when(adminTaxonomyService.createOccupation(any(), eq(ADMIN))).thenThrow(
                 new ApiException(HttpStatus.CONFLICT, "OCCUPATION_CODE_ALREADY_EXISTS", "Trùng mã nghề."));
-        mockMvc.perform(post("/api/v1/admin/occupations")
+        mockMvc.perform(post("/api/v1/admin/occupations").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"SOC-DUP\",\"title\":\"Dup\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("OCCUPATION_CODE_ALREADY_EXISTS"));
 
         doThrow(new ResourceNotFoundException("Nghề nghiệp", "id", 999L))
-                .when(adminTaxonomyService).deleteOccupation(999L);
-        mockMvc.perform(delete("/api/v1/admin/occupations/999"))
+                .when(adminTaxonomyService).deleteOccupation(999L, ADMIN);
+        mockMvc.perform(delete("/api/v1/admin/occupations/999").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication())))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("RESOURCE_NOT_FOUND"));
     }
@@ -197,9 +206,9 @@ class AdminTaxonomyControllerTest {
         AdminSkillResponse created = new AdminSkillResponse(
                 42L, "SK-RUST", "Rust", 1L, "Ngôn ngữ Lập trình",
                 "TECHNICAL", "Systems programming", "ESCO", FIXED_TIME, FIXED_TIME);
-        when(adminTaxonomyService.createSkill(any())).thenReturn(created);
+        when(adminTaxonomyService.createSkill(any(), eq(ADMIN))).thenReturn(created);
 
-        mockMvc.perform(post("/api/v1/admin/skills")
+        mockMvc.perform(post("/api/v1/admin/skills").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"SK-RUST\",\"name\":\"Rust\",\"categoryId\":1,\"skillType\":\"TECHNICAL\"}"))
                 .andExpect(status().isCreated())
@@ -207,18 +216,18 @@ class AdminTaxonomyControllerTest {
                 .andExpect(jsonPath("$.code").value("SK-RUST"))
                 .andExpect(jsonPath("$.standardSource").value("ESCO"));
 
-        when(adminTaxonomyService.updateSkill(eq(42L), any())).thenReturn(created);
-        mockMvc.perform(put("/api/v1/admin/skills/42")
+        when(adminTaxonomyService.updateSkill(eq(42L), any(), eq(ADMIN))).thenReturn(created);
+        mockMvc.perform(put("/api/v1/admin/skills/42").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"SK-RUST\",\"name\":\"Rust\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(42));
 
-        doNothing().when(adminTaxonomyService).deleteSkill(42L);
-        mockMvc.perform(delete("/api/v1/admin/skills/42"))
+        doNothing().when(adminTaxonomyService).deleteSkill(42L, ADMIN);
+        mockMvc.perform(delete("/api/v1/admin/skills/42").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication())))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(post("/api/v1/admin/skills")
+        mockMvc.perform(post("/api/v1/admin/skills").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"\",\"name\":\"Rust\",\"unknownField\":true}"))
                 .andExpect(status().isBadRequest())
@@ -234,11 +243,11 @@ class AdminTaxonomyControllerTest {
                 42L, "SK-RUST", "Rust",
                 new BigDecimal("0.85"), true, FIXED_TIME, FIXED_TIME);
 
-        when(adminTaxonomyService.assignOccupationSkill(eq(10L), any()))
+        when(adminTaxonomyService.assignOccupationSkill(eq(10L), any(), eq(ADMIN)))
                 .thenReturn(new AdminTaxonomyService.OccupationSkillAssignment(mapping, true))
                 .thenReturn(new AdminTaxonomyService.OccupationSkillAssignment(mapping, false));
 
-        mockMvc.perform(post("/api/v1/admin/occupations/10/skills")
+        mockMvc.perform(post("/api/v1/admin/occupations/10/skills").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"skillId\":42,\"importanceWeight\":0.85,\"isRequired\":true}"))
                 .andExpect(status().isCreated())
@@ -246,24 +255,24 @@ class AdminTaxonomyControllerTest {
                 .andExpect(jsonPath("$.skillId").value(42))
                 .andExpect(jsonPath("$.importanceWeight").value(0.85));
 
-        mockMvc.perform(post("/api/v1/admin/occupations/10/skills")
+        mockMvc.perform(post("/api/v1/admin/occupations/10/skills").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"skillId\":42,\"importanceWeight\":0.85,\"isRequired\":true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(7));
 
-        when(adminTaxonomyService.updateOccupationSkill(eq(10L), eq(42L), any())).thenReturn(mapping);
-        mockMvc.perform(put("/api/v1/admin/occupations/10/skills/42")
+        when(adminTaxonomyService.updateOccupationSkill(eq(10L), eq(42L), any(), eq(ADMIN))).thenReturn(mapping);
+        mockMvc.perform(put("/api/v1/admin/occupations/10/skills/42").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"importanceWeight\":0.85,\"isRequired\":false}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.skillCode").value("SK-RUST"));
 
-        doNothing().when(adminTaxonomyService).removeOccupationSkill(10L, 42L);
-        mockMvc.perform(delete("/api/v1/admin/occupations/10/skills/42"))
+        doNothing().when(adminTaxonomyService).removeOccupationSkill(10L, 42L, ADMIN);
+        mockMvc.perform(delete("/api/v1/admin/occupations/10/skills/42").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication())))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(delete("/api/v1/admin/occupations/10/skills").param("skillId", "42"))
+        mockMvc.perform(delete("/api/v1/admin/occupations/10/skills").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication())).param("skillId", "42"))
                 .andExpect(status().isNoContent());
     }
 
@@ -271,25 +280,25 @@ class AdminTaxonomyControllerTest {
     @WithMockUser(roles = "ADMIN")
     @DisplayName("Invalid importanceWeight or fractional skillId rejects with 400 and never calls service")
     void invalidWeightAndFractionalSkillIdReturn400() throws Exception {
-        mockMvc.perform(post("/api/v1/admin/occupations/10/skills")
+        mockMvc.perform(post("/api/v1/admin/occupations/10/skills").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"skillId\":42,\"importanceWeight\":1.25,\"isRequired\":true}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
 
-        mockMvc.perform(post("/api/v1/admin/occupations/10/skills")
+        mockMvc.perform(post("/api/v1/admin/occupations/10/skills").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"skillId\":42,\"importanceWeight\":-0.01,\"isRequired\":true}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
 
-        mockMvc.perform(post("/api/v1/admin/occupations/10/skills")
+        mockMvc.perform(post("/api/v1/admin/occupations/10/skills").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"skillId\":42.5,\"importanceWeight\":0.50}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
 
-        verify(adminTaxonomyService, never()).assignOccupationSkill(any(), any());
+        verify(adminTaxonomyService, never()).assignOccupationSkill(any(), any(), any());
     }
 
     @Test
@@ -344,17 +353,17 @@ class AdminTaxonomyControllerTest {
     @WithMockUser(roles = "ADMIN")
     @DisplayName("Invalid path variables, non-positive IDs, missing skillId query param, and admin metadata endpoints")
     void pathValidationAndMetadataEndpoints() throws Exception {
-        mockMvc.perform(put("/api/v1/admin/occupations/abc")
+        mockMvc.perform(put("/api/v1/admin/occupations/abc").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"SOC-1\",\"title\":\"Dev\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"));
 
-        mockMvc.perform(delete("/api/v1/admin/skills/0"))
+        mockMvc.perform(delete("/api/v1/admin/skills/0").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"));
 
-        mockMvc.perform(delete("/api/v1/admin/occupations/10/skills"))
+        mockMvc.perform(delete("/api/v1/admin/occupations/10/skills").with(SecurityMockMvcRequestPostProcessors.authentication(adminAuthentication())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"));
 
