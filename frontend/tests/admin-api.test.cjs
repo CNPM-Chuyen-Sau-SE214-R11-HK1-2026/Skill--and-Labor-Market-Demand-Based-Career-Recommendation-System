@@ -10,11 +10,15 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText;
 
-function adapter() {
+function adapter({ rejectPost } = {}) {
   const calls = [];
   const page = { content: [], pageNumber: 0, pageSize: 10, totalElements: 0, totalPages: 0, last: true };
   const client = Object.fromEntries(['get', 'post', 'put', 'patch', 'delete'].map(method => [method,
-    async (...args) => { calls.push([method, ...args]); return { data: page }; },
+    async (...args) => {
+      calls.push([method, ...args]);
+      if (method === 'post' && rejectPost) throw rejectPost;
+      return { data: page };
+    },
   ]));
   const exported = {};
   vm.runInNewContext(compiled, {
@@ -67,4 +71,15 @@ test('Role and occupation-skill APIs from main survive conflict resolution', asy
   ]);
   assert.equal(calls[0][2].role, 'ROLE_CANDIDATE');
   assert.equal(calls[4][2], requirements);
+});
+
+test('LMI import sends one envelope request and propagates failure without retry', async () => {
+  const failure = new Error('network timeout');
+  const { api, calls } = adapter({ rejectPost: failure });
+  const items = [{ occupationCode: 'SOC-15-1252', demandScore: 80, snapshotDate: '2026-11-01' }];
+  await assert.rejects(api.importLmi(items), /network timeout/);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 'post');
+  assert.equal(calls[0][1], '/admin/lmi/import');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0][2])), { items });
 });

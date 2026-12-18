@@ -1,0 +1,48 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const ts = require('typescript');
+
+function loadTs(relativePath, imports = {}) {
+  const source = readFileSync(path.join(__dirname, relativePath), 'utf8');
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  }).outputText;
+  const exported = {};
+  vm.runInNewContext(compiled, {
+    exports: exported,
+    require: name => {
+      if (Object.hasOwn(imports, name)) return imports[name];
+      throw new Error(`Unexpected import: ${name}`);
+    },
+  });
+  return exported;
+}
+
+const model = loadTs('../src/features/admin/model.ts');
+const preview = loadTs('../src/features/admin/lmiPreview.ts', { './model': model });
+const validItem = (overrides = {}) => ({
+  occupationCode: 'SOC-15-1252', region: 'HCMC', demandScore: 80, snapshotDate: '2026-11-01', ...overrides,
+});
+
+test('LMI validator rejects malformed JSON and nonexistent calendar dates', () => {
+  assert.throws(() => model.parseLmiBatch('{'), /JSON không hợp lệ/);
+  assert.throws(() => model.parseLmiBatch(JSON.stringify([validItem({ snapshotDate: '2026-02-30' })])), /snapshotDate không tồn tại/);
+});
+
+test('LMI validator accepts 500 records and rejects 501', () => {
+  const batch = Array.from({ length: 500 }, (_, i) => validItem({ snapshotDate: `2026-11-${String((i % 28) + 1).padStart(2, '0')}` }));
+  assert.equal(model.parseLmiBatch(JSON.stringify(batch)).items.length, 500);
+  assert.throws(() => model.parseLmiBatch(JSON.stringify([...batch, validItem()])), /1 đến 500/);
+});
+
+test('changing input invalidates the validated preview and snapshot is immutable', () => {
+  const source = JSON.stringify([validItem()]);
+  const snapshot = preview.createLmiPreview(source);
+  assert.equal(preview.isCurrentLmiPreview(source, snapshot), true);
+  assert.equal(preview.isCurrentLmiPreview(`${source} `, snapshot), false);
+  assert.equal(Object.isFrozen(snapshot.items), true);
+  assert.equal(Object.isFrozen(snapshot.items[0]), true);
+});

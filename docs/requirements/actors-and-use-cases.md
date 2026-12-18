@@ -38,6 +38,41 @@ Hệ thống tập trung vào các chức năng nghiệp vụ cốt lõi, chia t
 | **UC07** | Tra cứu thông tin & Xu hướng nghề nghiệp | Người dùng | Cho phép người dùng chủ động tìm kiếm thông tin về một nghề nghiệp cụ thể (mức lương, tốc độ tăng trưởng, bộ kỹ năng yêu cầu) độc lập với hồ sơ cá nhân. | Thông tin tổng quan và xu hướng của nghề nghiệp | **Use Case hỗ trợ** |
 | **UC08** | Quản trị tài khoản & Giám sát hệ thống | Quản trị viên hệ thống | Quản lý tài khoản người dùng, giám sát trạng thái hoạt động của các tiến trình xử lý ngầm (background jobs) và nhật ký lỗi. | Báo cáo trạng thái vận hành hệ thống | **Use Case hỗ trợ** |
 
+### 2.2. Phạm vi Admin hiện thực và đối chiếu mã UC
+
+Phạm vi quản trị được triển khai trong ứng dụng hiện tại gồm sáu phân hệ nghiệp vụ;
+các mã ADM giúp đối chiếu đặc tả giao diện và không thay thế mã UC hiện hành.
+Tính năng giám sát background jobs và nhật ký lỗi trong UC08 chưa có API/surface
+được xác minh, nên không được thể hiện như chức năng sẵn có.
+
+| Mã đối chiếu | Nghiệp vụ Admin | Use Case liên quan | Trạng thái mã nguồn |
+|---|---|---|---|
+| ADM-01 | Tổng quan, sáu thống kê và lịch sử LMI theo nghề | UC08 (một phần) | Giao diện đọc sáu KPI từ API stats; cho chọn nghề/vùng/khoảng thời gian để xem chuỗi LMI thật. API chưa cung cấp tổng hợp xếp hạng liên nghề cùng snapshot hoặc phân bố toàn danh mục; không có uptime/monitoring được xác minh. |
+| ADM-02 | CRUD nghề nghiệp | UC06, UC07 | Có CRUD quản trị; hộp xác nhận nêu các bản ghi liên quan bị xóa theo FK cascade. |
+| ADM-03 | CRUD danh mục kỹ năng | UC06, UC01 | Có CRUD quản trị; hộp xác nhận nêu ánh xạ nghề và khai báo kỹ năng hồ sơ bị xóa theo FK cascade. |
+| ADM-04 | Ánh xạ kỹ năng nghề, trọng số, bắt buộc | UC06, UC02, UC03 | Có API đọc/gán/sửa/gỡ; thay đổi không làm đổi công thức thuật toán. |
+| ADM-05 | Nhập batch LMI dạng JSON | UC05 | Có endpoint import envelope `{ items: [...] }`; không có crawler trong luồng này. |
+| ADM-06 | Lọc, phân trang, khóa/mở khóa và đổi role | UC08 (một phần) | Có API Users/Admin; backend giữ quyền kiểm tra thao tác. |
+| ADM-07 | Quan sát hoạt động gần đây và nhật ký kiểm toán Admin (A06) | UC08 (mở rộng được phê duyệt) | Đếm tài khoản enabled có tương tác xác thực trong 5 phút; audit thành công cho các mutation Admin được hỗ trợ. Không phải online presence tức thời, log vận hành hay nhật ký lỗi. |
+
+### 2.3. Ma trận UX hardening Admin 18/12/2026
+
+| Yêu cầu | Trạng thái | Bằng chứng / giới hạn |
+|---|---|---|
+| UX-01 hover không gạch chân | Đã triển khai | Selector admin scoped; cần kiểm tra computed style thực trên browser. |
+| UX-02 title/favicon/logo CareerRec | Đã triển khai | Title route-driven, mark SVG nguyên bản; mark là lựa chọn thiết kế đề xuất, chờ review hình ảnh. |
+| UX-03 lời chào theo thời gian/name | Đã triển khai | 05–10 sáng, 11–13 trưa, 14–17 chiều, giờ khác tối; cần browser kiểm tra biên. |
+| UX-04 refresh 30 giây | Đã triển khai | Stats/activity/audit/LMI dùng khóa chống chồng request, pause tab ẩn, abort cleanup; refresh option static không poll. Cần fake-timer/browser acceptance. |
+| UX-05 KPI và hierarchy | Đã triển khai | 6 số stats thật + activity riêng, không có trend giả. |
+| UX-06 activity quan sát thật | Đã triển khai | Heartbeat visible interaction, server throttle 60 giây, distinct account, 5 phút, dọn marker >15 phút. |
+| UX-07 A06 audit trail | Đã triển khai | Success mutation events trong transaction; API Admin read-only, trang lọc/phân trang và preview; test transaction DB thật còn cần môi trường cô lập. |
+| UX-08 bản trình bày tiếng Việt | Một phần | KPI/chart/audit có localization; còn rà soát toàn bộ dialog/table/status hiện có và enum chưa phủ đủ. |
+| UX-09 dropdown/combobox | Một phần | Overview nghề có tìm kiếm và phân trang server, vùng/period; dialog cũ còn native select. |
+| UX-10 sidebar | Đã triển khai, QA trình duyệt còn thiếu | Collapse có nút rõ ràng, resize/localStorage, mobile focus loop/restore/backdrop; cần browser keyboard/resize QA. |
+| UX-11 bảng | Một phần | Audit/LMI compact, localized/null; các bảng CRUD cần QA nhất quán. |
+| UX-12 nhập tệp LMI | Đã triển khai | Drop zone, filename/size/remove được giữ sau khi đọc tệp, vẫn giữ validate-preview-confirm và one-shot POST. |
+| UX-13 breadcrumb/title route | Một phần | Route, tab query taxonomy, đồng bộ Back/Forward và deep links; các chi tiết CRUD vẫn là dialog nên không tạo crumb giả. Trang home dùng route `/`. |
+
 ---
 
 ## 3. Quan hệ tổng quát

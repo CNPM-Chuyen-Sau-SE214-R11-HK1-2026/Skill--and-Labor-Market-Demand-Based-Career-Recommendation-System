@@ -3,6 +3,8 @@
 **Dự án:** Skill- and Labor Market Demand–Based Career Recommendation System
 *(Hệ thống gợi ý nghề nghiệp dựa trên kỹ năng cá nhân và nhu cầu thị trường lao động)*
 **Trạng thái:** Hoàn thiện cho phát triển song song Tuần 2–5 (Production-Ready Architecture)
+
+Mở rộng activity/audit Admin 18/12/2026 xem [ADR-0012](./ADR-0012-admin-activity-audit.md) và [hợp đồng API](../api/admin-observability.md).
 **Tài liệu tham chiếu chuẩn:** [`ADDITIONAL_DOC/Báo cáo đồ án.docx`](../requirements/current-state.md), [`AI_RULES.md`](../../AI_RULES.md)
 
 ---
@@ -80,6 +82,25 @@ graph TD
 ---
 
 ## 3. Đặc tả ranh giới phân hệ & Trách nhiệm thành viên (Module Boundaries)
+
+### 3.0. Giao diện quản trị trong SPA hiện tại
+
+Giao diện Admin là một layout riêng trong React Router, dùng `AdminLayout` làm
+khung cho các route `/admin`, `/admin/users`, `/admin/taxonomy` và `/admin/lmi`.
+Layout giữ nguyên route guard `ROLE_ADMIN`, `AuthContext` và Axios client dùng
+chung; điều hướng trỏ tới các API Admin hiện có trong `docs/api/api-contract.md`
+và `docs/api/taxonomy.md`. Ở màn hình hẹp, sidebar mở/đóng bằng nút điều hướng.
+Layout không cung cấp giám sát tiến trình nền hoặc log vận hành vì chưa có API
+tương ứng được xác minh.
+
+Giao diện Admin theo thiết kế Studio V2 đã được nhóm duyệt: nền workspace sáng,
+sidebar lavender và màu pastel được scope trên `.adminWrapper`; token dùng chung
+của phần ứng viên không bị thay đổi. Trang Tổng quan tái sử dụng `GET /admin/stats`
+và `GET /occupations` để chọn một nghề, sau đó gọi
+`GET /occupations/{id}/lmi-history` với vùng tùy chọn. Khoảng ngày lọc trên tập
+chuỗi thời gian trả về. Không có API tổng hợp để so sánh mọi nghề tại cùng kỳ
+hoặc tính phân bố toàn bộ danh mục; các biểu đồ này không được suy ra từ một
+trang phân trang.
 
 **Cập nhật phân công W1 ngày 2026-10-29:** Theo sheet `Task` của
 `CNPM Chuyên Sâu - Nhóm 4.xlsx`, W1-T5 (Auth/JWT) giao **Đoàn Việt Khang**;

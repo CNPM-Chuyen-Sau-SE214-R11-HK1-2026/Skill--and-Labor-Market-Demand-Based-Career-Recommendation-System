@@ -513,7 +513,21 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
 Admin Portal gọi trực tiếp các API Users, Stats, Taxonomy và LMI. Hai API
 `GET /api/v1/admin/occupations/{id}` và `GET /api/v1/admin/skills/{id}` trả
 DTO đầy đủ để điền biểu mẫu chỉnh sửa. API công khai
-`GET /api/v1/occupations/{id}/lmi-history` trả chuỗi theo ngày và vùng.
+`GET /api/v1/occupations/{id}/lmi-history` trả chuỗi theo ngày và vùng. Màn
+Tổng quan dùng danh mục nghề phân trang để chọn một nghề, gọi lịch sử LMI theo
+nghề/vùng, rồi lọc khoảng ngày ở frontend. Biểu đồ nhu cầu chỉ vẽ một vùng;
+bảng giữ rõ ngày chụp, vùng, điểm `/100` và số tin tuyển dụng riêng. Giá trị
+thiếu không được đổi thành `0`.
 
 Xem [hợp đồng Taxonomy](./taxonomy.md), [hợp đồng nạp LMI](./lmi.md)
 và [hướng dẫn nghiệm thu](../development/w4-t5-admin-portal.md).
+
+Phạm vi API Admin hiện có không bao gồm uptime, trạng thái background jobs,
+nhật ký lỗi vận hành, xếp hạng nhu cầu liên nghề cùng snapshot date, hoặc tổng
+hợp phân bố/chất lượng toàn bộ danh mục. Tổng quan dùng sáu số đếm do
+`GET /admin/stats` trả về và lịch sử một nghề từ endpoint sẵn có. Các tổng hợp
+toàn danh mục cần contract truy vấn/DTO/RBAC riêng; chưa được thêm vào API ở
+thay đổi này.
+
+Đặc tả activity, A06 audit và migration V7 được ghi riêng trong
+[hợp đồng Activity và Audit](./admin-observability.md).
