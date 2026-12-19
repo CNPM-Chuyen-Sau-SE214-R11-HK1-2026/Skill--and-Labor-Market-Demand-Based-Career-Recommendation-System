@@ -107,6 +107,7 @@ class AdminServiceTest {
     @Test
     void updateStatusDeactivatesOtherUser() {
         User target = user(2L, "candidate@example.com", Role.ROLE_CANDIDATE, true);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L, "admin@example.com", Role.ROLE_ADMIN, true)));
         when(userRepository.findById(2L)).thenReturn(Optional.of(target));
         when(userRepository.save(target)).thenReturn(target);
 
@@ -114,7 +115,8 @@ class AdminServiceTest {
 
         assertFalse(result.active());
         verify(userRepository).save(target);
-        verify(audit).record(1L, "admin#1", "USER_STATUS_CHANGED", "USER", 2L, "Trạng thái truy cập: được phép → đã khóa");
+        verify(audit).record(1L, "admin@example.com", "USER_STATUS_CHANGED", "USER", 2L,
+                "candidate@example.com · Trạng thái truy cập: được phép → đã khóa");
     }
 
     @Test
@@ -123,7 +125,8 @@ class AdminServiceTest {
         when(userRepository.findById(2L)).thenReturn(Optional.of(target));
         when(userRepository.save(target)).thenReturn(target);
         doThrow(new IllegalStateException("audit unavailable")).when(audit)
-                .record(1L, "admin#1", "USER_STATUS_CHANGED", "USER", 2L, "Trạng thái truy cập: được phép → đã khóa");
+                .record(1L, "admin#1", "USER_STATUS_CHANGED", "USER", 2L,
+                        "candidate@example.com · Trạng thái truy cập: được phép → đã khóa");
         assertThrows(IllegalStateException.class,
                 () -> service.updateUserStatus(2L, new UpdateUserStatusRequest(false), 1L));
     }

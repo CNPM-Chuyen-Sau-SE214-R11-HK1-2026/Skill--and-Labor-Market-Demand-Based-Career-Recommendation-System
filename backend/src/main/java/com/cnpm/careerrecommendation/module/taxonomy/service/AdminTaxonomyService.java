@@ -111,7 +111,7 @@ public class AdminTaxonomyService {
         applyOccupationFields(occupation, input, group);
 
         Occupation saved = saveOccupationSafely(occupation, input.code());
-        audit.record(actor.userId(), actor.email(), "OCCUPATION_CREATED", "OCCUPATION", saved.getId(), "Tạo nghề " + saved.getCode());
+        audit.record(actor.userId(), actor.email(), "OCCUPATION_CREATED", "OCCUPATION", saved.getId(), "Tạo nghề " + occupationLabel(saved));
         return toOccupationResponse(saved);
     }
 
@@ -124,6 +124,7 @@ public class AdminTaxonomyService {
         ValidatedOccupation input = validateOccupationRequest(request);
 
         Occupation existing = findOccupationOrThrow(id);
+        String before = occupationLabel(existing);
         occupationRepository.findByCode(input.code())
                 .filter(other -> !other.getId().equals(id))
                 .ifPresent(other -> {
@@ -134,7 +135,8 @@ public class AdminTaxonomyService {
         applyOccupationFields(existing, input, group);
 
         Occupation saved = saveOccupationSafely(existing, input.code());
-        audit.record(actor.userId(), actor.email(), "OCCUPATION_UPDATED", "OCCUPATION", id, "Cập nhật nghề " + saved.getCode());
+        audit.record(actor.userId(), actor.email(), "OCCUPATION_UPDATED", "OCCUPATION", id,
+                "Danh mục nghề: " + before + " → " + occupationLabel(saved));
         return toOccupationResponse(saved);
     }
 
@@ -145,10 +147,10 @@ public class AdminTaxonomyService {
     public void deleteOccupation(Long id, AuthenticatedUser actor) {
         requirePositiveId(id, "occupationId");
         Occupation occupation = findOccupationOrThrow(id);
-        String code = occupation.getCode();
+        String target = occupationLabel(occupation);
         occupationRepository.delete(occupation);
         occupationRepository.flush();
-        audit.record(actor.userId(), actor.email(), "OCCUPATION_DELETED", "OCCUPATION", id, "Xóa nghề " + code + " và dữ liệu phụ thuộc theo quy tắc CSDL");
+        audit.record(actor.userId(), actor.email(), "OCCUPATION_DELETED", "OCCUPATION", id, "Xóa nghề " + target + " và dữ liệu phụ thuộc theo quy tắc CSDL");
     }
 
     /**
@@ -181,7 +183,7 @@ public class AdminTaxonomyService {
         applySkillFields(skill, input, category);
 
         Skill saved = saveSkillSafely(skill, input.code());
-        audit.record(actor.userId(), actor.email(), "SKILL_CREATED", "SKILL", saved.getId(), "Tạo kỹ năng " + saved.getCode());
+        audit.record(actor.userId(), actor.email(), "SKILL_CREATED", "SKILL", saved.getId(), "Tạo kỹ năng " + skillLabel(saved));
         return toSkillResponse(saved);
     }
 
@@ -194,6 +196,7 @@ public class AdminTaxonomyService {
         ValidatedSkill input = validateSkillRequest(request);
 
         Skill existing = findSkillOrThrow(id);
+        String before = skillLabel(existing);
         skillRepository.findByCode(input.code())
                 .filter(other -> !other.getId().equals(id))
                 .ifPresent(other -> {
@@ -204,7 +207,8 @@ public class AdminTaxonomyService {
         applySkillFields(existing, input, category);
 
         Skill saved = saveSkillSafely(existing, input.code());
-        audit.record(actor.userId(), actor.email(), "SKILL_UPDATED", "SKILL", id, "Cập nhật kỹ năng " + saved.getCode());
+        audit.record(actor.userId(), actor.email(), "SKILL_UPDATED", "SKILL", id,
+                "Danh mục kỹ năng: " + before + " → " + skillLabel(saved));
         return toSkillResponse(saved);
     }
 
@@ -215,10 +219,10 @@ public class AdminTaxonomyService {
     public void deleteSkill(Long id, AuthenticatedUser actor) {
         requirePositiveId(id, "skillId");
         Skill skill = findSkillOrThrow(id);
-        String code = skill.getCode();
+        String target = skillLabel(skill);
         skillRepository.delete(skill);
         skillRepository.flush();
-        audit.record(actor.userId(), actor.email(), "SKILL_DELETED", "SKILL", id, "Xóa kỹ năng " + code + " và dữ liệu phụ thuộc theo quy tắc CSDL");
+        audit.record(actor.userId(), actor.email(), "SKILL_DELETED", "SKILL", id, "Xóa kỹ năng " + target + " và dữ liệu phụ thuộc theo quy tắc CSDL");
     }
 
     /**
@@ -270,12 +274,13 @@ public class AdminTaxonomyService {
         boolean created = existingOpt.isEmpty();
         OccupationSkill mapping = existingOpt.orElseGet(() ->
                 new OccupationSkill(occupation, skill, weight, isRequired));
+        String before = created ? "" : mappingValues(mapping) + " → ";
         mapping.setImportanceWeight(weight);
         mapping.setIsRequired(isRequired);
 
         OccupationSkill saved = saveMappingSafely(mapping);
         audit.record(actor.userId(), actor.email(), created ? "OCCUPATION_SKILL_ASSIGNED" : "OCCUPATION_SKILL_UPDATED", "OCCUPATION_SKILL", occupationId + ":" + skillId,
-                "Trọng số " + weight.stripTrailingZeros().toPlainString() + "; bắt buộc " + isRequired);
+                mappingLabel(saved) + " · " + before + mappingValues(saved));
         return new OccupationSkillAssignment(toMappingResponse(saved), created);
     }
 
@@ -301,6 +306,7 @@ public class AdminTaxonomyService {
                         String.format("Ánh xạ kỹ năng không tìm thấy với occupationId='%d', skillId='%d'",
                                 occupationId, skillId)));
 
+        String before = mappingValues(mapping);
         if (request.importanceWeight() != null) {
             mapping.setImportanceWeight(validateWeight(request.importanceWeight()));
         }
@@ -310,7 +316,7 @@ public class AdminTaxonomyService {
 
         OccupationSkill saved = saveMappingSafely(mapping);
         audit.record(actor.userId(), actor.email(), "OCCUPATION_SKILL_UPDATED", "OCCUPATION_SKILL", occupationId + ":" + skillId,
-                "Cập nhật trọng số/yêu cầu bắt buộc");
+                mappingLabel(saved) + " · " + before + " → " + mappingValues(saved));
         return toMappingResponse(saved);
     }
 
@@ -328,9 +334,27 @@ public class AdminTaxonomyService {
                         String.format("Ánh xạ kỹ năng không tìm thấy với occupationId='%d', skillId='%d'",
                                 occupationId, skillId)));
 
+        String details = mappingLabel(mapping) + " · " + mappingValues(mapping);
         occupationSkillRepository.delete(mapping);
         occupationSkillRepository.flush();
-        audit.record(actor.userId(), actor.email(), "OCCUPATION_SKILL_REMOVED", "OCCUPATION_SKILL", occupationId + ":" + skillId, "Gỡ kỹ năng khỏi nghề");
+        audit.record(actor.userId(), actor.email(), "OCCUPATION_SKILL_REMOVED", "OCCUPATION_SKILL", occupationId + ":" + skillId, details);
+    }
+
+    private static String occupationLabel(Occupation occupation) {
+        return "[" + occupation.getCode() + "] " + occupation.getTitle();
+    }
+
+    private static String skillLabel(Skill skill) {
+        return "[" + skill.getCode() + "] " + skill.getName();
+    }
+
+    private static String mappingLabel(OccupationSkill mapping) {
+        return skillLabel(mapping.getSkill()) + " / " + occupationLabel(mapping.getOccupation());
+    }
+
+    private static String mappingValues(OccupationSkill mapping) {
+        return "Trọng số " + mapping.getImportanceWeight().stripTrailingZeros().toPlainString()
+                + (Boolean.TRUE.equals(mapping.getIsRequired()) ? ", bắt buộc" : ", tùy chọn");
     }
 
     private ValidatedOccupation validateOccupationRequest(AdminOccupationRequest request) {

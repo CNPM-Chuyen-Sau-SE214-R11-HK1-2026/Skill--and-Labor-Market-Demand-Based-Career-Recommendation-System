@@ -72,8 +72,8 @@ public class AdminServiceImpl implements AdminService {
             boolean before = user.isActive();
             user.setActive(request.active());
             user = userRepository.save(user);
-            audit.record(currentAdminId, "admin#" + currentAdminId, "USER_STATUS_CHANGED", "USER", userId,
-                    "Trạng thái truy cập: " + (before ? "được phép" : "đã khóa") + " → " + (request.active() ? "được phép" : "đã khóa"));
+            audit.record(currentAdminId, auditActor(currentAdminId), "USER_STATUS_CHANGED", "USER", userId,
+                    user.getEmail() + " · Trạng thái truy cập: " + (before ? "được phép" : "đã khóa") + " → " + (request.active() ? "được phép" : "đã khóa"));
         }
         return toResponse(user);
     }
@@ -91,8 +91,8 @@ public class AdminServiceImpl implements AdminService {
             Role before = user.getRole();
             user.setRole(role);
             user = userRepository.save(user);
-            audit.record(currentAdminId, "admin#" + currentAdminId, "USER_ROLE_CHANGED", "USER", userId,
-                    "Vai trò: " + before.name() + " → " + role.name());
+            audit.record(currentAdminId, auditActor(currentAdminId), "USER_ROLE_CHANGED", "USER", userId,
+                    user.getEmail() + " · Vai trò: " + before.name() + " → " + role.name());
         }
         return toResponse(user);
     }
@@ -107,6 +107,10 @@ public class AdminServiceImpl implements AdminService {
                 marketDemandIndicatorRepository.count(),
                 recommendationLogRepository.count()
         );
+    }
+
+    private String auditActor(Long actorId) {
+        return userRepository.findById(actorId).map(User::getEmail).orElse("admin#" + actorId);
     }
 
     private User findUser(Long userId) {

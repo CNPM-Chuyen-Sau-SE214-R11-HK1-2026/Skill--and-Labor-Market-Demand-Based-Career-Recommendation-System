@@ -13,8 +13,10 @@ Phiên bản: 1.0 · Ngày: 18/12/2026 · Phạm vi: Admin Studio A01/A06
 
 - `GET /api/v1/admin/audit-events`: ROLE_ADMIN; query `page`, `size` (1–100), `action`, `actor` (tìm trong nhãn người thực hiện đã lưu, ví dụ email hoặc `admin#ID`), `from`, `to` (ISO-8601), `outcome=SUCCESS`; sắp xếp `occurredAt DESC, id DESC`; trả `PageResponse<AdminAuditEvent>`.
 - `from` bao gồm mốc bắt đầu và `to` loại trừ mốc kết thúc. Giao diện quy đổi ngày đã chọn sang nửa đêm theo múi giờ trình duyệt. Ngày kết thúc được gửi dưới dạng nửa đêm của ngày kế tiếp rồi chuyển sang ISO-8601 UTC.
+- Khi bỏ trống người thực hiện, truy vấn khai báo kiểu chuỗi cho tham số để PostgreSQL có thể thực thi cả tìm kiếm có lọc và đọc toàn bộ. Lịch sử nhập LMI dùng lại endpoint này với `action=LMI_BATCH_IMPORTED`, có phân trang và chi tiết từ audit. Lịch sử chỉ ghi các lô đã nhập thành công, không lưu tệp gốc.
 - Action codes: `USER_STATUS_CHANGED`, `USER_ROLE_CHANGED`, `OCCUPATION_CREATED/UPDATED/DELETED`, `SKILL_CREATED/UPDATED/DELETED`, `OCCUPATION_SKILL_ASSIGNED/UPDATED/REMOVED`, `LMI_BATCH_IMPORTED`.
 - Event chứa ID, server timestamp, actor ID/label snapshot, action, target type/ID, `SUCCESS`, summary đã giới hạn/loại control characters. Không ghi lần đọc, poll, lỗi validation, login, raw LMI, entity đầy đủ, password/hash/JWT/secret/IP/UA hoặc stack trace.
+- Các sự kiện mới về tài khoản dùng email người thao tác khi tìm thấy tại thời điểm ghi, cùng email đích và thay đổi trạng thái/vai trò trong nội dung. Thao tác danh mục và ánh xạ lưu tên, mã và các giá trị trước/sau được biết tại thời điểm ghi. Sự kiện cũ giữ nguyên nhãn và nội dung đã lưu, kể cả nhãn dạng `admin#ID`.
 - Các mutation thành công và event được lưu trong cùng transaction. Audit `saveAndFlush` lỗi thì exception truyền ra và transaction mutation rollback. Unit test xác nhận lỗi được truyền; rollback DB thật cần chạy acceptance trên PostgreSQL cô lập.
 - Không có API sửa/xóa. Không có FK từ audit đến actor/target, để xóa tài khoản/danh mục không cascade lịch sử. Append-only chỉ là application behavior, không phải hạ tầng chống sửa đổi.
 - Chưa có retention/purge cho audit: giữ tới khi có chính sách lưu trữ được phê duyệt. Không bịa/backfill event trước migration.
@@ -23,6 +25,6 @@ Phiên bản: 1.0 · Ngày: 18/12/2026 · Phạm vi: Admin Studio A01/A06
 
 Migration cộng thêm `users.last_activity_at TIMESTAMPTZ`, partial index account enabled, bảng `admin_audit_events` cùng index theo thời gian/action. Không xóa/cập nhật dữ liệu hiện có. Chưa chạy migration trên DB người dùng trong phiên này.
 
-## Phạm vi aggregate chưa hỗ trợ
+## Thống kê quản trị
 
-Xếp hạng liên nghề cần cùng snapshot date và region; phân bố nhóm kỹ năng/chất lượng danh mục cần query tổng hợp, semantics null/missing và RBAC. Đề xuất endpoint read-only riêng `GET /api/v1/admin/analytics/market-demand?region=&snapshotDate=&limit=` cùng DTO có snapshot/region/count và danh sách occupation+score; và `GET /api/v1/admin/analytics/catalog-quality` cho count theo group/type/missing mapping/LMI. Chưa triển khai do chưa có phê duyệt contract nghiệp vụ; Overview không lấy fan-out nhiều trang hay số giả.
+Xếp hạng so sánh cùng vùng và cùng ngày thống kê, xem [hợp đồng LMI](lmi.md). Quần thể tính chất lượng và gợi ý đã ghi nhận được định nghĩa trong [hợp đồng thống kê quản trị](admin-insights.md).
