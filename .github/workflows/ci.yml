@@ -80,7 +80,7 @@ jobs:
         run: npm ci
 
       - name: Test frontend API and validation helpers
-        run: node --test tests/admin-api.test.cjs tests/qa-fixes.test.cjs
+        run: node --test tests/admin-api.test.cjs tests/occupation-comparison-hook.test.cjs tests/qa-fixes.test.cjs
 
       - name: Build frontend
         run: npm run build

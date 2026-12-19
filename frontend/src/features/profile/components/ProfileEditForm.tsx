@@ -111,37 +111,15 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const errors = validateProfileFormValues(values);
+    const { errors, parsed } = validateProfileFormValues(values);
 
-    if (Object.keys(errors).length > 0) {
+    if (!parsed || Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
     }
 
     setFieldErrors({});
-
-    const yearsTrimmed = values.yearsOfExperience.trim();
-    const parsedYears = yearsTrimmed === '' ? 0 : Number(yearsTrimmed);
-    const minTrimmed = values.expectedSalaryMin.trim();
-    const maxTrimmed = values.expectedSalaryMax.trim();
-    const parsedMin = minTrimmed === '' ? null : Number(minTrimmed);
-    const parsedMax = maxTrimmed === '' ? null : Number(maxTrimmed);
-
-    const payload: UpdateCandidateProfileRequest = {
-      headline: values.headline.trim() ? values.headline.trim() : null,
-      yearsOfExperience: parsedYears,
-      expectedSalaryMin: parsedMin,
-      expectedSalaryMax: parsedMax,
-      preferredLocation: values.preferredLocation.trim()
-        ? values.preferredLocation.trim()
-        : null,
-      workMode: values.workMode,
-      targetIndustry: values.targetIndustry.trim()
-        ? values.targetIndustry.trim()
-        : null,
-    };
-
-    await onSubmit(payload);
+    await onSubmit(parsed);
   };
 
   return (

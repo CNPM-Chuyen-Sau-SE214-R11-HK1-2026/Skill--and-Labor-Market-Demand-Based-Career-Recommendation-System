@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { apiClient } from '../../../api/client';
-import type { ApiErrorResponse } from '../../../types/api';
+import type { ApiErrorResponse, ApiFieldError } from '../../../types/api';
 import type {
   AddCandidateSkillRequest,
   AddCandidateSkillResponse,
@@ -40,6 +40,75 @@ export function isProfileNotFoundError(error: unknown): boolean {
   return false;
 }
 
+const PROFILE_FIELD_LABELS: Record<string, string> = {
+  headline: 'Tiêu đề nghề nghiệp',
+  yearsOfExperience: 'Số năm kinh nghiệm',
+  expectedSalaryMin: 'Mức lương tối thiểu',
+  expectedSalaryMax: 'Mức lương tối đa',
+  preferredLocation: 'Địa điểm làm việc ưu tiên',
+  workMode: 'Hình thức làm việc',
+  targetIndustry: 'Ngành nghề mục tiêu',
+  skillId: 'Kỹ năng',
+  proficiencyLevel: 'Trình độ kỹ năng',
+  yearsExperience: 'Số năm kinh nghiệm kỹ năng',
+};
+
+function localizeValidationReason(reason: string): string | null {
+  const sizeMatch = reason.match(/^size must be between (\d+) and (\d+)$/i);
+  if (sizeMatch) {
+    const [, min, max] = sizeMatch;
+    return min === '0'
+      ? `không được vượt quá ${max} ký tự`
+      : `phải có từ ${min} đến ${max} ký tự`;
+  }
+
+  const digitsMatch = reason.match(
+    /^numeric value out of bounds \(<(\d+) digits>\.<(\d+) digits> expected\)$/i
+  );
+  if (digitsMatch) {
+    const [, intDigits, fracDigits] = digitsMatch;
+    return `tối đa ${intDigits} chữ số nguyên và ${fracDigits} chữ số thập phân`;
+  }
+
+  const minMatch = reason.match(/^must be greater than or equal to (-?\d+(?:\.\d+)?)$/i);
+  if (minMatch) {
+    return `phải lớn hơn hoặc bằng ${minMatch[1]}`;
+  }
+
+  if (/^must match\b/i.test(reason)) {
+    return 'giá trị không hợp lệ';
+  }
+
+  if (/^must not be (?:null|blank|empty)$/i.test(reason)) {
+    return 'không được để trống';
+  }
+
+  return null;
+}
+
+function formatProfileFieldError(fieldError: ApiFieldError | null | undefined): string | null {
+  const trimmedReason = typeof fieldError?.reason === 'string' ? fieldError.reason.trim() : '';
+  if (!trimmedReason) {
+    return null;
+  }
+
+  const fieldLabel =
+    typeof fieldError?.field === 'string'
+      ? PROFILE_FIELD_LABELS[fieldError.field.trim()]
+      : undefined;
+  const localizedReason = localizeValidationReason(trimmedReason);
+
+  if (localizedReason) {
+    return fieldLabel ? `${fieldLabel}: ${localizedReason}` : localizedReason;
+  }
+
+  if (fieldLabel) {
+    return `${fieldLabel} không hợp lệ`;
+  }
+
+  return null;
+}
+
 /**
  * Extracts a user-friendly error message from Axios API errors.
  */
@@ -47,12 +116,12 @@ export function extractProfileErrorMessage(error: unknown, fallback: string): st
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
     const apiMessage = error.response?.data?.message;
     const trimmedApiMessage = typeof apiMessage === 'string' ? apiMessage.trim() : '';
-    const firstFieldError = error.response?.data?.errors?.find(
-      (item) => typeof item?.reason === 'string' && item.reason.trim().length > 0
-    );
+    const formattedFieldError = error.response?.data?.errors
+      ?.map((item) => formatProfileFieldError(item))
+      .find((detail): detail is string => Boolean(detail));
     if (trimmedApiMessage.length > 0) {
-      if (firstFieldError) {
-        return `${trimmedApiMessage} (${firstFieldError.reason.trim()})`;
+      if (formattedFieldError) {
+        return `${trimmedApiMessage} (${formattedFieldError})`;
       }
       return trimmedApiMessage;
     }
