@@ -1,0 +1,295 @@
+===== FLYWAY MIGRATIONS =====
+ version |           description            | success
+---------+----------------------------------+---------
+ 1       | initial schema                   | t
+ 2       | auth phone and email uniqueness  | t
+ 3       | seed taxonomy and occupations    | t
+ 4       | seed market demand and test data | t
+ 5       | seed demo accounts               | t
+ 6       | add saved occupations            | t
+(6 rows)
+
+
+===== WEEK 3 E2E =====
+===== W3-T6: FULL INTEGRATION TEST =====
+Backend: http://127.0.0.1:18080
+PostgreSQL user: postgres
+PostgreSQL database: career_recommendation_db
+PostgreSQL connection: OK
+===== STAGE 1: AUTH, PROFILE AND TAXONOMY =====
+PASS 01 - Backend health (HTTP 200)
+PASS 02 - Health UP
+PASS 03 - Public skills dictionary (HTTP 200)
+PASS 04 - Java skill exists
+PASS 05 - Public occupations (HTTP 200)
+PASS 06 - At least 10 occupations
+PASS 07 - Target occupation exists
+PASS 08 - Register candidate (HTTP 201)
+PASS 09 - Login candidate (HTTP 200)
+PASS 10 - Candidate JWT returned
+PASS 11 - Current candidate identity (HTTP 200)
+PASS 12 - Candidate identity matches
+PASS 13 - Create candidate profile (HTTP 200)
+PASS 14 - Add Java skill (HTTP 201)
+PASS 15 - List candidate skills (HTTP 200)
+PASS 16 - Candidate has Java skill
+PASS 17 - Reject duplicate skill (HTTP 409)
+PASS 18 - Update Java skill (HTTP 200)
+PASS 19 - Java proficiency updated
+===== STAGE 2: LMI IMPORT =====
+PASS 20 - Register temporary admin identity (HTTP 201)
+PASS 21 - Temporary admin promoted in local DB
+PASS 22 - Login temporary admin (HTTP 200)
+PASS 23 - Admin JWT returned
+PASS 24 - LMI import requires authentication (HTTP 401)
+PASS 25 - Candidate cannot import LMI (HTTP 403)
+PASS 26 - Admin imports LMI (HTTP 200)
+PASS 27 - LMI record inserted
+PASS 28 - Imported LMI persisted in PostgreSQL
+PASS 29 - Admin upserts existing LMI (HTTP 200)
+PASS 30 - LMI record updated rather than duplicated
+PASS 31 - Upsert value persisted in PostgreSQL
+===== STAGE 3: RECOMMENDATIONS =====
+PASS 32 - Get personalized recommendations (HTTP 200)
+PASS 33 - Recommendation list is not empty
+PASS 34 - Target occupation is recommended
+PASS 35 - Recommendation uses newly imported LMI
+PASS 36 - Recommendation score is valid
+===== STAGE 4: SKILL GAP =====
+PASS 37 - Get occupation skill gap (HTTP 200)
+PASS 38 - Skill gap occupation matches
+PASS 39 - Skill gap percentage is valid
+PASS 40 - Skill gap provides expected categories
+===== STAGE 5: NEGATIVE TEST =====
+PASS 41 - Delete Java skill (HTTP 204)
+PASS 42 - Recommendations reject candidate without skills (HTTP 400)
+===== FULL W3-T6 PASSED: 42 CHECKS =====
+===== CLEANUP TEMPORARY TEST DATA =====
+Temporary test data cleaned.
+
+===== WEEK 4 + WEEK 5 E2E =====
+===== W5-T6: FULL SYSTEM E2E =====
+===== W4-T6: FULL E2E =====
+===== STAGE 1: HEALTH =====
+PASS 01 - Backend HTTP 200
+PASS 02 - Backend UP
+===== STAGE 2: AUTH =====
+PASS 03 - ROLE_CANDIDATE login HTTP 200
+PASS 04 - ROLE_CANDIDATE JWT and role
+PASS 05 - ROLE_ADMIN login HTTP 200
+PASS 06 - ROLE_ADMIN JWT and role
+PASS 07 - Candidate identity HTTP 200
+PASS 08 - Candidate identity matches
+PASS 09 - Admin identity ID valid
+===== STAGE 3: PROFILE AND SKILLS =====
+PASS 10 - Candidate profile HTTP 200
+PASS 11 - Candidate profile seeded
+PASS 12 - Candidate skills HTTP 200
+PASS 13 - Candidate has 6 seeded skills
+===== STAGE 4: OCCUPATIONS =====
+PASS 14 - Occupations HTTP 200
+PASS 15 - At least 10 occupations
+===== STAGE 5: RECOMMENDATIONS =====
+PASS 16 - Recommendations HTTP 200
+PASS 17 - Recommendations non-empty
+PASS 18 - Recommendation ID and score valid
+===== STAGE 6: SKILL GAP =====
+PASS 19 - Skill Gap HTTP 200
+PASS 20 - Skill Gap occupation matches
+PASS 21 - Skill Gap categories present
+===== STAGE 7: ADMIN LMI IMPORT =====
+PASS 22 - Anonymous LMI import HTTP 401
+PASS 23 - Candidate LMI import HTTP 403
+PASS 24 - Admin LMI import HTTP 200
+PASS 25 - LMI inserted
+PASS 26 - LMI persisted in PostgreSQL
+PASS 27 - Admin LMI upsert HTTP 200
+PASS 28 - LMI updated
+PASS 29 - LMI update persisted
+Temporary LMI cleaned.
+===== STAGE 8: ADMIN USERS AND STATS (W4-T2) =====
+PASS 30 - Anonymous admin users denied
+PASS 31 - Candidate admin users denied
+PASS 32 - Candidate admin stats denied
+PASS 33 - Admin lists users
+PASS 34 - Admin users response is paginated
+PASS 35 - Admin reads statistics
+PASS 36 - Admin statistics have valid counts
+PASS 37 - Admin rejects invalid page size
+PASS 38 - Admin prevents self-deactivation
+PASS 39 - Admin prevents self-demotion
+PASS 40 - Register temporary candidate
+PASS 41 - Temporary user ID valid
+PASS 42 - Admin filters users by email
+PASS 43 - Admin finds temporary user
+PASS 44 - Admin statistics after registration
+PASS 45 - Admin totalUsers reflects new user
+PASS 46 - Admin disables temporary user
+PASS 47 - Temporary user is inactive
+PASS 48 - Admin re-enables temporary user
+PASS 49 - Temporary user is active
+PASS 50 - Admin changes temporary role
+PASS 51 - Temporary role is ADMIN
+PASS 52 - Admin restores temporary role
+PASS 53 - Temporary role restored
+PASS 54 - Admin rejects unsupported role
+===== STAGE 9: ADMIN TAXONOMY CRUD (W4-T3) =====
+PASS 55 - Admin lists occupation groups
+PASS 56 - Occupation groups available
+PASS 57 - Admin lists skill categories
+PASS 58 - Skill categories available
+PASS 59 - Candidate cannot read admin taxonomy
+PASS 60 - Anonymous admin taxonomy denied
+PASS 61 - Candidate cannot create occupation
+PASS 62 - Admin creates occupation
+PASS 63 - Created occupation ID/code valid
+PASS 64 - Admin rejects duplicate occupation
+PASS 65 - Admin gets created occupation
+PASS 66 - Admin updates occupation
+PASS 67 - Occupation title updated
+PASS 68 - Admin creates skill
+PASS 69 - Created skill ID/code valid
+PASS 70 - Admin rejects duplicate skill
+PASS 71 - Admin gets created skill
+PASS 72 - Admin updates skill
+PASS 73 - Skill name updated
+PASS 74 - Admin rejects invalid skill weight
+PASS 75 - Admin assigns skill to occupation
+PASS 76 - Occupation-skill mapping matches
+PASS 77 - Admin lists occupation skills
+PASS 78 - Mapped skill appears
+PASS 79 - Admin updates occupation-skill mapping
+PASS 80 - Mapping fields updated
+PASS 81 - Admin upserts existing mapping
+PASS 82 - Upsert retained same mapping
+PASS 83 - Admin removes skill mapping
+PASS 84 - Admin reads mapping after deletion
+PASS 85 - Mapping removed
+PASS 86 - Admin deletes skill
+PASS 87 - Deleted skill returns 404
+PASS 88 - Admin deletes occupation
+PASS 89 - Deleted occupation returns 404
+Temporary W4 Admin data cleaned.
+===== FULL W4-T6 E2E PASSED: 89 CHECKS =====
+PASS 90 - Flyway V6 successfully applied
+===== W5 STAGE 1: OCCUPATIONS AND LMI HISTORY =====
+PASS 91 - W5 occupation catalog
+PASS 92 - W5 occupation catalog has records
+PASS 93 - LMI history endpoint HTTP 200
+PASS 94 - LMI history contains real data
+PASS 95 - LMI history fields are valid
+PASS 96 - LMI snapshot dates sorted ascending
+PASS 97 - LMI history filter by region
+PASS 98 - LMI region filter returns correct data
+PASS 99 - Occupation detail HTTP 200
+PASS 100 - Occupation detail has correct ID
+PASS 101 - Unknown occupation LMI returns 404
+PASS 102 - Invalid occupation ID returns 400
+PASS 103 - Invalid LMI region returns 400
+PASS 104 - Register temporary W5 candidate
+PASS 105 - Temporary candidate ID valid
+PASS 106 - Login temporary W5 candidate
+PASS 107 - Temporary candidate JWT valid
+PASS 108 - Register temporary W5 candidate
+PASS 109 - Temporary candidate ID valid
+PASS 110 - Login temporary W5 candidate
+PASS 111 - Temporary candidate JWT valid
+===== W5 STAGE 2: SAVED OCCUPATIONS AND IDOR =====
+PASS 112 - Candidate A bookmarks initially empty
+PASS 113 - Candidate B bookmarks initially empty
+PASS 114 - Both bookmark lists are independent
+PASS 115 - Anonymous bookmarks denied
+PASS 116 - Candidate A saves occupation
+PASS 117 - Saved occupation matches ID
+PASS 118 - Repeated save is idempotent
+PASS 119 - Repeated save preserves timestamp
+PASS 120 - Candidate A reads saved occupation
+PASS 121 - Candidate A owns saved record
+PASS 122 - Candidate B reads own empty bookmarks
+PASS 123 - Candidate B cannot read A bookmarks
+PASS 124 - Candidate B cannot delete A bookmark
+PASS 125 - IDOR error code is correct
+PASS 126 - Candidate A bookmark still exists
+PASS 127 - IDOR did not change owner data
+PASS 128 - Candidate B independently saves same occupation
+PASS 129 - Candidate B save has correct ID
+PASS 130 - Candidate A removes own bookmark
+PASS 131 - Candidate B bookmark remains
+PASS 132 - A deletion does not affect B
+PASS 133 - Candidate B removes own bookmark
+PASS 134 - Repeated deletion returns 404
+PASS 135 - Invalid bookmark ID returns 400
+PASS 136 - Missing occupation returns 404
+===== W5 STAGE 3: RECOMMENDATION HISTORY =====
+PASS 137 - Candidate B reads own recommendation history
+PASS 138 - Candidate B history initially empty
+PASS 139 - Search skills for test candidate
+PASS 140 - Seeded Java skill exists
+PASS 141 - Candidate A adds real skill
+PASS 142 - Skill was assigned to A
+PASS 143 - Candidate B cannot delete A skill
+PASS 144 - Candidate A gets recommendations
+PASS 145 - Recommendations contain real occupations
+PASS 146 - Candidate A requests skill gap
+PASS 147 - Skill gap matches recommended occupation
+PASS 148 - Candidate A reads recommendation history
+PASS 149 - History contains a persisted recommendation
+PASS 150 - History response has correct fields
+PASS 151 - Candidate B history remains private
+PASS 152 - Candidate B does not see A recommendations
+PASS 153 - Query userId cannot expose another history
+PASS 154 - History is restricted to authenticated owner
+PASS 155 - Anonymous recommendation history denied
+PASS 156 - Negative history page returns 400
+PASS 157 - Invalid history size returns 400
+PASS 158 - Invalid recommendation limit returns 400
+===== W5 STAGE 4: RECOMMENDATION COMPARE =====
+PASS 159 - Compare occupation catalog HTTP 200
+PASS 160 - Four unique occupations available
+PASS 161 - Compare history before HTTP 200
+PASS 162 - Compare baseline recommendation history is valid
+PASS 163 - Compare 2 occupations HTTP 200
+PASS 164 - Compare 2 preserves requested order
+PASS 165 - Compare 2 returns complete data
+PASS 166 - Compare 2 skill-match score consistent
+PASS 167 - Compare 3 occupations HTTP 200
+PASS 168 - Compare 3 preserves requested order
+PASS 169 - Compare 3 returns complete data
+PASS 170 - Compare 3 skill-match score consistent
+PASS 171 - Compare 4 occupations HTTP 200
+PASS 172 - Compare 4 preserves requested order
+PASS 173 - Compare 4 returns complete data
+PASS 174 - Compare 4 skill-match score consistent
+PASS 175 - Compare missing parameter HTTP 400
+PASS 176 - Compare missing parameter error code
+PASS 177 - Compare blank parameter HTTP 400
+PASS 178 - Compare blank parameter error code
+PASS 179 - Compare one occupation HTTP 400
+PASS 180 - Compare one occupation error code
+PASS 181 - Compare five occupations HTTP 400
+PASS 182 - Compare five occupations error code
+PASS 183 - Compare duplicate IDs HTTP 400
+PASS 184 - Compare duplicate IDs error code
+PASS 185 - Compare non-numeric ID HTTP 400
+PASS 186 - Compare non-numeric ID error code
+PASS 187 - Compare zero ID HTTP 400
+PASS 188 - Compare zero ID error code
+PASS 189 - Compare overflow ID HTTP 400
+PASS 190 - Compare overflow ID error code
+PASS 191 - Compare unknown occupation HTTP 404 - candidate with skills
+PASS 192 - Compare missing occupation code - candidate with skills
+PASS 193 - Compare unknown occupation HTTP 404 - candidate without skills
+PASS 194 - Compare missing occupation code - candidate without skills
+PASS 195 - Compare candidate without skills HTTP 400
+PASS 196 - Compare requires candidate skills
+PASS 197 - Compare ignores spoofed userId HTTP 400
+PASS 198 - Compare candidate identity comes from JWT
+PASS 199 - Compare anonymous request HTTP 401
+PASS 200 - Compare security admin login
+PASS 201 - Compare admin forbidden HTTP 403
+PASS 202 - Compare history after HTTP 200
+PASS 203 - Compare never writes recommendation_logs
+Temporary W5 test accounts cleaned.
+===== W5 FULL E2E PASSED: 203 CHECKS =====
+
+===== ALL E2E TESTS PASSED =====
