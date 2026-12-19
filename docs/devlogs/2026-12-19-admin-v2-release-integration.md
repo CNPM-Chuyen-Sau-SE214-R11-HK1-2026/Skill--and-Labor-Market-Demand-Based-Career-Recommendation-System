@@ -44,7 +44,8 @@ Xác minh trạng thái thực tế, chạy lại quality gates, đóng gói cá
 | `node scripts/test-w4-t5.cjs` | PASS — 30/30 | Harness cấp `W4_MODEL_PATH` bằng model biên dịch tạm. |
 | `node --test tests/admin-*.test.cjs` | PASS — 23/23 | Các test frontend Admin hiện hữu và mới. |
 | `git diff --check` | PASS | Có cảnh báo line ending LF/CRLF ở một file backend, không có lỗi whitespace. |
-| Fetch và PR inspection | PASS | PR #35 đang mở, base `main`, head `feature/admin-redesign`; cập nhật description sau khi push là bước kế tiếp. |
+| Fetch, push và cập nhật PR | PASS | Ba commit mới được đẩy lên `feature/admin-redesign`; PR #35 được cập nhật, Ready for Review. SHA/URL nằm trong checkpoint. |
+| CI GitHub sau push | PENDING | Backend QUEUED; frontend và Docker API integration IN_PROGRESS ở lần xác minh gần nhất. |
 | API/PostgreSQL và React browser | PASS trong phạm vi được ghi tại [DevLog chức năng](2026-12-19-admin-v2-functional-evidence.md) | Không chạy lại trong phiên tích hợp. JWT hết hạn tự nhiên trên giao diện chưa được thực hiện. |
 
 ## 6. Công việc tồn đọng (Outstanding Work)
