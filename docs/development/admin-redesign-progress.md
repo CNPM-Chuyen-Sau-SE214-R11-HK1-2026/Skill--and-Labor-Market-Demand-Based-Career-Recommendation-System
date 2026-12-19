@@ -259,3 +259,40 @@ Tiếp tục từ checklist NEXT_STEPS.md trong gói RC. Chưa đủ cổng nghi
 Đã đọc prompt đính kèm mới. MAN-UX-01 hoàn tất mã thẻ tài khoản tương phản, avatar theo tên thật, nhãn vai trò, tooltip tên và bố cục rail/drawer. PASS TypeScript, production build 215 modules, 47/47 hồi quy và diff check. Remote main vẫn 324496b. NOT RUN browser cho thay đổi mới; không công bố nghiệm thu thị giác. Không thay backend/API/schema và không thao tác DB.
 
 MAN-UX-02 đến 08 và ADM-GAP-01 đến 07 chưa hoàn thành theo prompt comprehensive. Tiếp tục activity feed responsive rồi dropdown/Settings. Prompt mới đã duyệt hướng aggregate data-quality; không tiếp tục xem toàn bộ analytics là chưa được duyệt như checkpoint cũ. Vẫn phải kiểm tra tương thích module recommendation, UC06 và UC08. Chi tiết: `docs/devlogs/2026-12-18-admin-v2-sidebar-account.md`. Chưa đủ điều kiện merge.
+
+## Gộp các nhóm UX — 2026-12-19
+
+Nền làm việc là `812146d` trên `feature/admin-redesign`, đã có Draft PR #35. Phiên này triển khai MAN-UX-02 đến 08 và điều hướng ADM-GAP-01. Bảng Audit và Dashboard dùng chung cách trình bày sự kiện. Chi tiết Audit hiển thị dữ liệu lưu trong sự kiện. Settings chứa thông tin tài khoản chỉ đọc và tùy chọn sidebar, mật độ bảng, chuyển động và tần suất làm mới trong trình duyệt theo ID tài khoản. Luồng thay đổi mật khẩu và sửa hồ sơ Admin chưa có API tương ứng.
+
+ADM-GAP-02 có lịch sử nhập từ các sự kiện `LMI_BATCH_IMPORTED`. Danh sách LMI tổng thể có tìm kiếm và phân trang phía máy chủ vẫn còn thiếu. Sửa lỗi PostgreSQL 42883 khi đọc audit không lọc actor. Không đổi hợp đồng API hoặc migration. Tiếp tục từ danh sách LMI, sau đó aggregate chất lượng và phân tích trước khi phối hợp UC06/UC08 và nghiệm thu luồng gợi ý.
+
+Đối chiếu bằng chứng và checklist tại [DevLog UX nhóm liên quan](../devlogs/2026-12-19-admin-v2-consolidated-ux.md). Các thay đổi phiên này đang ở working tree.
+
+PASS build frontend và TypeScript, 50/50 test Node, Maven package 279/279, diff check. PASS phạm vi browser và DB cô lập tại 1440/1366/768/390 px theo DevLog. BLOCKED zoom 200% thật trong Edge headless. NOT RUN tạo lại hay nâng cấp DB bằng migration trong phiên này.
+
+## Chức năng và minh chứng báo cáo — 2026-12-19
+
+ADM-GAP-02 có danh sách LMI phân trang/lọc server và chi tiết. ADM-GAP-03 có màn hình Chất lượng dữ liệu, thống kê toàn danh mục và các mục cần khắc phục. ADM-GAP-04 có xếp hạng LMI cùng vùng/ngày và phân tích kết quả gợi ý đứng đầu. ADM-GAP-07 đã nghiệm thu Admin → dữ liệu → ứng viên gợi ý/skill-gap trên API và React.
+
+ADM-GAP-05 đã rà soát công thức UC06. Thay đổi trọng số toàn hệ thống cần hợp đồng được nhóm phụ trách gợi ý xác nhận. ADM-GAP-06 dùng liveness thật; hệ thống chưa cung cấp API giám sát job/nhật ký lỗi. Audit có ảnh chụp danh tính và giá trị của sự kiện mới. Lịch sử cũ giữ nguyên.
+
+PASS build production và TypeScript, 53/53 Node, Maven 279/279 trước bước chỉnh ưu tiên handler, 51/51 nhóm backend tập trung, build và HTTP 400 trên bản cuối. PASS browser, PostgreSQL và các ca làm mới/mất phản hồi/mất hiệu lực phiên trong phạm vi [DevLog chức năng](../devlogs/2026-12-19-admin-v2-functional-evidence.md). Bảng màn hình, sơ đồ route, ca sử dụng và ảnh tham chiếu nằm ở [minh chứng mục 3.4](admin-studio-v2-report-evidence.md).
+
+PASS zoom 200% thật trên danh sách và hộp thoại chi tiết LMI. NOT RUN zoom toàn bộ màn hình Admin và chờ JWT hết hạn tự nhiên trong UI. Tập thay đổi mới đang ở working tree.
+
+## Tích hợp và bàn giao PR — 2026-12-19
+
+Local `feature/admin-redesign` bắt đầu tại `812146d` và trùng `origin/feature/admin-redesign`; `origin/main` vẫn `324496b`, là merge-base. Fetch thành công, không có commit remote cần nhập và không phát sinh conflict. `mp69-deliverables/` được giữ nguyên, không stage.
+
+Phần làm việc trước khi commit hoàn tất các API danh sách LMI/phân trang, quality aggregates và recommendation analytics; giao diện LMI, chất lượng, dashboard, audit, Settings và phản hồi thao tác; bổ sung thông tin đối tượng/trước-sau cho audit mới. Chi tiết endpoint và giới hạn UC06/UC08 ở [API analytics](../api/admin-insights.md), [API LMI](../api/lmi.md), [minh chứng mục 3.4](admin-studio-v2-report-evidence.md) và hai DevLog ngày 19/12.
+
+| Cổng chạy trong phiên bàn giao | Kết quả |
+|---|---|
+| `mvn.cmd -B -ntp -f backend/pom.xml test` ngoài sandbox | PASS 279/279. Lệnh trong sandbox bị chặn tải Maven parent POM; không thay đổi cấu hình. |
+| `npm.cmd run build` ngoài sandbox | PASS TypeScript và Vite, 226 mô-đun. Lệnh trong sandbox bị giới hạn truy cập thư mục cha của esbuild. |
+| `node scripts/test-w4-t5.cjs` và `node --test tests/admin-*.test.cjs` | PASS tổng 53/53 (30 + 23). Lệnh glob toàn bộ test CJS trước đó không thiết lập `W4_MODEL_PATH`; harness đúng của repository đã chạy thành công. |
+| `git diff --check` | PASS. Có cảnh báo chuyển LF/CRLF trên `AdminAuditRepository.java`, không có lỗi whitespace. |
+| Browser/API/PostgreSQL | Tham chiếu bằng chứng phiên chức năng ở [DevLog chức năng](../devlogs/2026-12-19-admin-v2-functional-evidence.md): PASS các ca được liệt kê tại đó. Không chạy lại trong bước commit. JWT hết hạn tự nhiên trong UI vẫn NOT RUN. |
+| Fetch/PR | PASS fetch; PR #35 đúng base/head, mở và không conflict. CI hiện trên PR là kết quả của commit trước lần bàn giao này; cần chờ CI mới sau push. |
+
+Các thay đổi local được chia theo nhóm backend, frontend và tài liệu/kiểm thử. Sau khi push, cập nhật PR #35 với kết quả và giới hạn; không merge. Các mục chưa có contract/approval — trọng số thuật toán toàn hệ thống, giám sát job/lỗi và chính sách lưu audit — tiếp tục là follow-up; không được mô tả là đã triển khai.
