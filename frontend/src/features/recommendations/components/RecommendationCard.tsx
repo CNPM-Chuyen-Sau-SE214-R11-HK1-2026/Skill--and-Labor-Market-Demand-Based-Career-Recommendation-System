@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { ComparisonChoice } from './ComparisonSelection';
 import { Badge } from '../../../components/common/Badge';
 import { Card } from '../../../components/common/Card';
 import type { CareerRecommendationItem } from '../types/recommendation.types';
@@ -17,6 +18,17 @@ function formatScore(score: number): string {
     return '0';
   }
   return Number.isInteger(score) ? String(score) : score.toFixed(1);
+}
+
+function formatExplanation(raw: string): string {
+  const match = raw.match(
+    /^(\d+)\s+of\s+(\d+)\s+required skills matched;\s*demand and preference fit:\s*([\d.]+)\s+and\s+([\d.]+)\.?$/i
+  );
+  if (!match) {
+    return raw;
+  }
+  const [, matched, total, demand, pref] = match;
+  return `Đã đáp ứng ${matched}/${total} kỹ năng yêu cầu; điểm nhu cầu thị trường đạt ${demand}/100 và mức khớp nguyện vọng đạt ${pref}%.`;
 }
 
 export const RecommendationCard: React.FC<RecommendationCardProps> = ({
@@ -38,9 +50,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
         <div className={styles.titleBlock}>
           <div className={styles.metaRow}>
             <span className={styles.rankBadge}>#{rankNumber}</span>
-            {item.occupationCode && (
-              <span className={styles.codeBadge}>{item.occupationCode}</span>
-            )}
+
             {item.groupName && <Badge tone="info">{item.groupName}</Badge>}
           </div>
           <h2 className={styles.title}>{item.occupationTitle}</h2>
@@ -90,7 +100,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
       </div>
 
       {item.explanation && (
-        <p className={styles.explanation}>{item.explanation}</p>
+        <p className={styles.explanation}>{formatExplanation(item.explanation)}</p>
       )}
 
       <div className={styles.footer}>
@@ -103,7 +113,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
         )}
 
         <SaveOccupationButton occupationId={item.occupationId} occupationTitle={item.occupationTitle} />
-        <Link to={`/recommendations/compare?ids=${item.occupationId}`}>Chọn để so sánh</Link>
+        <ComparisonChoice id={item.occupationId} title={item.occupationTitle} />
         <Link
           to={`/recommendations/${item.occupationId}/skill-gap`}
           className={styles.skillGapLink}

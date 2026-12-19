@@ -50,3 +50,12 @@
   .compareTable thead th { min-width: 170px; }
   .compareTable thead th:first-child, .compareTable tbody th[scope="row"] { min-width: 120px; }
 }
+.savedGrid {display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));}
+.compareTable thead th {background:#edf4fb;}
+.compareTable tbody tr:nth-child(even) td {background:#f6f9fd;}
+.historyList {display:grid;gap:0;background:white;border:1px solid var(--color-border);border-radius:16px;overflow:hidden;}
+.historyList article {border:0;border-radius:0;display:grid;grid-template-columns:minmax(210px,2fr) minmax(90px,0.7fr) minmax(130px,1fr) minmax(140px,1fr);align-items:center;gap:16px;}
+.historyList article + article {border-top:1px solid var(--color-border);}
+.historyList article:nth-child(even) {background:#f6f9fd;}
+@media(max-width:1100px){.historyList article{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.historyList article{grid-template-columns:1fr;gap:8px;padding:16px;}}

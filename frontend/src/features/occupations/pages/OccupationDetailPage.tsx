@@ -1,3 +1,6 @@
+import { useAuth } from '../../../hooks/useAuth';
+import { SaveOccupationButton } from '../../profile/components/SaveOccupationButton';
+import { ComparisonChoice } from '../../recommendations/components/ComparisonSelection';
 import { Link, useParams } from 'react-router-dom';
 import { Card } from '../../../components/common/Card';
 import { LmiChart } from '../components/LmiChart';
@@ -47,6 +50,7 @@ function SkillGroup({ title, skills, core = false }: {
 }
 
 function DetailContent({ id }: { id: number | null }) {
+  const { user } = useAuth();
   const { state, retry } = useOccupationDetail(id);
 
   if (state.status === 'loading') {
@@ -93,6 +97,11 @@ function DetailContent({ id }: { id: number | null }) {
             <span>{data.code}</span>
           </div>
           <h1>{data.title}</h1>
+          {user?.role === 'ROLE_CANDIDATE' && <div className="career-actions">
+            <SaveOccupationButton occupationId={data.id} occupationTitle={data.title} />
+            <ComparisonChoice id={data.id} title={data.title} />
+            <Link to={`/recommendations/${data.id}/skill-gap`}>Phân tích kỹ năng</Link>
+          </div>}
         </div>
         <div className={styles.salary}>
           <span>Mức lương tham chiếu</span>

@@ -18,6 +18,31 @@ import java.util.Optional;
 @Repository
 public interface OccupationRepository extends JpaRepository<Occupation, Long> {
 
+    interface GroupOption {
+        Long getId();
+        String getName();
+    }
+
+    @Query("select g.id as id, g.name as name from OccupationGroup g order by g.name, g.id")
+    List<GroupOption> findGroupOptions();
+
+    @Query(nativeQuery = true, value = """
+        SELECT o.* FROM occupations o
+        WHERE (CAST(:groupId AS bigint) IS NULL OR o.group_id = :groupId)
+          AND (CAST(:keyword AS text) IS NULL OR o.title ILIKE CONCAT('%', :keyword, '%')
+               OR o.description ILIKE CONCAT('%', :keyword, '%'))
+        ORDER BY (SELECT m.demand_score FROM market_demand_indicators m
+                  WHERE m.occupation_id = o.id ORDER BY m.snapshot_date DESC, m.id DESC LIMIT 1)
+                 DESC NULLS LAST, o.title, o.id
+        """, countQuery = """
+        SELECT COUNT(*) FROM occupations o
+        WHERE (CAST(:groupId AS bigint) IS NULL OR o.group_id = :groupId)
+          AND (CAST(:keyword AS text) IS NULL OR o.title ILIKE CONCAT('%', :keyword, '%')
+               OR o.description ILIKE CONCAT('%', :keyword, '%'))
+        """)
+    Page<Occupation> searchByDemand(@Param("groupId") Long groupId,
+                                    @Param("keyword") String keyword, Pageable pageable);
+
     Optional<Occupation> findByCode(String code);
 
     List<Occupation> findByCodeIn(Collection<String> codes);

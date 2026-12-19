@@ -58,52 +58,81 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className={styles.authContainer}>
-      <div className={styles.authCard}>
-        <div className={styles.authHeader}>
-          <h2 className={styles.authTitle}>Đăng nhập tài khoản</h2>
-          <p className={styles.authSubtitle}>
-            Hệ thống gợi ý nghề nghiệp dựa trên kỹ năng &amp; nhu cầu thị trường
-          </p>
-        </div>
+    <div className={styles.authScene}>
+      <div className={styles.authCopy}>
+        <span className={styles.authKicker}>CHÀO MỪNG TRỞ LẠI · CAREERREC</span>
+        <h2 className={styles.authCopyHeading}>
+          Hiểu kỹ năng.
+          <br />
+          <em>Chọn đúng hướng đi.</em>
+        </h2>
+        <p className={styles.authLead}>
+          Đăng nhập để tiếp tục cập nhật hồ sơ kỹ năng, xem Top 10 gợi ý nghề nghiệp, so sánh các lựa chọn và theo dõi nghề đã lưu.
+        </p>
+        <ul className={styles.authPoints}>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
+            Gợi ý Top 10 cập nhật tức thì theo hồ sơ kỹ năng
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
+            So sánh song song 2–4 nghề với dữ liệu LMI thực tế
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
+            Lưu nghề quan tâm và lịch sử gợi ý riêng theo tài khoản
+          </li>
+        </ul>
+      </div>
 
-        {errorMessage && <Alert type="error" message={errorMessage} />}
+      <div className={styles.authCardShell}>
+        <div className={styles.authCard}>
+          <div className={styles.authHeader}>
+            <span className={styles.authEyebrow}>CAREERREC AUTH</span>
+            <h1 className={styles.authTitle}>Đăng nhập tài khoản</h1>
+            <p className={styles.authSubtitle}>
+              Hệ thống gợi ý nghề nghiệp dựa trên kỹ năng &amp; nhu cầu thị trường
+            </p>
+          </div>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <Input
-            label="Email"
-            type="email"
-            placeholder="candidate@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            disabled={isSubmitting}
-            required
-            autoComplete="email"
-          />
+          {errorMessage && <Alert type="error" message={errorMessage} />}
 
-          <Input
-            label="Mật khẩu"
-            type="password"
-            placeholder="Nhập mật khẩu..."
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            disabled={isSubmitting}
-            required
-            autoComplete="current-password"
-          />
+          <form onSubmit={handleSubmit} noValidate>
+            <Input
+              label="Email"
+              type="email"
+              placeholder="candidate@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={isSubmitting}
+              required
+              autoComplete="email"
+            />
 
-          <Button type="submit" variant="primary" isLoading={isSubmitting} className={styles.submitBtn}>
-            Đăng nhập
-          </Button>
-        </form>
+            <Input
+              label="Mật khẩu"
+              type="password"
+              placeholder="Nhập mật khẩu..."
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={isSubmitting}
+              required
+              autoComplete="current-password"
+            />
 
-        <div className={styles.authFooter}>
-          <p>
-            Chưa có tài khoản?{' '}
-            <Link to="/register" className={styles.link}>
-              Đăng ký ngay
-            </Link>
-          </p>
+            <Button type="submit" variant="primary" isLoading={isSubmitting} className={styles.submitBtn}>
+              Đăng nhập
+            </Button>
+          </form>
+
+          <div className={styles.authFooter}>
+            <p>
+              Chưa có tài khoản?{' '}
+              <Link to="/register" className={styles.link}>
+                Đăng ký ngay
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

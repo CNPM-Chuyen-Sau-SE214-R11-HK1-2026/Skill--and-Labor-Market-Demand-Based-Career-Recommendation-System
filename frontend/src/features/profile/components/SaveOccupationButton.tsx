@@ -7,9 +7,14 @@ import styles from './SaveOccupationButton.module.css';
 interface SaveOccupationButtonProps {
   occupationId: number;
   occupationTitle: string;
+  variant?: 'default' | 'icon';
 }
 
-export function SaveOccupationButton({ occupationId, occupationTitle }: SaveOccupationButtonProps) {
+export function SaveOccupationButton({
+  occupationId,
+  occupationTitle,
+  variant = 'default',
+}: SaveOccupationButtonProps) {
   const { items, isLoading, error, pendingIds, reload, toggle } = useSavedOccupations();
   const [feedback, setFeedback] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -26,6 +31,38 @@ export function SaveOccupationButton({ occupationId, occupationTitle }: SaveOccu
       setFeedback(extractProfileErrorMessage(cause, 'Không thể cập nhật nghề quan tâm. Vui lòng thử lại.'));
     }
   };
+
+  if (variant === 'icon') {
+    const label = isLoading
+      ? 'Đang tải trạng thái lưu'
+      : pending
+        ? 'Đang cập nhật'
+        : error
+          ? 'Thử tải lại trạng thái lưu nghề'
+          : `${saved ? 'Bỏ lưu' : 'Lưu'} nghề ${occupationTitle}`;
+    return (
+      <div className={styles.iconControl}>
+        <button
+          type="button"
+          className={`${styles.iconBtn} ${saved ? styles.iconBtnSaved : ''} ${error ? styles.iconBtnError : ''}`}
+          aria-pressed={error ? undefined : saved}
+          aria-label={label}
+          title={feedback ?? label}
+          disabled={isLoading || pending || (Boolean(error) && pendingIds.size > 0)}
+          onClick={() => (error ? reload() : void handleToggle())}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+          </svg>
+        </button>
+        {failed && feedback && (
+          <span role="alert" className={`${styles.feedback} ${styles.error}`}>
+            {feedback}
+          </span>
+        )}
+      </div>
+    );
+  }
 
   return <div className={styles.control}>
     {error ? <>

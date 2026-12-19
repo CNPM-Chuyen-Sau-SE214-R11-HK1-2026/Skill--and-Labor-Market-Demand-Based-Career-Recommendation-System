@@ -77,9 +77,13 @@ async function run(width) {
   await page.goto(`${web}/recommendations/history`);
   await visible(page.getByRole('heading', { name: 'Bạn chưa có lịch sử gợi ý', exact: true }));
   const nav = page.getByRole('navigation', { name: 'Điều hướng ứng viên', exact: true });
-  assert.equal(await nav.getByRole('link').count(), 5);
+  async function openNavigation() {
+    if (!await nav.isVisible()) await activate(page.getByRole('button', { name: 'Menu', exact: true }), touch);
+  }
+  await openNavigation();
+  assert.equal(await nav.getByRole('link').count(), 7);
   assert.equal(await nav.locator('[aria-current="page"]').count(), 1);
-  assert.equal(await nav.locator('[aria-current="page"]').innerText(), 'Lịch sử');
+  assert.equal(await nav.locator('[aria-current="page"]').innerText(), 'Lịch sử gợi ý');
   await fits(page, `${width} history empty`);
   await page.goto(`${web}/profile/saved`);
   await visible(page.getByRole('heading', { name: 'Bạn chưa lưu nghề nào', exact: true }));
@@ -94,14 +98,16 @@ async function run(width) {
   pass(`${width}: saved-list load error and retry use real API`);
 
   await context.setOffline(true);
-  await activate(nav.getByRole('link', { name: 'Lịch sử', exact: true }), touch);
+  await openNavigation();
+  await activate(nav.getByRole('link', { name: 'Lịch sử gợi ý', exact: true }), touch);
   await visible(page.getByRole('alert').filter({ hasText: /Không thể kết nối/ }));
   await context.setOffline(false);
   await activate(page.getByRole('button', { name: 'Thử lại', exact: true }), touch);
   await visible(page.getByRole('heading', { name: 'Bạn chưa có lịch sử gợi ý', exact: true }));
   pass(`${width}: history load error and retry use real API`);
 
-  await activate(nav.getByRole('link', { name: 'Hồ sơ', exact: true }), touch);
+  await openNavigation();
+  await activate(nav.getByRole('link', { name: 'Hồ sơ & kỹ năng', exact: true }), touch);
   await visible(page.getByRole('button', { name: 'Khởi tạo hồ sơ', exact: true }));
   const headline = page.getByLabel('Tiêu đề nghề nghiệp (Headline)', { exact: true });
   await headline.fill('Unsaved W5 navigation test');
@@ -150,7 +156,9 @@ async function run(width) {
   const gapSavedButton = page.getByRole('button', { name: `Bỏ lưu nghề ${occupation.occupationTitle}`, exact: true });
   await visible(gapSavedButton);
   assert.equal(await gapSavedButton.getAttribute('aria-pressed'), 'true');
-  assert.equal(await nav.locator('[aria-current="page"]').innerText(), 'Gợi ý');
+  await openNavigation();
+  assert.equal(await nav.locator('[aria-current="page"]').innerText(), 'Gợi ý cho bạn');
+  if (width <= 760) await page.keyboard.press('Escape');
   pass(`${width}: save state synchronized to Skill Gap`);
 
   await page.goto(`${web}/profile/saved`);
@@ -179,7 +187,8 @@ async function run(width) {
     assert.equal(result.status(), 200);
   }
   const historyResponse = page.waitForResponse(response => response.url().includes('/recommendations/history?page=0&size=10') && response.status() === 200);
-  await activate(nav.getByRole('link', { name: 'Lịch sử', exact: true }), touch);
+  await openNavigation();
+  await activate(nav.getByRole('link', { name: 'Lịch sử gợi ý', exact: true }), touch);
   const history = await (await historyResponse).json();
   await visible(page.locator('main article').nth(9));
   assert.ok(history.totalElements >= 12);
@@ -203,7 +212,8 @@ async function run(width) {
   await visible(page.getByRole('heading', { name: occupation.occupationTitle, exact: true }));
   pass(`${width}: real history fields, pagination, reload and reopen Skill Gap`);
 
-  await activate(nav.getByRole('link', { name: 'So sánh', exact: true }), touch);
+  await openNavigation();
+  await activate(nav.getByRole('link', { name: 'So sánh nghề', exact: true }), touch);
   await visible(page.getByRole('heading', { name: 'So sánh nghề nghiệp', exact: true }));
   await visible(page.getByText(/Chọn tối thiểu 2 nghề/));
   assert.equal(await page.getByRole('button', { name: 'So sánh chi tiết', exact: true }).isDisabled(), true);
@@ -309,6 +319,7 @@ async function run(width) {
   assert.equal(retained.status(), 200);
   await page.goto(`${web}/profile/saved`);
   await visible(page.getByRole('heading', { name: occupation.occupationTitle, exact: true }));
+  await openNavigation();
   await activate(page.getByRole('button', { name: 'Đăng xuất', exact: true }), touch);
   const secondAccount = await createAccount(context, width);
   await login(page, secondAccount, touch);

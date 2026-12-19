@@ -82,85 +82,114 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className={styles.authContainer}>
-      <div className={styles.authCard}>
-        <div className={styles.authHeader}>
-          <h2 className={styles.authTitle}>Đăng ký ứng viên</h2>
-          <p className={styles.authSubtitle}>
-            Tạo tài khoản để khám phá nghề nghiệp và nhận gợi ý việc làm phù hợp
-          </p>
-        </div>
+    <div className={styles.authScene}>
+      <div className={styles.authCopy}>
+        <span className={styles.authKicker}>BẮT ĐẦU VỚI CAREERREC</span>
+        <h2 className={styles.authCopyHeading}>
+          Hành trình mới.
+          <br />
+          <em>Dựa trên dữ liệu thật.</em>
+        </h2>
+        <p className={styles.authLead}>
+          Tạo tài khoản ứng viên để khai báo bộ kỹ năng cá nhân, nhận phân tích khoảng cách kỹ năng (Skill Gap) và đối chiếu nhu cầu thị trường lao động.
+        </p>
+        <ul className={styles.authPoints}>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
+            Đăng ký nhanh chỉ trong 30 giây (vai trò Ứng viên)
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
+            Bảo mật phiên đăng nhập với JWT Bearer Token
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
+            Dữ liệu hồ sơ và nghề đã lưu thuộc quyền sở hữu riêng của bạn
+          </li>
+        </ul>
+      </div>
 
-        {errorMessage && <Alert type="error" message={errorMessage} />}
-        {successMessage && <Alert type="success" message={successMessage} />}
+      <div className={styles.authCardShell}>
+        <div className={styles.authCard}>
+          <div className={styles.authHeader}>
+            <span className={styles.authEyebrow}>TẠO TÀI KHOẢN ỨNG VIÊN</span>
+            <h1 className={styles.authTitle}>Đăng ký ứng viên</h1>
+            <p className={styles.authSubtitle}>
+              Tạo tài khoản để khám phá nghề nghiệp và nhận gợi ý việc làm phù hợp
+            </p>
+          </div>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <Input
-            label="Họ và tên"
-            type="text"
-            placeholder="Nguyễn Văn A"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            disabled={isSubmitting}
-            required
-            autoComplete="name"
-          />
+          {errorMessage && <Alert type="error" message={errorMessage} />}
+          {successMessage && <Alert type="success" message={successMessage} />}
 
-          <Input
-            label="Email"
-            type="email"
-            placeholder="candidate@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            disabled={isSubmitting}
-            required
-            autoComplete="email"
-          />
+          <form onSubmit={handleSubmit} noValidate>
+            <Input
+              label="Họ và tên"
+              type="text"
+              placeholder="Nguyễn Văn A"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              disabled={isSubmitting}
+              required
+              autoComplete="name"
+            />
 
-          <Input
-            label="Số điện thoại (tùy chọn)"
-            type="tel"
-            placeholder="0901234567"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            disabled={isSubmitting}
-            autoComplete="tel"
-          />
+            <Input
+              label="Email"
+              type="email"
+              placeholder="candidate@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={isSubmitting}
+              required
+              autoComplete="email"
+            />
 
-          <Input
-            label="Mật khẩu (tối thiểu 8 ký tự)"
-            type="password"
-            placeholder="Nhập mật khẩu..."
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            disabled={isSubmitting}
-            required
-            autoComplete="new-password"
-          />
+            <Input
+              label="Số điện thoại (tùy chọn)"
+              type="tel"
+              placeholder="0901234567"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              disabled={isSubmitting}
+              autoComplete="tel"
+            />
 
-          <Input
-            label="Xác nhận mật khẩu"
-            type="password"
-            placeholder="Nhập lại mật khẩu..."
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            disabled={isSubmitting}
-            required
-            autoComplete="new-password"
-          />
+            <Input
+              label="Mật khẩu (tối thiểu 8 ký tự)"
+              type="password"
+              placeholder="Nhập mật khẩu..."
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={isSubmitting}
+              required
+              autoComplete="new-password"
+            />
 
-          <Button type="submit" variant="primary" isLoading={isSubmitting} className={styles.submitBtn}>
-            Tạo tài khoản
-          </Button>
-        </form>
+            <Input
+              label="Xác nhận mật khẩu"
+              type="password"
+              placeholder="Nhập lại mật khẩu..."
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              disabled={isSubmitting}
+              required
+              autoComplete="new-password"
+            />
 
-        <div className={styles.authFooter}>
-          <p>
-            Đã có tài khoản?{' '}
-            <Link to="/login" className={styles.link}>
-              Đăng nhập
-            </Link>
-          </p>
+            <Button type="submit" variant="primary" isLoading={isSubmitting} className={styles.submitBtn}>
+              Tạo tài khoản
+            </Button>
+          </form>
+
+          <div className={styles.authFooter}>
+            <p>
+              Đã có tài khoản?{' '}
+              <Link to="/login" className={styles.link}>
+                Đăng nhập
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

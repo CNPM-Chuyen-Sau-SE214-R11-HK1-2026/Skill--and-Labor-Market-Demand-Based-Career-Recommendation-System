@@ -190,3 +190,7 @@
     width: 100%;
   }
 }
+.titleBlock { flex:1; }
+@media(max-width:900px){.topRow{flex-direction:column}.titleBlock{width:100%}}
+:global([data-theme='dark']) .finalScoreBox { border-color:var(--color-primary-tint); }
+:global([data-theme='dark']) .card:hover { border-color:var(--color-primary); }

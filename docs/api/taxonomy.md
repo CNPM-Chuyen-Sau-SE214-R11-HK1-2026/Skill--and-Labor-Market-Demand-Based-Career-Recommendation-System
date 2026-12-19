@@ -30,6 +30,8 @@ Dữ liệu được nạp thông qua bản di chuyển Flyway `V3__seed_taxonom
   * `page`: Số trang, 0-indexed (Integer, default: 0).
   * `size`: Số phần tử trên mỗi trang (Integer, default: 20, max: 100).
   * `sort`: Sắp xếp theo trường (String, default: `title,asc`).
+  * Giá trị `demandScore,desc` xếp nghề theo điểm nhu cầu của kỳ gần nhất, nghề thiếu dữ liệu xếp cuối. Khi cùng ngày, chọn bản ghi có ID lớn hơn. Khi cùng điểm, xếp theo tên rồi ID nghề.
+* **Nguồn bộ lọc nhóm nghề:** `GET /api/v1/occupations/groups` trả danh sách công khai gồm `id` và `name`, sắp xếp theo tên.
 * **Phản hồi thành công (`200 OK`):** Cấu trúc phân trang dùng chung `PageResponse`:
   ```json
   {

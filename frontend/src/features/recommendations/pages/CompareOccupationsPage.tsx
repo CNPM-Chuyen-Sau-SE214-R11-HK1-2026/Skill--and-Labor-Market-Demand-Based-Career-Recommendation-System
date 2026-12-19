@@ -1,3 +1,4 @@
+import { useComparisonSelection } from '../components/ComparisonSelection';
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -174,7 +175,7 @@ function ComparisonTable({ items }: { items: CareerComparisonItem[] }) {
               <th scope="col" key={item.occupationId}>
                 <Link to={`/occupations/${item.occupationId}`}>{item.occupationTitle}</Link>
                 <span className={styles.muted}>
-                  {[item.occupationCode, item.groupName].filter(Boolean).join(' · ')}
+                  {item.groupName}
                 </span>
               </th>
             ))}
@@ -338,6 +339,8 @@ export default function CompareOccupationsPage() {
     const unique = [...new Set(selection.split(',').map(parseOccupationId).filter((id): id is number => id !== null))];
     return unique.slice(0, COMPARE_MAX_OCCUPATIONS);
   }, [selection]);
+  const { setIds } = useComparisonSelection();
+  useEffect(() => { setIds(ids); }, [ids, setIds]);
   const [names, setNames] = useState<Record<number, string>>({});
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
@@ -525,7 +528,7 @@ export default function CompareOccupationsPage() {
         const isSelected = ids.includes(item.id);
         const isLocked = !isSelected && isAtLimit;
         return <article className={styles.panel} key={item.id}>
-          <p className={styles.muted}>{item.code}{item.groupName ? ` · ${item.groupName}` : ''}</p><h2>{item.title}</h2>
+          <p className={styles.muted}>{item.groupName}</p><h2>{item.title}</h2>
           <div className={styles.actions}>
             <Button
               variant="outline"

@@ -1,9 +1,12 @@
 import React from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { useAuth } from '../hooks/useAuth';
 import { SavedOccupationsProvider } from '../features/profile/context/SavedOccupationsContext';
+import { ComparisonProvider, ComparisonTray, comparisonUrl, useComparisonSelection } from '../features/recommendations/components/ComparisonSelection';
+import { useSavedOccupations } from '../features/profile/context/SavedOccupationsContext';
+import './candidateV3.css';
 import styles from './CandidateLayout.module.css';
 
 /**
@@ -11,41 +14,55 @@ import styles from './CandidateLayout.module.css';
  * Integrates standard Header, candidate quick navigation, responsive Main content area, and Footer.
  */
 export const CandidateLayout: React.FC = () => {
-  const { user, token, isAuthenticated } = useAuth();
+  const { token } = useAuth();
+  return <SavedOccupationsProvider key={token ?? 'guest'}><ComparisonProvider><CandidateShell /></ComparisonProvider></SavedOccupationsProvider>;
+};
+
+function CandidateShell() {
+  const { user, isAuthenticated, logout } = useAuth();
+  const saved = useSavedOccupations();
+  const { ids } = useComparisonSelection();
   const isCandidate = isAuthenticated && user?.role === 'ROLE_CANDIDATE';
   const location = useLocation();
   const isSkillGap = /^\/recommendations\/[^/]+\/skill-gap\/?$/.test(location.pathname);
+  const showSidebar =
+    isCandidate &&
+    /^\/(occupations|dashboard|profile|recommendations)(\/|$)/.test(location.pathname);
 
+  const tabs = [
+    ['/dashboard', 'Tổng quan', 'M3 10l9-7 9 7v11h-6v-7H9v7H3z'],
+    ['/recommendations', 'Gợi ý cho bạn', 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z'],
+    ['/occupations', 'Khám phá nghề', 'M3 7h18v14H3z M8 7V4h8v3 M3 12h18'],
+    ['/profile/saved', 'Nghề đã lưu', 'M6 3h12v18l-6-4-6 4z'],
+    ['/recommendations/compare', 'So sánh nghề', 'M8 3v18 M16 3v18 M3 7h10 M11 17h10'],
+    ['/recommendations/history', 'Lịch sử gợi ý', 'M3 11a9 9 0 1 1 2 7 M3 3v8h8 M12 7v6l4 2'],
+    ['/profile', 'Hồ sơ & kỹ năng', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21a8 8 0 0 1 16 0'],
+  ];
+  const navigation = <nav className={styles.tabs} aria-label="Điều hướng ứng viên">
+    {tabs.map(([to,label,path]) => <NavLink key={to}
+      to={to === '/recommendations/compare' ? comparisonUrl(ids) : to}
+      end={to === '/profile' ? !location.pathname.startsWith('/profile/skills') : to === '/recommendations' && !isSkillGap}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg>{label}
+      {to === '/profile/saved' && !saved.isLoading && !saved.error && <small>{saved.items.length}</small>}
+    </NavLink>)}
+  </nav>;
+  const workspace = isCandidate && <><p className={styles.label}>Không gian của bạn</p>{navigation}</>;
+  const initials = user?.fullName.trim().split(/\s+/).filter((_, i, words) => i===0 || i===words.length-1).map(word=>word[0]).join('');
   return (
-    <SavedOccupationsProvider key={token ?? 'guest'}><div className={styles.layoutWrapper}>
-      <Header />
-      {isCandidate && (
-        <nav className={styles.candidateSubNav} aria-label="Điều hướng ứng viên">
-          <div className={`container ${styles.subNavInner}`}>
-            {[
-              ['/occupations', 'Khám phá nghề'],
-              ['/profile', 'Hồ sơ'],
-              ['/recommendations', 'Gợi ý'],
-              ['/recommendations/history', 'Lịch sử'],
-              ['/recommendations/compare', 'So sánh'],
-            ].map(([to, label]) => <NavLink
-              key={to}
-              to={to}
-              end={to === '/recommendations' && !isSkillGap}
-              className={({ isActive }) =>
-                `${styles.subNavLink} ${isActive ? styles.subNavLinkActive : ''}`
-              }
-            >
-              {label}
-            </NavLink>)}
-          </div>
-        </nav>
-      )}
+    <div className={styles.layoutWrapper}>
+      <Header workspace={workspace} />
+      <div className={showSidebar ? 'career-shell' : 'career-public'}>
+        {showSidebar && <aside className={styles.sidebar}>{workspace}
+          <div className={styles.identity}><span>{initials}</span><div><Link to="/profile">{user?.fullName}</Link><small>Ứng viên</small></div>
+            <button onClick={logout} aria-label="Đăng xuất" title="Đăng xuất">↪</button></div>
+        </aside>}
       <main className={styles.mainContent}>
         <Outlet />
       </main>
+      </div>
+      {isCandidate && <ComparisonTray />}
       <Footer />
-    </div></SavedOccupationsProvider>
+    </div>
   );
 };
 

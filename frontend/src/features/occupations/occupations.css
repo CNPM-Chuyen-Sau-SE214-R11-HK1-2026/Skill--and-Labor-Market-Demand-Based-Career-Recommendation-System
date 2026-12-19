@@ -40,3 +40,11 @@
 .explorer-page .spinner{ width: 26px; height: 26px; border: 3px solid var(--occ-outline); border-top-color: var(--occ-primary); border-radius: 50%; animation: occ-spin .8s linear infinite; }
 @keyframes occ-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .explorer-page .spinner { animation: none; } }
+.explorer-page .explorer-hero {background:white;border:1px solid #dce6f2;border-radius:16px;padding:clamp(18px,3vw,30px);}
+.explorer-page .hero-copy h1 {font-size:clamp(1.6rem,3vw,2.1rem);}
+.explorer-page .search-form {align-items:flex-end;gap:12px;max-width:none;}
+.career-search-field {display:grid;gap:5px;min-width:0;font-weight:600;color:#274464;}
+.career-search-field:first-child {flex:1 1 225px;}
+.career-search-field .search-input {border-radius:9px;}
+.career-search-field select {min-height:44px;background:white;border:1px solid #cbd9e9;border-radius:9px;padding-inline:10px;}
+@media(max-width:600px){.career-search-field,.explorer-page .search-form>button{width:100%;}}

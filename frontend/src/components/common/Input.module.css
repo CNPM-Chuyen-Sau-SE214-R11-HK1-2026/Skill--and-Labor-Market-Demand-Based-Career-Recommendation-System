@@ -49,3 +49,6 @@
   font-size: 0.8125rem;
   color: var(--color-text-muted);
 }
+.fieldRow { display:flex;align-items:stretch;gap:8px; }
+.fieldRow input { min-width:0;min-height:44px; }
+.fieldRow button { cursor:pointer;min-width:54px;background:white;color:var(--color-primary);border:1px solid var(--color-border);border-radius:var(--radius-md); }
