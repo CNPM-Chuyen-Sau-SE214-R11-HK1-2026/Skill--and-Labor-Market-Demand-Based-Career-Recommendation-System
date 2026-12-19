@@ -1,14 +1,20 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { getDashboardQuickActions } from './dashboardQuickActions';
 import styles from './DashboardPage.module.css';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
+  const isAdmin = user?.role === 'ROLE_ADMIN';
+  const quickActions = getDashboardQuickActions(user?.role);
 
   return (
     <div className={`container ${styles.dashboardContainer}`}>
       <div className={styles.welcomeBanner}>
-        <h1 className={styles.title}>Bảng điều khiển ứng viên</h1>
+        <h1 className={styles.title}>
+          {isAdmin ? 'Bảng điều khiển quản trị' : 'Bảng điều khiển ứng viên'}
+        </h1>
         <p className={styles.subtitle}>
           Chào mừng trở lại, <strong>{user?.fullName}</strong> ({user?.email})
         </p>
@@ -38,19 +44,22 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         <div className={styles.infoCard}>
-          <h3 className={styles.cardHeader}>Trạng thái hệ thống</h3>
+          <h3 className={styles.cardHeader}>Lối tắt nhanh</h3>
           <p className={styles.statusText}>
-            Khung khởi tạo Frontend (Task W1-T2) đã thiết lập thành công.
+            {isAdmin
+              ? 'Truy cập nhanh các khu vực quản trị tài khoản, danh mục nghề nghiệp - kỹ năng và dữ liệu thị trường lao động.'
+              : 'Hoàn thiện hồ sơ kỹ năng để nhận gợi ý nghề nghiệp cá nhân hóa và theo dõi xu hướng thị trường lao động.'}
           </p>
-          <div className={styles.roadmapBox}>
-            <p className={styles.roadmapTitle}>Lộ trình phát triển tiếp theo (Tuần 2):</p>
-            <ul className={styles.roadmapList}>
-              <li>Quản lý hồ sơ chi tiết ứng viên (W2-FE-CND-01)</li>
-              <li>Bộ chọn kỹ năng cá nhân &amp; mức độ thành thạo (User Skills)</li>
-              <li>Khám phá danh mục nghề nghiệp chuẩn O*NET (W2-FE-ADM-01)</li>
-              <li>Bảng gợi ý nghề nghiệp có trọng số thị trường (Tuần 3)</li>
-            </ul>
-          </div>
+          <ul className={styles.quickActionsList}>
+            {quickActions.map((action) => (
+              <li key={action.to}>
+                <Link to={action.to} className={styles.quickActionLink}>
+                  <span className={styles.quickActionTitle}>{action.title}</span>
+                  <span className={styles.quickActionDesc}>{action.description}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>
