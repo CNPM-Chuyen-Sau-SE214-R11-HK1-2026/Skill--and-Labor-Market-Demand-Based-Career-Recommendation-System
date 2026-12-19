@@ -10,6 +10,7 @@ import com.cnpm.careerrecommendation.module.admin.dto.AdminStatsResponse;
 import com.cnpm.careerrecommendation.module.admin.dto.AdminUserResponse;
 import com.cnpm.careerrecommendation.module.admin.dto.UpdateUserRoleRequest;
 import com.cnpm.careerrecommendation.module.admin.dto.UpdateUserStatusRequest;
+import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService;
 import com.cnpm.careerrecommendation.repository.CandidateProfileRepository;
 import com.cnpm.careerrecommendation.repository.MarketDemandIndicatorRepository;
 import com.cnpm.careerrecommendation.repository.OccupationRepository;
@@ -30,19 +31,22 @@ public class AdminServiceImpl implements AdminService {
     private final SkillRepository skillRepository;
     private final MarketDemandIndicatorRepository marketDemandIndicatorRepository;
     private final RecommendationLogRepository recommendationLogRepository;
+    private final AdminAuditService audit;
 
     public AdminServiceImpl(UserRepository userRepository,
                             CandidateProfileRepository candidateProfileRepository,
                             OccupationRepository occupationRepository,
                             SkillRepository skillRepository,
                             MarketDemandIndicatorRepository marketDemandIndicatorRepository,
-                            RecommendationLogRepository recommendationLogRepository) {
+                            RecommendationLogRepository recommendationLogRepository,
+                            AdminAuditService audit) {
         this.userRepository = userRepository;
         this.candidateProfileRepository = candidateProfileRepository;
         this.occupationRepository = occupationRepository;
         this.skillRepository = skillRepository;
         this.marketDemandIndicatorRepository = marketDemandIndicatorRepository;
         this.recommendationLogRepository = recommendationLogRepository;
+        this.audit = audit;
     }
 
     @Override
@@ -65,8 +69,11 @@ public class AdminServiceImpl implements AdminService {
             throw badRequest("SELF_DEACTIVATION_NOT_ALLOWED", "Admin cannot deactivate their own account");
         }
         if (user.isActive() != request.active()) {
+            boolean before = user.isActive();
             user.setActive(request.active());
             user = userRepository.save(user);
+            audit.record(currentAdminId, auditActor(currentAdminId), "USER_STATUS_CHANGED", "USER", userId,
+                    user.getEmail() + " · Trạng thái truy cập: " + (before ? "được phép" : "đã khóa") + " → " + (request.active() ? "được phép" : "đã khóa"));
         }
         return toResponse(user);
     }
@@ -81,8 +88,11 @@ public class AdminServiceImpl implements AdminService {
                     "Admin cannot downgrade their own role");
         }
         if (user.getRole() != role) {
+            Role before = user.getRole();
             user.setRole(role);
             user = userRepository.save(user);
+            audit.record(currentAdminId, auditActor(currentAdminId), "USER_ROLE_CHANGED", "USER", userId,
+                    user.getEmail() + " · Vai trò: " + before.name() + " → " + role.name());
         }
         return toResponse(user);
     }
@@ -97,6 +107,10 @@ public class AdminServiceImpl implements AdminService {
                 marketDemandIndicatorRepository.count(),
                 recommendationLogRepository.count()
         );
+    }
+
+    private String auditActor(Long actorId) {
+        return userRepository.findById(actorId).map(User::getEmail).orElse("admin#" + actorId);
     }
 
     private User findUser(Long userId) {

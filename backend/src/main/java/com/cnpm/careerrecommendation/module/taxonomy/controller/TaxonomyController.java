@@ -71,6 +71,9 @@ public class TaxonomyController {
         return taxonomyService.getLmiHistory(id, region);
     }
 
+    @GetMapping("/occupations/{id}/lmi-regions")
+    public List<String> getLmiRegions(@PathVariable("id") Long id) { return taxonomyService.getLmiRegions(id); }
+
     /**
      * Search skills dictionary by query and optional category filter.
      */

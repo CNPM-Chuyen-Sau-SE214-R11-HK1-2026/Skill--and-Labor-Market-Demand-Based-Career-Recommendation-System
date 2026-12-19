@@ -169,6 +169,16 @@ public class TaxonomyService {
                 .toList();
     }
 
+    public List<String> getLmiRegions(Long occupationId) {
+        if (occupationId == null || occupationId <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", "id phải là số nguyên dương");
+        }
+        if (!occupationRepository.existsById(occupationId)) {
+            throw new ResourceNotFoundException("Nghề nghiệp", "id", occupationId);
+        }
+        return marketDemandIndicatorRepository.findDistinctRegionsByOccupationId(occupationId);
+    }
+
     /**
      * Search standardized skills dictionary by keyword and optional category ID.
      */

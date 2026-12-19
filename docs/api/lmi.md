@@ -12,6 +12,16 @@
 ## 1. Quy tắc Phân quyền & Toàn vẹn Dữ liệu
 
 * Endpoint quản trị `/api/v1/admin/lmi/**` từ chối mọi yêu cầu chưa đăng nhập (`401 Unauthorized`) và mọi tài khoản không có vai trò `ROLE_ADMIN` (`403 Forbidden`).
+
+### Đọc dữ liệu thị trường toàn hệ thống
+
+| Endpoint | Kết quả |
+|---|---|
+| `GET /api/v1/admin/lmi/records` | `PageResponse` của các bản ghi đã lưu. `query` tìm chuỗi trong tên hoặc mã nghề, không phân biệt hoa thường. `region` là mã vùng khớp chính xác sau khi chuẩn hóa, `snapshotDate` là ngày thống kê chính xác (`YYYY-MM-DD`). Mỗi bộ lọc đều có thể bỏ trống. `page` tính từ 0, `size` mặc định 20 và trong khoảng 1–100. Sắp xếp ngày thống kê giảm dần, rồi ID giảm dần. |
+| `GET /api/v1/admin/lmi/regions` | Danh sách mã vùng hiện có trong toàn bộ LMI. |
+| `GET /api/v1/admin/lmi/ranking?region=HANOI&snapshotDate=2026-12-01` | Tối đa 10 bản ghi cùng vùng và ngày, sắp theo điểm nhu cầu giảm dần, mã nghề và ID tăng dần khi bằng điểm. Hai tham số đều bắt buộc. Trả mảng rỗng nếu không có dữ liệu phù hợp. |
+
+Mỗi bản ghi trả ID, ID/mã/tên nghề, vùng, ngày thống kê, điểm nhu cầu thang 0–100, số tin tuyển dụng tính theo tin, tăng trưởng phần trăm, chỉ số cạnh tranh và thời gian cập nhật. Giữ nguyên giá trị 0 và `null` trong dữ liệu. Tham số sai định dạng hoặc không hợp lệ trả HTTP 400. Các API đọc không thay đổi bản ghi hay phát sinh audit.
 * Cơ chế **Upsert theo khóa tự nhiên** `(occupation_id, region, snapshot_date)` trên bảng `market_demand_indicators` (`uq_market_demand_occ_region_date`). Nếu bản ghi theo bộ ba khóa này đã tồn tại thì cập nhật các chỉ số; nếu chưa có thì chèn mới.
 * Toàn bộ lô nạp chạy trong **một transaction nguyên tử (`@Transactional`)**: nếu bất kỳ phần tử nào sai định dạng, ngoài miền giá trị hoặc trỏ tới nghề nghiệp không tồn tại, toàn bộ lô được rollback và trả về `400 Bad Request` (`ErrorResponse`).
 

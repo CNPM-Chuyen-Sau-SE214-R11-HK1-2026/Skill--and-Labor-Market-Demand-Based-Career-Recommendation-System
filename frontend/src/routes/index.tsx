@@ -9,6 +9,7 @@ import { DashboardPage } from '../pages/candidate/DashboardPage';
 import { NotFoundPage } from './NotFoundPage';
 import { RouteErrorPage } from './GlobalErrorBoundary';
 import { ProtectedRoute } from './ProtectedRoute';
+import { ActivityObserver } from '../features/admin/activityObserver';
 import type { UserRole } from '../types/auth';
 
 export interface AppRouteHandle {
@@ -72,6 +73,7 @@ const adminFeatureRoutes = featureRoutes
 const Root: React.FC = () => {
   return (
     <AuthProvider>
+      <ActivityObserver />
       <Outlet />
     </AuthProvider>
   );
