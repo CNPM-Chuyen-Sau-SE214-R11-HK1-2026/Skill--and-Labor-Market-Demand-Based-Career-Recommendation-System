@@ -11,7 +11,7 @@ public interface AdminAuditRepository extends JpaRepository<AdminAuditEvent, Lon
     @Query("""
             SELECT e FROM AdminAuditEvent e WHERE (:action IS NULL OR e.actionCode = :action)
             AND (CAST(:actor AS String) IS NULL
-                 OR LOWER(e.actorLabel) LIKE LOWER(CONCAT('%', CAST(:actor AS String), '%')))
+                 OR LOCATE(LOWER(CAST(:actor AS String)), LOWER(e.actorLabel)) > 0)
             AND (CAST(:fromTime AS Instant) IS NULL OR e.occurredAt >= :fromTime)
             AND (CAST(:toTime AS Instant) IS NULL OR e.occurredAt < :toTime)""")
     Page<AdminAuditEvent> search(@Param("action") String action, @Param("actor") String actor,

@@ -86,21 +86,21 @@ graph TD
 ### 3.0. Giao diện quản trị trong SPA hiện tại
 
 Giao diện Admin là một layout riêng trong React Router, dùng `AdminLayout` làm
-khung cho các route `/admin`, `/admin/users`, `/admin/taxonomy` và `/admin/lmi`.
+khung cho các route `/admin`, `/admin/users`, `/admin/taxonomy`, `/admin/lmi`,
+`/admin/data-quality`, `/admin/audit` và `/admin/settings`.
 Layout giữ nguyên route guard `ROLE_ADMIN`, `AuthContext` và Axios client dùng
 chung; điều hướng trỏ tới các API Admin hiện có trong `docs/api/api-contract.md`
 và `docs/api/taxonomy.md`. Ở màn hình hẹp, sidebar mở/đóng bằng nút điều hướng.
 Layout không cung cấp giám sát tiến trình nền hoặc log vận hành vì chưa có API
 tương ứng được xác minh.
 
-Giao diện Admin theo thiết kế Studio V2 đã được nhóm duyệt: nền workspace sáng,
-sidebar lavender và màu pastel được scope trên `.adminWrapper`; token dùng chung
-của phần ứng viên không bị thay đổi. Trang Tổng quan tái sử dụng `GET /admin/stats`
-và `GET /occupations` để chọn một nghề, sau đó gọi
-`GET /occupations/{id}/lmi-history` với vùng tùy chọn. Khoảng ngày lọc trên tập
-chuỗi thời gian trả về. Không có API tổng hợp để so sánh mọi nghề tại cùng kỳ
-hoặc tính phân bố toàn bộ danh mục; các biểu đồ này không được suy ra từ một
-trang phân trang.
+Giao diện Admin theo thiết kế Studio V2 dùng nhận diện xanh/navy và token được
+scope trên `.adminWrapper`; token dùng chung của phần ứng viên không bị thay
+đổi. Trang Tổng quan đọc stats, activity và audit preview; bộ lọc nghề/vùng/kỳ
+đọc lịch sử thật. Xếp hạng nhu cầu và tổng hợp chất lượng lấy từ các API Admin
+Insights đọc toàn danh mục với RBAC riêng. Admin có màn hình LMI, dữ liệu chất
+lượng, audit và tùy chọn cá nhân; không cung cấp màn hình job/error monitoring
+vì chưa có API tương ứng.
 
 **Cập nhật phân công W1 ngày 2026-10-29:** Theo sheet `Task` của
 `CNPM Chuyên Sâu - Nhóm 4.xlsx`, W1-T5 (Auth/JWT) giao **Đoàn Việt Khang**;

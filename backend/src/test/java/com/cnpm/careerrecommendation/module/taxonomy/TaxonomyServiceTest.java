@@ -308,4 +308,22 @@ class TaxonomyServiceTest {
         when(occupationRepository.existsById(999L)).thenReturn(false);
         assertThrows(ResourceNotFoundException.class, () -> taxonomyService.getLmiHistory(999L, null));
     }
+
+    @Test
+    @DisplayName("getLmiRegions: distinguishes invalid IDs from missing occupations and queries distinct regions")
+    void getLmiRegions_ValidationNotFoundAndDistinctQuery() {
+        ApiException invalidId = assertThrows(ApiException.class, () -> taxonomyService.getLmiRegions(0L));
+        assertEquals(HttpStatus.BAD_REQUEST, invalidId.getStatus());
+        assertEquals("INVALID_PARAMETER", invalidId.getErrorCode());
+        verify(occupationRepository, never()).existsById(anyLong());
+
+        when(occupationRepository.existsById(999L)).thenReturn(false);
+        assertThrows(ResourceNotFoundException.class, () -> taxonomyService.getLmiRegions(999L));
+
+        when(occupationRepository.existsById(101L)).thenReturn(true);
+        when(marketDemandIndicatorRepository.findDistinctRegionsByOccupationId(101L))
+                .thenReturn(List.of("HCMC", "NATIONAL"));
+        assertEquals(List.of("HCMC", "NATIONAL"), taxonomyService.getLmiRegions(101L));
+        verify(marketDemandIndicatorRepository).findDistinctRegionsByOccupationId(101L);
+    }
 }

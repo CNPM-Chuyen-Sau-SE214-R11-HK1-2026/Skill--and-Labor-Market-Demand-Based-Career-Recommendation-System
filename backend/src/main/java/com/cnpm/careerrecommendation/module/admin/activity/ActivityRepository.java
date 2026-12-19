@@ -1,6 +1,5 @@
 package com.cnpm.careerrecommendation.module.admin.activity;
 
-import java.time.Instant;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +11,6 @@ public interface ActivityRepository extends JpaRepository<User, Long> {
     int touch(@Param("id") Long id);
     @Query(value="SELECT COUNT(*) FROM users WHERE is_active = TRUE AND last_activity_at >= CURRENT_TIMESTAMP - INTERVAL '5 minutes'", nativeQuery=true)
     long countRecent();
-    @Modifying @Query(value="UPDATE users SET last_activity_at = NULL WHERE last_activity_at < :cutoff", nativeQuery=true)
-    int clearOlderThan(@Param("cutoff") Instant cutoff);
+    @Modifying @Query(value="UPDATE users SET last_activity_at = NULL WHERE last_activity_at < CURRENT_TIMESTAMP - INTERVAL '15 minutes'", nativeQuery=true)
+    int clearExpiredMarkers();
 }

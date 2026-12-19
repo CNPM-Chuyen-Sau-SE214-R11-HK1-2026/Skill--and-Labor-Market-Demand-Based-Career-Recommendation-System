@@ -223,8 +223,10 @@ function AdminWorkspace() {
         onPointerMove={event => {
           if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
           const width = event.clientX;
-          if (width < 168) setCollapsed(true);
-          if (width > 200) { setCollapsed(false); setSidebarWidth(Math.max(208, Math.min(320, width))); }
+          setPreferences(current => ({ ...current,
+            collapsed: width < 168 ? true : width > 200 ? false : current.collapsed,
+            sidebarWidth: width > 200 ? Math.max(208, Math.min(320, width)) : current.sidebarWidth,
+          }));
         }}
         onDoubleClick={() => setCollapsed(value => !value)}
         onKeyDown={event => {

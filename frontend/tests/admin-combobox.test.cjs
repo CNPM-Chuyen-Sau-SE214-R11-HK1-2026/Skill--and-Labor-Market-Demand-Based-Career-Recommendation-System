@@ -74,3 +74,15 @@ test('Mũi tên và Enter chọn kết quả, Escape giữ giá trị đã chọ
     render().root.onKeyDown(key('Escape'));
     assert.equal(render().input.value, 'Selected');
 });
+
+test('Các nút phân trang và thử lại giữ focus để click không bị đóng popup trước khi xử lý', () => {
+    const { render, props } = setup();
+    render().input.onFocus();
+    const popup = render().root.children[3];
+    const pager = popup.props.children[2];
+    assert.equal(typeof pager.props.children[0].props.onMouseDown, 'function');
+    assert.equal(typeof pager.props.children[2].props.onMouseDown, 'function');
+    props.error = 'Mất kết nối';
+    const retry = render().root.children[3].props.children[2];
+    assert.equal(typeof retry.props.onMouseDown, 'function');
+});

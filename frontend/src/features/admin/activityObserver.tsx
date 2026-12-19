@@ -8,6 +8,7 @@ export function ActivityObserver() {
     const { isAuthenticated, user } = useAuth();
     const lastSent = useRef(0);
     useEffect(() => {
+        lastSent.current = 0;
         if (!isAuthenticated || !user) return;
         let timer: number | undefined;
         let busy = false;

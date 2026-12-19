@@ -46,3 +46,12 @@ test('changing input invalidates the validated preview and snapshot is immutable
   assert.equal(Object.isFrozen(snapshot.items), true);
   assert.equal(Object.isFrozen(snapshot.items[0]), true);
 });
+
+test('LMI import presents one four-step flow and closes obsolete confirmation when leaving import', () => {
+  const { readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  const page = readFileSync(join(__dirname, '../src/features/admin/LmiPage.tsx'), 'utf8');
+  assert.equal((page.match(/className={styles\.importSteps}/g) ?? []).length, 1);
+  assert.match(page, /LmiImport active={importing}/);
+  assert.match(page, /if \(!active && !busy\) setConfirmOpen\(false\)/);
+});

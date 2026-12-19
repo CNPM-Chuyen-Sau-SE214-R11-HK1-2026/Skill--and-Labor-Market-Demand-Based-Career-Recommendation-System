@@ -32,14 +32,12 @@ export default function TaxonomyPage() {
     const [deletion, setDeletion] = useState<{ kind: Kind; row: CatalogItem } | null>(null);
     const [deleteError, setDeleteError] = useState('');
     const [deleting, setDeleting] = useState(false);
-    const [busy, setBusy] = useState(false);
     const lock = useRef(false);
     const addButton = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
         const controller = new AbortController();
         const timer = window.setTimeout(async () => {
-            if (busy || edit || mapping || deletion) return;
             try {
                 let items: CatalogItem[];
                 let count: number;
@@ -71,7 +69,7 @@ export default function TaxonomyPage() {
             }
         }, 250);
         return () => { window.clearTimeout(timer); controller.abort(); };
-    }, [key, kind, query, page, busy, edit, mapping, deletion]);
+    }, [key, kind, query, page]);
 
     function notify(text: string) {
         setMessage(text);
@@ -83,7 +81,6 @@ export default function TaxonomyPage() {
         if (!deletion || lock.current) return;
         const target = `${labels[deletion.kind]} “${deletion.row.label}” (${deletion.row.code})`;
         lock.current = true;
-        setBusy(true);
         setDeleting(true);
         setDeleteError('');
         try {
@@ -94,7 +91,6 @@ export default function TaxonomyPage() {
             setDeleteError(mutationFeedback(`xóa ${target}`, err, adminError(err)));
         } finally {
             lock.current = false;
-            setBusy(false);
             setDeleting(false);
         }
     }

@@ -60,6 +60,7 @@ export default function AdminHome() {
     const { user } = useAuth();
     const [stats, setStats] = useState<Stats | null>(null);
     const [statsLoading, setStatsLoading] = useState(true);
+    const statsRef = useRef<Stats | null>(null);
     const [occupations, setOccupations] = useState<OccupationSummary[]>([]);
     const [occupationError, setOccupationError] = useState('');
     const [occupationAttempt, setOccupationAttempt] = useState(0);
@@ -131,6 +132,7 @@ export default function AdminHome() {
         const load = async () => {
             if (pending || document.hidden || controller.signal.aborted) return;
             pending = true;
+            setHistoryLoading(true);
             setHistoryError('');
             try {
                 const data = await getOccupationLmiHistory(Number(occupationId), controller.signal, region);
@@ -145,7 +147,8 @@ export default function AdminHome() {
             }
         };
         reloadHistory.current = load;
-        setHistoryLoading(true);
+        setHistoryLoading(false);
+        if (document.visibilityState === 'visible') setHistoryLoading(true);
         void load();
         return () => {
             reloadHistory.current = () => {};
@@ -168,6 +171,7 @@ export default function AdminHome() {
     const refreshVisible = async () => {
         if((refreshLock.current && !refreshController.current?.signal.aborted) || document.visibilityState!=='visible') return;
         refreshLock.current = true;
+        if (!statsRef.current) setStatsLoading(true);
         setRefreshing(true);
         const controller = new AbortController();
         refreshController.current = controller;
@@ -181,7 +185,7 @@ export default function AdminHome() {
         }
         try {
             await Promise.all([
-                read(adminApi.stats(controller.signal), value => { setStats(value); setLastUpdated(new Date()); setStatsLoading(false); }, error => { setRefreshError(error); setStatsLoading(false); }),
+                read(adminApi.stats(controller.signal), value => { statsRef.current = value; setStats(value); setLastUpdated(new Date()); setStatsLoading(false); }, error => { setRefreshError(error); setStatsLoading(false); }),
                 read(adminApi.activitySummary(controller.signal), value => setActiveUsers(value.activeUsers), setActivityError),
                 read(adminApi.auditEvents({ page: 0, size: 6 }, controller.signal), value => setAuditEvents(value.content), setAuditError),
             ]);
@@ -196,20 +200,21 @@ export default function AdminHome() {
         }
     };
     useEffect(() => {
-        void refreshVisible();
+        if (document.visibilityState === 'visible') void refreshVisible();
+        else setStatsLoading(false);
         return () => refreshController.current?.abort();
     }, []);
 
     useEffect(() => {
-        if (!refreshSeconds) return;
         const refresh = () => {
+            if (document.visibilityState !== 'visible') return;
             void refreshVisible();
             void reloadHistory.current();
         };
-        const id = window.setInterval(refresh, refreshSeconds * 1000);
         document.addEventListener('visibilitychange', refresh);
+        const id = refreshSeconds ? window.setInterval(refresh, refreshSeconds * 1000) : undefined;
         return () => {
-            window.clearInterval(id);
+            if (id !== undefined) window.clearInterval(id);
             document.removeEventListener('visibilitychange', refresh);
         };
     }, [refreshSeconds]);

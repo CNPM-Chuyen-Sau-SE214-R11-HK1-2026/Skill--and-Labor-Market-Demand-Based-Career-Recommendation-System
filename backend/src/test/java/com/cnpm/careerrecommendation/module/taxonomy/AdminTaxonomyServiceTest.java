@@ -88,7 +88,7 @@ class AdminTaxonomyServiceTest {
     @Test
     @DisplayName("createOccupation: trims fields, resolves group, normalizes salary scales, and returns response")
     void createOccupation_Success() {
-        OccupationGroup group = new OccupationGroup("GRP-SWE", "Ká»¹ thuáº­t pháº§n má»m", "Desc");
+        OccupationGroup group = new OccupationGroup("GRP-SWE", "Kỹ thuật phần mềm", "Desc");
         group.setId(2L);
 
         when(occupationRepository.existsByCode("SOC-NEW-01")).thenReturn(false);
@@ -117,7 +117,7 @@ class AdminTaxonomyServiceTest {
         assertEquals("SOC-NEW-01", response.code());
         assertEquals("Platform Engineer", response.title());
         assertEquals(2L, response.groupId());
-        assertEquals("Ká»¹ thuáº­t pháº§n má»m", response.groupName());
+        assertEquals("Kỹ thuật phần mềm", response.groupName());
         assertNull(response.description());
         assertEquals("Cloud & DevOps", response.industry());
         assertEquals(new BigDecimal("20000000.00"), response.entrySalaryAvg());

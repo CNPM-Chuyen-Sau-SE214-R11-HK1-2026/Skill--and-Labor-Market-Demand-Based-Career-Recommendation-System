@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { adminApi, adminError } from './adminApi';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -37,12 +37,12 @@ export default function LmiPage() {
             <Link to="/admin/lmi?tab=history" className={history ? styles.button : styles.secondary} aria-current={history ? 'page' : undefined}>Lịch sử nhập</Link>
         </nav>
         {list && <LmiRecords />}
-        <div hidden={!importing}><LmiImport /></div>
+        <div hidden={!importing}><LmiImport active={importing} /></div>
         {history && <AuditLog fixedAction="LMI_BATCH_IMPORTED" />}
     </div>;
 }
 
-function LmiImport() {
+function LmiImport({ active }: { active: boolean }) {
     const [raw, setRaw] = useState('');
     const [preview, setPreview] = useState<ValidatedLmiPreview | null>(null);
     const [error, setError] = useState('');
@@ -55,6 +55,10 @@ function LmiImport() {
     const [fileSize, setFileSize] = useState(0);
     const [dragging, setDragging] = useState(false);
     const currentPreview = isCurrentLmiPreview(raw, preview) ? preview : null;
+
+    useEffect(() => {
+        if (!active && !busy) setConfirmOpen(false);
+    }, [active, busy]);
 
     function updateInput(value: string) {
         inputRevision.current += 1;
@@ -126,9 +130,10 @@ function LmiImport() {
 
     return <>
         <ol className={styles.importSteps} aria-label="Tiến độ nhập dữ liệu">
-            <li aria-current={!currentPreview && !result ? 'step' : undefined}>Chuẩn bị JSON</li>
-            <li aria-current={currentPreview && !result ? 'step' : undefined}>Kiểm tra và xác nhận</li>
-            <li aria-current={result ? 'step' : undefined}>Kết quả nhập</li>
+            <li aria-current={!currentPreview && !result ? 'step' : undefined}>Chọn dữ liệu</li>
+            <li aria-current={currentPreview && !confirmOpen && !result ? 'step' : undefined}>Kiểm tra</li>
+            <li aria-current={confirmOpen && !result ? 'step' : undefined}>Xác nhận</li>
+            <li aria-current={result ? 'step' : undefined}>Kết quả</li>
         </ol>
         <form className={styles.panel} onSubmit={event => { event.preventDefault(); validate(); }}>
             <div className={styles.toolbar}>
@@ -148,7 +153,6 @@ function LmiImport() {
         </form>
         {!confirmOpen && <OperationNotice tone="error">{error}</OperationNotice>}
             {currentPreview && <section className={styles.panel} aria-label="Xem trước lô LMI đã kiểm tra">
-            <p className={styles.stage}><span>1. Chọn</span><span>2. Kiểm tra ✓</span><span>3. Xác nhận</span><span>4. Kết quả</span></p>
             <h2 className={styles.sectionTitle}>Xem trước dữ liệu đã kiểm tra</h2>
             <p>{currentPreview.items.length.toLocaleString('vi-VN')} bản ghi hợp lệ. Đây chính là dữ liệu sẽ gửi khi xác nhận.</p>
             <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bảng xem trước LMI">

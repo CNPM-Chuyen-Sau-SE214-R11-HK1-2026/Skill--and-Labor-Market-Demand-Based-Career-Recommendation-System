@@ -32,7 +32,6 @@ export default function UsersPage() {
     useEffect(() => {
         const controller = new AbortController();
         const timer = window.setTimeout(async () => {
-            if (busy || change) return;
             if (!document.hidden) setLoading(true);
             setError('');
             try {
@@ -55,7 +54,7 @@ export default function UsersPage() {
             }
         }, 250);
         return () => { window.clearTimeout(timer); controller.abort(); };
-    }, [email, role, active, page, version, busy, change]);
+    }, [email, role, active, page, version]);
 
     const oppositeRole = (target: AdminUser) => target.role === 'ROLE_ADMIN' ? 'ROLE_CANDIDATE' : 'ROLE_ADMIN';
 

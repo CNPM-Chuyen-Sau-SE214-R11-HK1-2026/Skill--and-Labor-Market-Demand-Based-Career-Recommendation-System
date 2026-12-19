@@ -27,6 +27,6 @@ class ActivityServiceTest {
     @Test void retentionCleanupClearsExpiredMarkers() {
         ActivityService service = new ActivityService(repository);
         service.clearExpired();
-        verify(repository).clearOlderThan(org.mockito.ArgumentMatchers.any());
+        verify(repository).clearExpiredMarkers();
     }
 }

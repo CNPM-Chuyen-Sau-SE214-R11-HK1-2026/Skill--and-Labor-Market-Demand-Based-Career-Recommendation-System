@@ -9,6 +9,7 @@ import com.cnpm.careerrecommendation.common.security.JwtTokenProvider;
 import com.cnpm.careerrecommendation.common.security.SecurityErrorHandler;
 import com.cnpm.careerrecommendation.config.CorsProperties;
 import com.cnpm.careerrecommendation.config.SecurityConfig;
+import com.cnpm.careerrecommendation.module.admin.insights.AdminReadParameterAdvice;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,7 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AdminAuditController.class)
-@Import({SecurityConfig.class,CorsProperties.class,SecurityErrorHandler.class,GlobalExceptionHandler.class})
+@Import({SecurityConfig.class,CorsProperties.class,SecurityErrorHandler.class,GlobalExceptionHandler.class,AdminReadParameterAdvice.class})
 class AdminAuditControllerTest {
     @Autowired MockMvc mvc;
     @MockBean AdminAuditService service;
@@ -35,5 +36,12 @@ class AdminAuditControllerTest {
                 .thenReturn(PageResponse.of(List.of(),0,20,0,0));
         mvc.perform(get("/api/v1/admin/audit-events").param("action","USER_ROLE_CHANGED").param("actor","admin").param("outcome","SUCCESS").accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
+    }
+
+    @Test @WithMockUser(roles="ADMIN") void invalidDateAndPageParametersAreBadRequest() throws Exception {
+        mvc.perform(get("/api/v1/admin/audit-events").param("from", "invalid"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/admin/audit-events").param("page", "abc"))
+                .andExpect(status().isBadRequest());
     }
 }

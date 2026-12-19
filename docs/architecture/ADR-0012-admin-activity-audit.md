@@ -15,6 +15,6 @@ V7 dùng một `last_activity_at` ngắn hạn trên user, heartbeat từ tươn
 
 Heartbeat là tín hiệu tương tác gần đây, không phải kết nối hiện hành. Marker tối đa khoảng 20 phút sau lần ghi cuối trước cleanup. Audit giữ vô thời hạn đến khi có chính sách retention; application append-only không chống được quản trị DB. Flush lỗi rollback nghiệp vụ. Migration V7 chưa áp dụng vào DB người dùng; cần acceptance trên PostgreSQL cô lập trước khi deploy.
 
-## Đề xuất chờ phê duyệt
+## Vận hành hiện tại
 
-Quyết định 5 phút hoạt động, throttle 60 giây và giữ audit vô thời hạn cần owner review. Aggregate analytics liên nghề/chất lượng catalog được mô tả riêng trong `docs/api/admin-observability.md`, chưa triển khai.
+Activity window 5 phút, throttle 60 giây và cleanup marker sau 15 phút là contract đang được triển khai. Audit chưa có chính sách retention/purge được duyệt nên hiện lưu vô thời hạn. Các API aggregate LMI/chất lượng hiện được đặc tả tại `docs/api/admin-insights.md`; chưa có uptime, background job hay error-log API.

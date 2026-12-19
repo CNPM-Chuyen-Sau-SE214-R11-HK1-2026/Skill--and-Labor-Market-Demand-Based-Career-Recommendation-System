@@ -23,14 +23,22 @@ function adapter({ rejectPost } = {}) {
   const exported = {};
   vm.runInNewContext(compiled, {
     exports: exported,
+    URL,
     require: name => {
       if (name === '../../api/client') return { apiClient: client };
+      if (name === '../../config/env') return { env: { API_BASE_URL: 'https://careerrec.example/api/v1' } };
       if (name === './model') return {};
       throw new Error(`Unexpected import: ${name}`);
     },
   });
   return { api: exported.adminApi, calls, page };
 }
+
+test('health check dùng URL gốc tường minh, không dùng đường dẫn ../ tương đối', async () => {
+  const { api, calls } = adapter();
+  await api.backendHealth();
+  assert.equal(calls[0][1], 'https://careerrec.example/api/health');
+});
 
 for (const active of [true, false]) {
   test(`Users forwards email, role, active=${active}, pagination and cancellation`, async () => {

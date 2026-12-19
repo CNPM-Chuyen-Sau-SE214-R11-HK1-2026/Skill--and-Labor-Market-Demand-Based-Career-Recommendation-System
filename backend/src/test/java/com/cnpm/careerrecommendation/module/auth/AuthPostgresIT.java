@@ -24,6 +24,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.TestExecutionListeners;
 import org.springframework.test.context.support.DependencyInjectionTestExecutionListener;
 import org.springframework.web.bind.annotation.*;
@@ -31,6 +32,7 @@ import static org.assertj.core.api.Assertions.*;
 
 /** Real HTTP + real PostgreSQL + real BCrypt/JWT. Never runs against an implicit application database. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@TestPropertySource(properties = "careerrec.activity.cleanup.enabled=false")
 @Import(AuthPostgresIT.SecurityProbes.class)
 // These HTTP integration tests use no mocks, transactions or servlet test context.
 @TestExecutionListeners(listeners = DependencyInjectionTestExecutionListener.class, inheritListeners = false)

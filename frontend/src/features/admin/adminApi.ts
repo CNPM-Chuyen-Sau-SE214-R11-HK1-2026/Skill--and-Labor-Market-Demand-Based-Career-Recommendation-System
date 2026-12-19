@@ -5,6 +5,9 @@ import type {
     SkillInput, SkillOption, SkillRequirements, Stats,
 } from './model';
 import { parseLmiResult } from './model';
+import { env } from '../../config/env';
+
+const healthUrl = new URL('/api/health', env.API_BASE_URL).toString();
 
 export const adminApi = {
     heartbeat: (signal?: AbortSignal) => apiClient.post('/activity/heartbeat', undefined, { signal }),
@@ -27,7 +30,7 @@ export const adminApi = {
     recommendationAnalytics: async (days: number, signal?: AbortSignal) =>
         (await apiClient.get<RecommendationAnalytics>('/admin/analytics/recommendations', { params: { days }, signal })).data,
     backendHealth: async (signal?: AbortSignal) =>
-        (await apiClient.get<{ status: string }>('../health', { signal })).data,
+        (await apiClient.get<{ status: string }>(healthUrl, { signal })).data,
     users: async (params: {
         email?: string;
         role?: string;

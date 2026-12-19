@@ -17,7 +17,7 @@ function Distribution({ title, rows, skills = false }: { title: string; rows: Ag
     return <section>
         <h3>{title}</h3>
         {rows.length ? <dl className={styles.auditDetails}>{rows.map(row => <div key={row.code ?? 'ungrouped'} className={styles.distributionRow}>
-            <dt>{(skills && row.code ? skillTypes[row.code] : row.label) ?? (skills ? 'Loại chưa xác định' : 'Chưa phân nhóm')}</dt>
+            <dt>{(skills && row.code ? skillTypes[row.code] ?? row.label : row.label) ?? 'Chưa phân nhóm'}</dt>
             <dd>{marketNumber(row.count)}</dd>
         </div>)}</dl> : <p>Chưa có dữ liệu.</p>}
     </section>;

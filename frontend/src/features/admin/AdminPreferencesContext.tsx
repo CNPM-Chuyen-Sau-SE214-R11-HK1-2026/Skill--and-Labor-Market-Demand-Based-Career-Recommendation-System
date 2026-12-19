@@ -19,11 +19,14 @@ export function AdminPreferencesProvider({ userId, children }: { userId: number;
     });
 
     useEffect(() => {
-        try {
-            localStorage.setItem(key, JSON.stringify(preferences));
-        } catch {
-            // Preferences remain usable for the current session.
-        }
+        const timer = window.setTimeout(() => {
+            try {
+                localStorage.setItem(key, JSON.stringify(preferences));
+            } catch {
+                // Preferences remain usable for the current session.
+            }
+        }, 180);
+        return () => window.clearTimeout(timer);
     }, [key, preferences]);
 
     return <PreferencesContext.Provider value={{ preferences, setPreferences }}>{children}</PreferencesContext.Provider>;

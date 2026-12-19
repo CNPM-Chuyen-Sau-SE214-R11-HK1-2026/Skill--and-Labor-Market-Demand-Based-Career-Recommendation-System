@@ -8,6 +8,7 @@ Phiên bản: 1.0 · Ngày: 18/12/2026 · Phạm vi: Admin Studio A01/A06
 - Backend dùng ID từ `AuthenticatedUser`, server/database clock, cập nhật tối đa một lần mỗi 60 giây. Không lưu IP, token, user-agent hay nội dung tương tác.
 - `GET /api/v1/activity/admin-summary`: ROLE_ADMIN, trả `activeUsers`, `windowMinutes=5`, `generatedAt`. Đếm tài khoản enabled duy nhất có marker trong 5 phút gần nhất. Không phải số phiên online tức thời.
 - `users.last_activity_at` được dọn khi cũ hơn 15 phút theo job chu kỳ 5 phút; một marker/tài khoản, không có lịch sử.
+- Job cleanup dùng đồng hồ PostgreSQL (`CURRENT_TIMESTAMP`) và được bật mặc định bằng `CAREERREC_ACTIVITY_CLEANUP_ENABLED=true`; cấu hình kiểm thử tắt job nền để giữ tính xác định.
 
 ## Nhật ký hệ thống
 

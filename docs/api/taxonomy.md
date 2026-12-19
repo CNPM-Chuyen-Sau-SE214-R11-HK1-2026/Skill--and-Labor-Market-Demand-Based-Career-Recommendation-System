@@ -247,15 +247,9 @@ Bộ lọc từ khóa đối chiếu tên, mã nghề hoặc mô tả, không ph
 
 ---
 
-## 4. Chuỗi thời gian nhu cầu thị trường (`GET /api/v1/occupations/{id}/lmi-history` — `W5-T3`)
+## 4. Chuỗi thời gian và khu vực LMI công khai (`W5-T3`)
 
-## 4.1. Khu vực có dữ liệu LMI (`GET /api/v1/occupations/{id}/lmi-regions`)
-
-- **Quyền truy cập:** Công khai; chỉ đọc.
-- **Đường dẫn:** `id` là ID nghề nghiệp dương.
-- **Thành công (`200 OK`):** Mảng tên khu vực duy nhất, đã chuẩn hóa và sắp xếp tăng dần. Nghề hợp lệ chưa có LMI trả `[]`.
-- **Lỗi:** `400 Bad Request` với ID không hợp lệ; `404 Not Found` nếu nghề không tồn tại.
-- **Mục đích:** Cung cấp lựa chọn vùng chính xác cho biểu đồ Overview; không suy ra vùng từ các trang lịch sử phân trang.
+### 4.1. Lịch sử nhu cầu theo nghề (`GET /api/v1/occupations/{id}/lmi-history`)
 
 * **Mã thao tác (Operation ID):** `getLmiHistory`
 * **Quyền truy cập:** Công khai (`Public`, `permitAll`).
@@ -289,3 +283,11 @@ Bộ lọc từ khóa đối chiếu tên, mã nghề hoặc mô tả, không ph
 * **Mã lỗi dự kiến:**
   * `400 Bad Request` (`INVALID_PARAMETER`): `id <= 0`, `id` không phải số nguyên, hoặc `region` vượt quá `50` ký tự.
   * `404 Not Found` (`RESOURCE_NOT_FOUND`): Nghề nghiệp không tồn tại.
+
+### 4.2. Khu vực có dữ liệu LMI (`GET /api/v1/occupations/{id}/lmi-regions`)
+
+- **Quyền truy cập:** Công khai; chỉ đọc.
+- **Đường dẫn:** `id` là ID nghề nghiệp dương.
+- **Thành công (`200 OK`):** Mảng tên khu vực duy nhất, được sắp xếp tăng dần. Nghề hợp lệ chưa có LMI trả `[]`.
+- **Lỗi:** `400 Bad Request` với ID không hợp lệ; `404 Not Found` nếu nghề không tồn tại.
+- **Mục đích:** Cung cấp lựa chọn vùng chính xác cho biểu đồ Overview; không suy ra vùng từ các trang lịch sử phân trang.

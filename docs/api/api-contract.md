@@ -522,12 +522,12 @@ thiếu không được đổi thành `0`.
 Xem [hợp đồng Taxonomy](./taxonomy.md), [hợp đồng nạp LMI](./lmi.md)
 và [hướng dẫn nghiệm thu](../development/w4-t5-admin-portal.md).
 
-Phạm vi API Admin hiện có không bao gồm uptime, trạng thái background jobs,
-nhật ký lỗi vận hành, xếp hạng nhu cầu liên nghề cùng snapshot date, hoặc tổng
-hợp phân bố/chất lượng toàn bộ danh mục. Tổng quan dùng sáu số đếm do
-`GET /admin/stats` trả về và lịch sử một nghề từ endpoint sẵn có. Các tổng hợp
-toàn danh mục cần contract truy vấn/DTO/RBAC riêng; chưa được thêm vào API ở
-thay đổi này.
+Admin V2 hiện có API đọc danh sách LMI phân trang, xếp hạng theo một vùng và
+ngày thống kê, tổng hợp chất lượng toàn danh mục và thống kê nhật ký gợi ý.
+Các DTO, population, null semantics và quyền truy cập được mô tả tại
+[Admin Insights](./admin-insights.md) và [LMI](./lmi.md). API hiện vẫn không
+cung cấp uptime, trạng thái background jobs hoặc nhật ký lỗi vận hành; không
+diễn giải thống kê recommendation log thành lượt xem hay tỷ lệ tuyển dụng.
 
 Đặc tả activity, A06 audit và migration V7 được ghi riêng trong
 [hợp đồng Activity và Audit](./admin-observability.md).

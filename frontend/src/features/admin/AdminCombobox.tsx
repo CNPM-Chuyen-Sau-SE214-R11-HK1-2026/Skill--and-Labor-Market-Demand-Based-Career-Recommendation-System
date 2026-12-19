@@ -88,11 +88,11 @@ export function AdminCombobox(props: Props) {
                     aria-selected={props.selectedId === item.id} data-highlighted={i === index}
                     onMouseDown={event => event.preventDefault()} onClick={() => choose(item)}>{item.label}</li>)}
             </ul>
-            {props.error ? <button type="button" className={styles.secondary} onClick={() => { props.onRetry(); input.current?.focus(); }}>Thử lại</button>
+            {props.error ? <button type="button" className={styles.secondary} onMouseDown={event => event.preventDefault()} onClick={() => { props.onRetry(); input.current?.focus(); }}>Thử lại</button>
                 : <div className={styles.occupationPager}>
-                    <button type="button" className={styles.secondary} disabled={props.loading || !props.page} onClick={() => changePage(props.page - 1)}>Trang trước</button>
+                    <button type="button" className={styles.secondary} disabled={props.loading || !props.page} onMouseDown={event => event.preventDefault()} onClick={() => changePage(props.page - 1)}>Trang trước</button>
                     <span>Trang {props.page + 1}</span>
-                    <button type="button" className={styles.secondary} disabled={props.loading || !props.hasNext} onClick={() => changePage(props.page + 1)}>Trang sau</button>
+                    <button type="button" className={styles.secondary} disabled={props.loading || !props.hasNext} onMouseDown={event => event.preventDefault()} onClick={() => changePage(props.page + 1)}>Trang sau</button>
                 </div>}
         </div>}
     </div>;
