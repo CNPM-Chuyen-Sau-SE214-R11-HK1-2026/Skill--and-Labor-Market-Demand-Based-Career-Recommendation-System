@@ -49,11 +49,12 @@ Xác minh trạng thái thực tế, chạy lại quality gates, đóng gói cá
 | Fetch, push và cập nhật PR | PASS | Các commit mới được đẩy lên `feature/admin-redesign`; PR #35 được cập nhật. PR tạm chuyển Draft khi coverage gate đỏ; không merge. SHA/URL nằm trong checkpoint. |
 | CI GitHub của head `6252cd4` | FAIL / PASS / PASS | Backend unit + PostgreSQL IT tests qua nhưng JaCoCo Admin 79% dưới gate 80%; frontend và Docker API integration PASS. PR được chuyển Draft. Test coverage mới đã thêm; cần kết quả CI của commit tiếp theo. |
 | CI GitHub của head `e21e10d` | PASS / PASS / PASS | Backend unit/PostgreSQL IT/JaCoCo, Frontend TypeScript/Vite và Docker API integration đều PASS. |
+| CI GitHub của head `d957009` | PASS / PASS / PASS | Xác minh đủ ba checks trên handoff head cuối. PR #35 được chuyển Ready for Review; merge state `CLEAN`, không merge. |
 | API/PostgreSQL và React browser | PASS trong phạm vi được ghi tại [DevLog chức năng](2026-12-19-admin-v2-functional-evidence.md) | Không chạy lại trong phiên tích hợp. JWT hết hạn tự nhiên trên giao diện chưa được thực hiện. |
 
 ## 6. Công việc tồn đọng (Outstanding Work)
 
-- Chờ CI của commit handoff tài liệu cuối và review từ thành viên khác; chỉ chuyển PR khỏi Draft sau khi xác minh checks của HEAD mới.
+- Chờ review của thành viên khác. Các checks CI trên head `d957009` đã PASS; JWT hết hạn tự nhiên trong UI vẫn NOT RUN.
 - JWT hết hạn tự nhiên trong UI: NOT RUN; kiểm tra session vô hiệu hóa trong mutation đã có bằng chứng lịch sử.
 - Zoom 200% được xác minh cho màn hình LMI theo DevLog chức năng; không mở rộng tuyên bố sang toàn bộ màn hình.
 - Đối chiếu chính thức UC-30/UC-31 với danh mục use case của báo cáo.
