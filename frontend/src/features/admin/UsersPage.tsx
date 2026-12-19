@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { adminApi, adminError } from './adminApi';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ActionButton, OperationNotice } from './AdminActions';
+import { mutationFeedback } from './mutationFeedback';
 import type { AdminUser } from './model';
 import type { PageResponse } from '../occupations/types/occupation.types';
 import styles from './Admin.module.css';
 
 const roleName = { ROLE_ADMIN: 'Quản trị', ROLE_CANDIDATE: 'Ứng viên' };
+const statusName = (active: boolean) => active ? 'Được phép truy cập' : 'Đã khóa';
 type Change = { kind: 'status' | 'role'; target: AdminUser };
 
 export default function UsersPage() {
@@ -66,6 +69,7 @@ export default function UsersPage() {
     async function submitChange() {
         if (!change || lock.current || change.target.id === user?.id) return;
         const { target, kind } = change;
+        const verb = kind === 'role' ? 'đổi vai trò' : target.active ? 'vô hiệu hóa' : 'kích hoạt';
         lock.current = true;
         setBusy(true);
         setActionError('');
@@ -73,11 +77,14 @@ export default function UsersPage() {
             if (kind === 'status') await adminApi.status(target.id, !target.active);
             else await adminApi.role(target.id, oppositeRole(target));
             setChange(null);
-            setMessage(kind === 'role' ? 'Đã cập nhật vai trò.' : 'Đã cập nhật trạng thái.');
+            const transition = kind === 'role'
+                ? `${roleName[target.role]} → ${roleName[oppositeRole(target)]}`
+                : `${statusName(target.active)} → ${statusName(!target.active)}`;
+            setMessage(`Đã ${verb} tài khoản ${target.email} (${transition}).`);
             setVersion(v => v + 1);
             requestAnimationFrame(() => reloadButton.current?.focus());
         } catch (err) {
-            setActionError(adminError(err));
+            setActionError(mutationFeedback(`${verb} tài khoản ${target.email}`, err, adminError(err)));
         } finally {
             lock.current = false;
             setBusy(false);
@@ -109,7 +116,7 @@ export default function UsersPage() {
                     <button ref={reloadButton} type="button" className={styles.secondary}
                         onClick={() => setVersion(v => v + 1)}>Tải lại</button>
                 </div>
-                {message && <p className={styles.success} role="status">{message}</p>}
+                <OperationNotice tone="success">{message}</OperationNotice>
                 {loading && <p role="status">Đang tải…</p>}
                 {!loading && error && <p className={styles.error} role="alert">{error}</p>}
                 {!loading && !error && data && (
@@ -125,12 +132,11 @@ export default function UsersPage() {
                                             <td><span className={styles.statusBadge} data-disabled={!target.active}>{target.active ? 'Được phép truy cập' : 'Đã khóa'}</span></td>
                                             <td>{target.id === user?.id ? 'Tài khoản của bạn' : (
                                                 <div className={styles.actions}>
-                                                    <button type="button" className={styles.secondary}
+                                                    <ActionButton tone={target.active ? 'destructive' : 'positive'}
                                                         onClick={() => ask(target, 'status')}>
                                                         {target.active ? 'Vô hiệu hóa' : 'Kích hoạt'}
-                                                    </button>
-                                                    <button type="button" className={styles.secondary}
-                                                        onClick={() => ask(target, 'role')}>Đổi vai trò</button>
+                                                    </ActionButton>
+                                                    <ActionButton tone="warning" onClick={() => ask(target, 'role')}>Đổi vai trò</ActionButton>
                                                 </div>
                                             )}</td>
                                         </tr>
@@ -149,10 +155,13 @@ export default function UsersPage() {
                 )}
             </section>
             {change && (
-                <ConfirmDialog title={change.kind === 'role' ? 'Đổi vai trò' : 'Đổi trạng thái tài khoản'}
+                <ConfirmDialog title={change.kind === 'role' ? 'Đổi vai trò' : change.target.active ? 'Vô hiệu hóa tài khoản' : 'Kích hoạt tài khoản'}
+                    tone={change.kind === 'role' ? 'warning' : change.target.active ? 'destructive' : 'positive'}
                     prompt={change.kind === 'role'
-                        ? `Chuyển ${change.target.email} sang vai trò ${roleName[oppositeRole(change.target)]}?`
-                        : `${change.target.active ? 'Vô hiệu hóa' : 'Kích hoạt'} ${change.target.email}?`}
+                        ? `Đổi vai trò ${change.target.email} từ ${roleName[change.target.role]} sang ${roleName[oppositeRole(change.target)]}? ${change.target.role === 'ROLE_ADMIN' ? 'Tài khoản sẽ mất quyền vào khu vực quản trị.' : 'Tài khoản sẽ có quyền quản trị người dùng và dữ liệu hệ thống.'}`
+                        : change.target.active
+                            ? `Vô hiệu hóa ${change.target.email}? Tài khoản sẽ không đăng nhập được và các yêu cầu cần xác thực sẽ bị từ chối.`
+                            : `Kích hoạt ${change.target.email}? Tài khoản có thể đăng nhập và sử dụng các chức năng theo vai trò hiện tại.`}
                     busy={busy} error={actionError} onCancel={() => setChange(null)}
                     onConfirm={() => void submitChange()} />
             )}

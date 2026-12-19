@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 import { adminApi, adminError } from './adminApi';
 import type { AuditEvent } from './adminApi';
-import { actionLabel, targetLabel, auditSummary, auditDateBounds } from './auditLabels';
+import { actionLabel, auditDateBounds } from './auditLabels';
+import { AuditAction, AuditDetails, AuditOutcome, AuditTime, auditTarget } from './AuditPresentation';
 import styles from './Admin.module.css';
 
-export default function AuditPage() {
+export function AuditLog({ fixedAction }: { fixedAction?: string }) {
     const [page, setPage] = useState(0); const [actor, setActor] = useState(''); const [action, setAction] = useState('');
     const [result, setResult] = useState<{ scope: string; events: AuditEvent[]; total: number }>();
     const [from, setFrom] = useState(''); const [to, setTo] = useState(''); const [outcome, setOutcome] = useState('');
     const [request, setRequest] = useState<{ key: string; error?: string }>();
     const [attempt, setAttempt] = useState(0);
-    const scope = JSON.stringify([page, actor.trim(), action, from, to, outcome]);
+    const [selected, setSelected] = useState<AuditEvent>();
+    const selectedAction = fixedAction ?? action;
+    const scope = JSON.stringify([page, actor.trim(), selectedAction, from, to, outcome]);
     const key = JSON.stringify([scope, attempt]);
     const current = result?.scope === scope ? result : undefined;
     const { events, total } = current ?? { events: [], total: 0 };
@@ -23,7 +26,7 @@ export default function AuditPage() {
         const controller = new AbortController();
         const timer = window.setTimeout(() => {
             adminApi.auditEvents({
-                page, size: 20, actor: actor.trim() || undefined, action: action || undefined,
+                page, size: 20, actor: actor.trim() || undefined, action: selectedAction || undefined,
                 from: range.from, to: range.to, outcome: outcome || undefined,
             }, controller.signal).then(data => {
                 if (controller.signal.aborted) return;
@@ -34,25 +37,47 @@ export default function AuditPage() {
             });
         }, 250);
         return () => { window.clearTimeout(timer); controller.abort(); };
-    }, [page, actor, action, from, to, outcome, scope, key]);
-    return <div className={styles.page}><header className={styles.heading}><h1>Nhật ký hệ thống</h1></header>
+    }, [page, actor, selectedAction, from, to, outcome, scope, key]);
+    return <>
         <section className={styles.panel} aria-label="Bộ lọc nhật ký">
             <div className={styles.toolbar}>
                 <label className={styles.field}>Người thực hiện<input value={actor} onChange={e => { setActor(e.target.value); setPage(0); }} placeholder="Email hoặc admin#ID trong nhật ký" /></label>
-                <label className={styles.field}>Hành động<select value={action} onChange={e => { setAction(e.target.value); setPage(0); }}><option value="">Tất cả hành động</option>{['USER_STATUS_CHANGED','USER_ROLE_CHANGED','OCCUPATION_CREATED','OCCUPATION_UPDATED','OCCUPATION_DELETED','SKILL_CREATED','SKILL_UPDATED','SKILL_DELETED','OCCUPATION_SKILL_ASSIGNED','OCCUPATION_SKILL_UPDATED','OCCUPATION_SKILL_REMOVED','LMI_BATCH_IMPORTED'].map(x => <option key={x} value={x}>{actionLabel(x)}</option>)}</select></label>
+                {!fixedAction && <label className={styles.field}>Hành động<select value={action} onChange={e => { setAction(e.target.value); setPage(0); }}><option value="">Tất cả hành động</option>{['USER_STATUS_CHANGED','USER_ROLE_CHANGED','OCCUPATION_CREATED','OCCUPATION_UPDATED','OCCUPATION_DELETED','SKILL_CREATED','SKILL_UPDATED','SKILL_DELETED','OCCUPATION_SKILL_ASSIGNED','OCCUPATION_SKILL_UPDATED','OCCUPATION_SKILL_REMOVED','LMI_BATCH_IMPORTED'].map(x => <option key={x} value={x}>{actionLabel(x)}</option>)}</select></label>}
                 <label className={styles.field}>Từ ngày<input type="date" aria-invalid={Boolean(bounds.error)} value={from} onChange={e=>{setFrom(e.target.value);setPage(0);}} /></label>
                 <label className={styles.field}>Đến ngày<input type="date" aria-invalid={Boolean(bounds.error)} value={to} onChange={e=>{setTo(e.target.value);setPage(0);}} /></label>
-                <label className={styles.field}>Kết quả<select value={outcome} onChange={e=>{setOutcome(e.target.value);setPage(0);}}><option value="">Tất cả kết quả</option><option value="SUCCESS">Thành công</option></select></label>
+                {!fixedAction && <label className={styles.field}>Kết quả<select value={outcome} onChange={e=>{setOutcome(e.target.value);setPage(0);}}><option value="">Tất cả kết quả</option><option value="SUCCESS">Thành công</option></select></label>}
                 <button className={styles.secondary} type="button" disabled={loading || Boolean(bounds.error)} onClick={() => setAttempt(x => x + 1)}>Làm mới</button>
             </div>
             {bounds.error && <p className={styles.error} role="alert">{bounds.error}</p>}
             {error && <div className={styles.error} role="alert">{current && events.length > 0 ? 'Đang hiển thị dữ liệu từ lần tải trước. ' : ''}{error} <button className={styles.secondary} onClick={() => setAttempt(x => x + 1)}>Thử lại</button></div>}
             {loading && <p role="status" className={styles.loadingState}>{events.length ? 'Đang làm mới nhật ký…' : 'Đang tải nhật ký…'}</p>}
-            {!bounds.error && !events.length && !loading && !error && current && <div className={styles.emptyState}><strong>Chưa có nhật ký</strong><p>Các thao tác quản trị thành công sẽ xuất hiện tại đây.</p></div>}
+            {!bounds.error && !events.length && !loading && !error && current && <div className={styles.emptyState}><strong>Không có sự kiện phù hợp</strong><p>{fixedAction ? 'Các lô đã nhập thành công sẽ xuất hiện tại đây.' : 'Các thao tác quản trị thành công sẽ xuất hiện tại đây.'}</p></div>}
             {!bounds.error && events.length > 0 && <>
                 <p className={styles.muted}>{total.toLocaleString('vi-VN')} sự kiện</p>
-                <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bảng nhật ký hệ thống"><table className={styles.table}><thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Hành động</th><th>Đối tượng</th><th>Kết quả</th><th>Chi tiết</th></tr></thead><tbody>{events.map(event => <tr key={event.id}><td>{new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'medium' }).format(new Date(event.occurredAt))}</td><td>{event.actorLabel}</td><td>{actionLabel(event.actionCode)}</td><td>{targetLabel(event.targetType)} {event.targetId ?? ''}</td><td><span className={styles.statusBadge}>Thành công</span></td><td>{auditSummary(event.actionCode, event.summary)}</td></tr>)}</tbody></table></div>
+                <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bảng nhật ký hệ thống">
+                    <table className={`${styles.table} ${styles.auditTable}`}>
+                        <thead><tr><th scope="col">Thời gian</th><th scope="col">Người thực hiện</th><th scope="col">Hành động</th><th scope="col">Đối tượng</th><th scope="col">Kết quả</th><th scope="col">Chi tiết</th></tr></thead>
+                        <tbody>{events.map(event => <tr key={event.id}>
+                            <td><AuditTime value={event.occurredAt} /></td>
+                            <td>{event.actorLabel}</td>
+                            <td><AuditAction code={event.actionCode} /></td>
+                            <td>{auditTarget(event)}</td>
+                            <td><AuditOutcome event={event} /></td>
+                            <td><button type="button" className={styles.secondary} aria-label={`Xem chi tiết sự kiện #${event.id}`}
+                                onClick={() => setSelected(event)}>Xem</button></td>
+                        </tr>)}</tbody>
+                    </table>
+                </div>
                 <div className={styles.pager}><span>Trang {page + 1}</span><div className={styles.actions}><button className={styles.secondary} disabled={loading || Boolean(error) || page === 0} onClick={() => setPage(p => p - 1)}>Trước</button><button className={styles.secondary} disabled={loading || Boolean(error) || (page + 1) * 20 >= total} onClick={() => setPage(p => p + 1)}>Tiếp</button></div></div>
             </>}
-        </section></div>;
+        </section>
+        {selected && <AuditDetails event={selected} onClose={() => setSelected(undefined)} />}
+    </>;
+}
+
+export default function AuditPage() {
+    return <div className={styles.page}>
+        <header className={styles.heading}><h1>Nhật ký hệ thống</h1></header>
+        <AuditLog />
+    </div>;
 }

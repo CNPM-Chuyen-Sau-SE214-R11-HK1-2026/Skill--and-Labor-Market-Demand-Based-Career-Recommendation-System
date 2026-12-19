@@ -1,16 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { AdminPreferencesProvider, useAdminPreferences } from '../features/admin/AdminPreferencesContext';
 import styles from './AdminLayout.module.css';
 
-const navigation: { to: string; label: string; icon: keyof typeof iconPaths; end?: boolean }[] = [
-  { to: '/admin', label: 'Tổng quan', icon: 'overview', end: true },
-  { to: '/admin/users', label: 'Người dùng', icon: 'account' },
-  { to: '/admin/taxonomy', label: 'Danh mục nghề & kỹ năng', icon: 'catalog' },
-  { to: '/admin/lmi', label: 'Dữ liệu thị trường (LMI)', icon: 'chart' },
-  { to: '/admin/audit', label: 'Nhật ký hệ thống', icon: 'log' },
+type NavigationItem = { to: string; label: string; icon: keyof typeof iconPaths; end?: boolean };
+const navigation: { label: string; items: NavigationItem[] }[] = [
+  { label: 'Không gian làm việc', items: [{ to: '/admin', label: 'Tổng quan', icon: 'overview', end: true }] },
+  { label: 'Quản lý nghiệp vụ', items: [
+    { to: '/admin/users', label: 'Người dùng', icon: 'account' },
+    { to: '/admin/taxonomy', label: 'Danh mục nghề & kỹ năng', icon: 'catalog' },
+    { to: '/admin/lmi', label: 'Dữ liệu thị trường', icon: 'chart' },
+    { to: '/admin/data-quality', label: 'Chất lượng dữ liệu', icon: 'catalog' },
+  ] },
+  { label: 'Vận hành hệ thống', items: [
+    { to: '/admin/audit', label: 'Nhật ký hệ thống', icon: 'log' },
+    { to: '/admin/settings', label: 'Cài đặt', icon: 'settings' },
+  ] },
 ];
-const labels: Record<string, string> = { '/admin':'Tổng quan', '/admin/users':'Người dùng', '/admin/lmi':'Dữ liệu thị trường', '/admin/audit':'Nhật ký hệ thống', '/admin/taxonomy':'Danh mục', '/occupations':'Tra cứu nghề' };
+const labels = new Map(navigation.flatMap(group => group.items.map(item => [item.to, item.label])));
 
 const iconPaths = {
   overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -23,12 +31,19 @@ const iconPaths = {
   expand: 'M9 5l7 7-7 7',
   logout: 'M10 4H4v16h6 M13 8l4 4-4 4 M8 12h12',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6',
+  settings: 'M4 7h16 M4 17h16 M8 4v6 M16 14v6',
 };
 function AdminIcon({ name }: { name: keyof typeof iconPaths }) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={iconPaths[name]} /></svg>;
 }
 
 export const AdminLayout: React.FC = () => {
+  const { user } = useAuth();
+  if (!user) return null;
+  return <AdminPreferencesProvider key={user.id} userId={user.id}><AdminWorkspace /></AdminPreferencesProvider>;
+};
+
+function AdminWorkspace() {
   const { user, logout } = useAuth();
   const accountName = user?.fullName?.trim() || user?.email || 'Tài khoản quản trị';
   const accountInitials = accountName.split(/\s+/).filter(Boolean).map(part => Array.from(part)[0]).filter(Boolean);
@@ -37,13 +52,17 @@ export const AdminLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('careerrec-admin-sidebar-collapsed') === 'true');
-  const [sidebarWidth, setSidebarWidth] = useState(() => { const n=Number(localStorage.getItem('careerrec-admin-sidebar-width')); return Number.isFinite(n)&&n>=208&&n<=320?n:236; });
+  const { preferences, setPreferences } = useAdminPreferences();
+  const { collapsed, sidebarWidth } = preferences;
+  const setCollapsed = (value: React.SetStateAction<boolean>) => {
+    setPreferences(current => ({ ...current, collapsed: typeof value === 'function' ? value(current.collapsed) : value }));
+  };
+  const setSidebarWidth = (value: React.SetStateAction<number>) => {
+    setPreferences(current => ({ ...current, sidebarWidth: typeof value === 'function' ? value(current.sidebarWidth) : value }));
+  };
   const menuButton = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLElement>(null);
 
-  useEffect(() => { localStorage.setItem('careerrec-admin-sidebar-collapsed', String(collapsed)); }, [collapsed]);
-  useEffect(() => { localStorage.setItem('careerrec-admin-sidebar-width', String(sidebarWidth)); }, [sidebarWidth]);
   const [compact, setCompact] = useState(false);
   const [panel, setPanel] = useState<'search' | 'menu' | null>(null);
   const header = useRef<HTMLElement>(null);
@@ -66,7 +85,10 @@ export const AdminLayout: React.FC = () => {
     if (!panel) return;
     panelContent.current?.querySelector<HTMLElement>('input, a, button')?.focus();
     const closeOutside = (event: PointerEvent) => {
-      if (!header.current?.contains(event.target as Node)) setPanel(null);
+      const trigger = (panel === 'search' ? searchButton : globalMenuButton).current;
+      if (event.target instanceof Node && !panelContent.current?.contains(event.target) && !trigger?.contains(event.target)) {
+        setPanel(null);
+      }
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -89,7 +111,7 @@ export const AdminLayout: React.FC = () => {
   ];
 
   const taxonomySkills = location.pathname.startsWith('/admin/taxonomy') && new URLSearchParams(location.search).get('tab') === 'skills';
-  const pageTitle = taxonomySkills ? 'Kỹ năng' : location.pathname === '/admin/taxonomy' ? 'Danh mục nghề' : labels[location.pathname] ?? 'Quản trị';
+  const pageTitle = taxonomySkills ? 'Kỹ năng' : location.pathname === '/admin/taxonomy' ? 'Danh mục nghề' : labels.get(location.pathname) ?? 'Quản trị';
   useEffect(() => {
     document.title = location.pathname.startsWith('/admin') ? `CareerRec — ${pageTitle === 'Tổng quan' ? 'Tổng quan quản trị' : pageTitle}` : 'CareerRec';
     return () => { document.title = 'CareerRec'; };
@@ -129,7 +151,9 @@ export const AdminLayout: React.FC = () => {
   }, [menuOpen]);
 
   return (
-    <div className={`${styles.adminWrapper} ${collapsed ? styles.collapsed : ''} ${compact ? styles.compact : ''}`} style={{'--admin-sidebar-width': `${collapsed ? 72 : sidebarWidth}px`} as React.CSSProperties}>
+    <div className={`${styles.adminWrapper} ${collapsed ? styles.collapsed : ''} ${compact ? styles.compact : ''}`}
+      data-density={preferences.density} data-reduce-motion={preferences.reducedMotion}
+      style={{'--admin-sidebar-width': `${collapsed ? 72 : sidebarWidth}px`} as React.CSSProperties}>
       <a className={styles.skipLink} href="#admin-main">Bỏ qua điều hướng</a>
       <header ref={header} className={styles.topbar}>
         <button ref={menuButton} type="button" className={styles.menuButton} aria-label="Mở điều hướng quản trị" aria-expanded={menuOpen} aria-controls="admin-navigation" onClick={() => { setPanel(null); setMenuOpen(true); }}>
@@ -141,9 +165,13 @@ export const AdminLayout: React.FC = () => {
         </nav>
         <div className={styles.headerTools}>
           <button ref={searchButton} type="button" aria-label="Tìm nghề trong danh mục" aria-expanded={panel === 'search'} aria-controls="admin-header-panel" onClick={() => setPanel(value => value === 'search' ? null : 'search')}><AdminIcon name="search" /></button>
-          <button ref={globalMenuButton} type="button" aria-label="Điều hướng và tài khoản" aria-expanded={panel === 'menu'} aria-controls="admin-header-panel" onClick={() => setPanel(value => value === 'menu' ? null : 'menu')}><AdminIcon name="account" /></button>
+          <button ref={globalMenuButton} type="button" aria-label="Tài khoản cá nhân" aria-expanded={panel === 'menu'} aria-controls="admin-header-panel" onClick={() => setPanel(value => value === 'menu' ? null : 'menu')}><span className={styles.headerAvatar} aria-hidden="true">{avatarLabel}</span></button>
         </div>
-        {panel && <div id="admin-header-panel" className={styles.headerPanel} ref={panelContent}>
+        {panel && <div id="admin-header-panel" className={styles.headerPanel} ref={panelContent}
+          onBlur={event => {
+            const trigger = (panel === 'search' ? searchButton : globalMenuButton).current;
+            if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget) && event.relatedTarget !== trigger) setPanel(null);
+          }}>
           {panel === 'search' ? <form role="search" onSubmit={event => {
             event.preventDefault();
             const query = String(new FormData(event.currentTarget).get('q') ?? '').trim();
@@ -154,8 +182,14 @@ export const AdminLayout: React.FC = () => {
             <label htmlFor="admin-global-search">Tìm nghề trong danh mục</label>
             <div><input id="admin-global-search" name="q" type="search" required /><button type="submit">Tìm kiếm</button></div>
           </form> : <>
-            <strong>{user?.fullName || 'Quản trị viên'}</strong>
-            <nav aria-label="Liên kết chính">{globalLinks.map(([to, label]) => <Link key={to} to={to}>{label}</Link>)}</nav>
+            <div className={styles.accountPanelIdentity}>
+              <span className={styles.avatar} aria-hidden="true">{avatarLabel}</span>
+              <div><strong>{accountName}</strong><small>{roleLabel}</small></div>
+            </div>
+            <nav aria-label="Tài khoản cá nhân">
+              <Link to="/admin/settings#ho-so">Thông tin tài khoản</Link>
+              <Link to="/admin/settings">Cài đặt cá nhân</Link>
+            </nav>
             <button type="button" onClick={logout}>Đăng xuất</button>
           </>}
         </div>}
@@ -165,17 +199,19 @@ export const AdminLayout: React.FC = () => {
         <button type="button" className={styles.collapseButton} aria-label={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'} title={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'} onClick={() => setCollapsed(value => !value)}>
           <span aria-hidden="true"><AdminIcon name={collapsed ? 'expand' : 'collapse'} /></span><span className={styles.navLinkText}>{collapsed ? 'Mở rộng' : 'Thu gọn'}</span>
         </button>
-        <p className={styles.sidebarLabel}>QUẢN TRỊ HỆ THỐNG</p>
-        <nav className={styles.navGroup}>
-          {navigation.map(({ to, label, icon, end }) => (
+        {navigation.map(group => <nav key={group.label} className={styles.navGroup} aria-label={group.label}>
+          <p className={styles.sidebarLabel}>{group.label}</p>
+          {group.items.map(({ to, label, icon, end }) => (
             <NavLink key={to} end={end} to={to} aria-label={label} title={collapsed ? label : undefined} className={styles.navLink} onClick={() => setMenuOpen(false)}>
               <span className={styles.navIcon} aria-hidden="true"><AdminIcon name={icon} /></span><span className={styles.navLinkText}>{label}</span>
             </NavLink>
           ))}
-          <Link to="/occupations" className={styles.navLink} onClick={() => setMenuOpen(false)} title="Tra cứu nghề">
-            <span className={styles.navIcon} aria-hidden="true"><AdminIcon name="search" /></span><span className={styles.navLinkText}>Tra cứu nghề</span>
-          </Link>
-        </nav>
+        </nav>)}
+        {menuOpen && <nav className={styles.navGroup} aria-label="Điều hướng chính">
+          <p className={styles.sidebarLabel}>Ứng dụng</p>
+          {globalLinks.slice(0, 2).map(([to, label]) => <Link key={to} to={to} className={styles.navLink}
+            onClick={() => setMenuOpen(false)}>{label}</Link>)}
+        </nav>}
         <div className={styles.sidebarFooter} role="group" aria-label={`Tài khoản: ${accountName}, ${roleLabel}`}>
           <span className={styles.avatar} title={accountName} aria-hidden="true">{avatarLabel}</span>
           <span className={styles.userMeta}><strong title={accountName}>{accountName}</strong><small>{roleLabel}</small></span>

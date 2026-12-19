@@ -80,7 +80,7 @@
 .breadcrumb { margin: 0 clamp(16px, 3vw, 38px); min-height: 32px; flex-wrap: wrap; }
 .sidebarLabel { margin-top: 12px; }
 @keyframes brandEnter { from { opacity: 0; transform: translateY(-7px); } to { opacity: 1; transform: translateY(0); } }
-@media (max-width:1050px) { .globalNav { display: none; } }
+@media (max-width:960px) { .globalNav { display: none; } }
 @media (max-width:960px) {
   .topbar { top: 8px; margin-inline: 8px; height: 64px; gap: 6px; }
   .compact .topbar { height: 58px; }
@@ -108,6 +108,28 @@
 .sidebarFooter .logoutBtn { flex-shrink: 0; color: var(--cr-danger); }
 .sidebarFooter .logoutBtn:hover { background: var(--cr-danger-bg); }
 .navGroup { margin-bottom: 20px; }
+.navGroup .sidebarLabel { margin-block: 0 3px; text-transform: uppercase; }
+.collapsed .navGroup + .navGroup { border-top: 1px solid var(--cr-border); padding-top: 8px; }
+.headerAvatar {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--cr-soft);
+  color: var(--cr-navy);
+  font-size: .75rem;
+  font-weight: 750;
+}
+.accountPanelIdentity { display: flex; align-items: center; gap: 10px; }
+.accountPanelIdentity > div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.accountPanelIdentity small { color: var(--cr-muted); }
+.adminWrapper[data-reduce-motion="true"] *,
+.adminWrapper[data-reduce-motion="true"] *::before,
+.adminWrapper[data-reduce-motion="true"] *::after {
+  animation-duration: 0s !important;
+  transition-duration: 0s !important;
+}
 .collapsed .sidebarFooter { padding: 10px 4px; }
 @media (max-width: 960px) {
   .collapsed .sidebarFooter { flex-wrap: nowrap; justify-content: flex-start; padding: 12px 10px; }

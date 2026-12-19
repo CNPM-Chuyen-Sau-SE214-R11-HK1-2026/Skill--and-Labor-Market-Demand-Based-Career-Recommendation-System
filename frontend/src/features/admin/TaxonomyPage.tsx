@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { adminApi, adminError } from './adminApi';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ActionButton, OperationNotice } from './AdminActions';
+import { mutationFeedback } from './mutationFeedback';
 import { OccupationSkillsDialog } from './OccupationSkillsDialog';
 import { TaxonomyEditDialog } from './TaxonomyEditDialog';
 import { taxonomyRequestKey, currentResult, deleteCatalogItem, type CatalogKind as Kind } from './adminReadScope';
@@ -79,6 +81,7 @@ export default function TaxonomyPage() {
 
     async function remove() {
         if (!deletion || lock.current) return;
+        const target = `${labels[deletion.kind]} “${deletion.row.label}” (${deletion.row.code})`;
         lock.current = true;
         setBusy(true);
         setDeleting(true);
@@ -86,9 +89,9 @@ export default function TaxonomyPage() {
         try {
             await deleteCatalogItem(adminApi, deletion.kind, deletion.row.id);
             setDeletion(null);
-            notify(`Đã xóa ${labels[deletion.kind]}.`);
+            notify(`Đã xóa ${target}.`);
         } catch (err) {
-            setDeleteError(adminError(err));
+            setDeleteError(mutationFeedback(`xóa ${target}`, err, adminError(err)));
         } finally {
             lock.current = false;
             setBusy(false);
@@ -117,7 +120,7 @@ export default function TaxonomyPage() {
                         onClick={() => { setMessage(''); setEdit({ kind }); }}>Thêm {labels[kind]}</button>
                 </div>
                 {kind === 'skill' && <p className={styles.muted}>Tìm kiếm và phân trang kỹ năng được thực hiện trên danh mục đã tải về.</p>}
-                {message && <p className={styles.success} role="status">{message}</p>}
+                <OperationNotice tone="success">{message}</OperationNotice>
                 {loading && <p role="status">Đang tải…</p>}
                 {!loading && error && <p role="alert" className={styles.error}>{error}</p>}
                 {!loading && !error && (rows.length ? (
@@ -129,18 +132,17 @@ export default function TaxonomyPage() {
                                     <tr key={row.id}>
                                         <td>{row.code}</td><td>{row.label}</td><td>{row.group ?? '—'}</td>
                                         <td><div className={styles.actions}>
-                                            <button type="button" className={styles.secondary}
-                                                onClick={() => { setMessage(''); setEdit({ kind, row }); }}>Sửa</button>
+                                            <ActionButton tone="edit"
+                                                onClick={() => { setMessage(''); setEdit({ kind, row }); }}>Sửa</ActionButton>
                                             {kind === 'occupation' && (
-                                                <button type="button" className={styles.secondary}
-                                                    onClick={() => setMapping(row)}>Gán kỹ năng</button>
+                                                <ActionButton tone="edit" onClick={() => setMapping(row)}>Gán kỹ năng</ActionButton>
                                             )}
-                                            <button type="button" className={styles.secondary}
+                                            <ActionButton tone="destructive"
                                                 onClick={() => {
                                                     setMessage('');
                                                     setDeleteError('');
                                                     setDeletion({ kind, row });
-                                                }}>Xóa</button>
+                                                }}>Xóa</ActionButton>
                                         </div></td>
                                     </tr>
                                 ))}</tbody>
@@ -158,11 +160,14 @@ export default function TaxonomyPage() {
             </section>
             {edit && (
                 <TaxonomyEditDialog kind={edit.kind} row={edit.row} onClose={() => setEdit(null)}
-                    onSaved={() => { setEdit(null); notify(`Đã lưu ${labels[edit.kind]}.`); }} />
+                    onSaved={(label, code) => {
+                        setEdit(null);
+                        notify(`Đã ${edit.row ? 'cập nhật' : 'tạo'} ${labels[edit.kind]} “${label}” (${code}).`);
+                    }} />
             )}
             {mapping && <OccupationSkillsDialog occupation={mapping} onClose={() => setMapping(null)} />}
             {deletion && (
-                <ConfirmDialog title={`Xóa ${labels[deletion.kind]}`}
+                <ConfirmDialog title={`Xóa ${labels[deletion.kind]}`} tone="destructive"
                     prompt={deletion.kind === 'occupation'
                         ? `Xóa nghề nghiệp “${deletion.row.label}” (${deletion.row.code})? Cơ sở dữ liệu sẽ xóa cả ánh xạ kỹ năng, bản ghi LMI, lịch sử gợi ý và nghề đã lưu liên quan.`
                         : `Xóa kỹ năng “${deletion.row.label}” (${deletion.row.code})? Cơ sở dữ liệu sẽ xóa cả ánh xạ kỹ năng nghề và khai báo kỹ năng hồ sơ ứng viên liên quan.`}

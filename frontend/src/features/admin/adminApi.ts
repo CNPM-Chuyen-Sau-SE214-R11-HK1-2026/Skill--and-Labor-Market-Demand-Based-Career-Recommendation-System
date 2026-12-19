@@ -14,6 +14,20 @@ export const adminApi = {
         (await apiClient.get<PageResponse<AuditEvent>>('/admin/audit-events', { params, signal })).data,
     importLmi: async (items: LmiItem[]) =>
         parseLmiResult((await apiClient.post<unknown>('/admin/lmi/import', { items })).data),
+    lmiRecords: async (params: { query: string; region: string; snapshotDate?: string; page: number; size: number }, signal?: AbortSignal) =>
+        (await apiClient.get<PageResponse<AdminLmiRecord>>('/admin/lmi/records', { params, signal })).data,
+    lmiRegions: async (signal?: AbortSignal) =>
+        (await apiClient.get<string[]>('/admin/lmi/regions', { signal })).data,
+    lmiRanking: async (params: { region: string; snapshotDate: string }, signal?: AbortSignal) =>
+        (await apiClient.get<AdminLmiRecord[]>('/admin/lmi/ranking', { params, signal })).data,
+    dataQuality: async (signal?: AbortSignal) =>
+        (await apiClient.get<AdminDataQuality>('/admin/data-quality', { signal })).data,
+    qualityIssues: async (params: { issue: QualityIssue; query: string; page: number }, signal?: AbortSignal) =>
+        (await apiClient.get<PageResponse<QualityItem>>('/admin/data-quality/issues', { params, signal })).data,
+    recommendationAnalytics: async (days: number, signal?: AbortSignal) =>
+        (await apiClient.get<RecommendationAnalytics>('/admin/analytics/recommendations', { params: { days }, signal })).data,
+    backendHealth: async (signal?: AbortSignal) =>
+        (await apiClient.get<{ status: string }>('../health', { signal })).data,
     users: async (params: {
         email?: string;
         role?: string;
@@ -65,6 +79,32 @@ export const adminApi = {
 export interface AuditEvent {
     id: number; occurredAt: string; actorId: number; actorLabel: string; actionCode: string;
     targetType: string; targetId: string | null; outcome: 'SUCCESS'; summary: string;
+}
+
+export interface AdminLmiRecord {
+    id: number;
+    occupationId: number;
+    occupationCode: string;
+    occupationTitle: string;
+    region: string;
+    snapshotDate: string;
+    demandScore: number;
+    openJobPostingsCount: number;
+    growthRatePct: number | null;
+    competitiveIndex: number | null;
+    updatedAt: string;
+}
+
+export type QualityIssue = 'OCCUPATION_WITHOUT_SKILLS' | 'OCCUPATION_WITHOUT_LMI' | 'SKILL_WITHOUT_OCCUPATIONS';
+export interface QualityItem { id: number; code: string; label: string }
+export interface AggregateCount { code: string | null; label: string | null; count: number }
+export interface AdminDataQuality {
+    occupationsWithoutSkills: number; occupationsWithoutLmi: number; unusedSkills: number;
+    occupationGroups: AggregateCount[]; skillTypes: AggregateCount[]; lmiRecords: number;
+    oldestSnapshot: string | null; newestSnapshot: string | null; generatedAt: string;
+}
+export interface RecommendationAnalytics {
+    from: string; to: string; loggedResults: number; averageScore: number | null; topOccupations: AggregateCount[];
 }
 
 export function adminError(error: unknown): string {

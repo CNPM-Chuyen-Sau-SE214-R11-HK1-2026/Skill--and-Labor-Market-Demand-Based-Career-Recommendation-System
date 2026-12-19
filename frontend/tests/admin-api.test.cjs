@@ -55,6 +55,29 @@ test('Users without filters keeps optional parameters absent', async () => {
   assert.deepEqual(Object.keys(calls[0][2].params), ['page', 'size']);
 });
 
+test('Danh sách LMI gửi bộ lọc, trang và tín hiệu hủy đến máy chủ', async () => {
+  const { api, calls, page } = adapter();
+  const params = { query: 'SOC-15', region: 'HANOI', snapshotDate: '2026-12-01', page: 1, size: 20 };
+  const signal = new AbortController().signal;
+  assert.equal(await api.lmiRecords(params, signal), page);
+  assert.equal(calls[0][1], '/admin/lmi/records');
+  assert.equal(calls[0][2].params, params);
+  assert.equal(calls[0][2].signal, signal);
+});
+
+test('Xếp hạng và chất lượng dữ liệu gọi endpoint tổng hợp riêng', async () => {
+  const { api, calls } = adapter();
+  await api.lmiRanking({ region: 'NATIONAL', snapshotDate: '2026-12-01' });
+  await api.qualityIssues({ issue: 'OCCUPATION_WITHOUT_SKILLS', query: 'SOC', page: 2 });
+  await api.recommendationAnalytics(90);
+  assert.deepEqual(calls.map(call => call[1]), [
+    '/admin/lmi/ranking', '/admin/data-quality/issues', '/admin/analytics/recommendations',
+  ]);
+  assert.equal(calls[0][2].params.snapshotDate, '2026-12-01');
+  assert.equal(calls[1][2].params.page, 2);
+  assert.equal(calls[2][2].params.days, 90);
+});
+
 test('Role and occupation-skill APIs from main survive conflict resolution', async () => {
   const { api, calls } = adapter();
   await api.role(12, 'ROLE_CANDIDATE');

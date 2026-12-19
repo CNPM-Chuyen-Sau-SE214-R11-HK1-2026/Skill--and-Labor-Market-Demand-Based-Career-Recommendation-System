@@ -51,3 +51,10 @@ test('Chỉ bản hiển thị mô tả vai trò và trạng thái được Vi�
     assert.equal(auditSummary('OCCUPATION_SKILL_ASSIGNED', 'Trọng số 0.5; bắt buộc false'), 'Trọng số 0.5; tùy chọn');
     assert.equal(auditSummary('USER_STATUS_CHANGED', 'true → false'), 'Được phép truy cập → Đã khóa');
 });
+
+test('Nhãn trước/sau được dịch mà không làm thay đổi email trong audit', () => {
+    assert.equal(auditSummary('USER_STATUS_CHANGED', 'true@example.test · Trạng thái truy cập: true → false'),
+        'true@example.test · Trạng thái truy cập: Được phép truy cập → Đã khóa');
+    assert.equal(auditSummary('USER_ROLE_CHANGED', 'ROLE_ADMIN@example.test · Vai trò: ROLE_CANDIDATE → ROLE_ADMIN'),
+        'ROLE_ADMIN@example.test · Vai trò: Ứng viên → Quản trị viên');
+});

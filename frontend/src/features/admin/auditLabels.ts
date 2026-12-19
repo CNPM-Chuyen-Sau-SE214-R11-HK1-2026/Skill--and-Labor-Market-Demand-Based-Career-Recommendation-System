@@ -12,10 +12,19 @@ const roles: Record<string, string> = { ROLE_ADMIN: 'Quản trị viên', ROLE_C
 const enabled: Record<string, string> = { true: 'Được phép truy cập', false: 'Đã khóa' };
 
 export function auditSummary(action: string, summary: string) {
-    if (action === 'USER_ROLE_CHANGED') return summary.replace(/\bROLE_(ADMIN|CANDIDATE)\b/g, code => roles[code]);
-    if (action === 'USER_STATUS_CHANGED') return summary.replace(/\b(true|false)\b/gi, value => enabled[value.toLowerCase()]);
+    if (action === 'USER_ROLE_CHANGED') {
+        return summary.replace(/^((?:.* · )?(?:Vai trò:\s*)?)(ROLE_ADMIN|ROLE_CANDIDATE)(\s*→\s*)(ROLE_ADMIN|ROLE_CANDIDATE)$/,
+            (_, prefix: string, from: string, arrow: string, to: string) => prefix + roles[from] + arrow + roles[to]);
+    }
+    if (action === 'USER_STATUS_CHANGED') {
+        return summary.replace(/^((?:.* · )?(?:Trạng thái truy cập:\s*)?)(true|false)(\s*→\s*)(true|false)$/i,
+            (_, prefix: string, from: string, arrow: string, to: string) =>
+                prefix + enabled[from.toLowerCase()] + arrow + enabled[to.toLowerCase()]);
+    }
     if (action === 'OCCUPATION_SKILL_ASSIGNED' || action === 'OCCUPATION_SKILL_UPDATED') {
-        return summary.replace(/bắt buộc (true|false)\b/gi, (_, value: string) =>
+        const offset = summary.lastIndexOf(' · ') + 3;
+        const prefix = offset > 2 ? summary.slice(0, offset) : '';
+        return prefix + summary.slice(prefix.length).replace(/bắt buộc (true|false)\b/gi, (_, value: string) =>
             value.toLowerCase() === 'true' ? 'bắt buộc' : 'tùy chọn');
     }
     return summary;

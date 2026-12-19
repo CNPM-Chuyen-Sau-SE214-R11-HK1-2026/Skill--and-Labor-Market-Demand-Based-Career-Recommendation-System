@@ -5,7 +5,10 @@ import { Link } from 'react-router-dom';
 import { adminApi, adminError } from './adminApi';
 import type { AuditEvent } from './adminApi';
 import { useAuth } from '../../hooks/useAuth';
-import { actionLabel, targetLabel } from './auditLabels';
+import { AuditFeed } from './AuditPresentation';
+import { useAdminPreferences } from './AdminPreferencesContext';
+import { AdminInsights } from './AdminInsights';
+import { regionLabel } from './marketLabels';
 import type { Stats } from './model';
 import type { OccupationMarketPoint, OccupationSummary } from '../occupations/types/occupation.types';
 import { getOccupationLmiHistory } from '../occupations/services/occupationService';
@@ -18,7 +21,7 @@ const metrics: [keyof Stats, string, string][] = [
 ];
 const sections = [
     { to: '/admin/taxonomy', title: 'Danh mục nghề & kỹ năng', text: 'Quản lý danh mục chuẩn và kỹ năng theo nghề.', tone: 'lavender' },
-    { to: '/admin/lmi', title: 'Dữ liệu thị trường', text: 'Kiểm tra và nhập dữ liệu LMI đã được xác thực.', tone: 'mint' },
+    { to: '/admin/lmi', title: 'Dữ liệu thị trường', text: 'Tra cứu, nhập và xem lịch sử dữ liệu LMI.', tone: 'mint' },
     { to: '/admin/users', title: 'Người dùng & quyền', text: 'Tra cứu tài khoản, trạng thái và vai trò.', tone: 'yellow' },
 ];
 const dateLabel = (value: string) => new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
@@ -144,13 +147,9 @@ export default function AdminHome() {
         reloadHistory.current = load;
         setHistoryLoading(true);
         void load();
-        const timer = window.setInterval(load, 30_000);
-        document.addEventListener('visibilitychange', load);
         return () => {
             reloadHistory.current = () => {};
             controller.abort();
-            window.clearInterval(timer);
-            document.removeEventListener('visibilitychange', load);
         };
     }, [occupationId, region, historyKey, validRegion]);
 
@@ -163,9 +162,9 @@ export default function AdminHome() {
     }, [points, region, period]);
     const selectedOccupation = occupations.find(item => String(item.id) === occupationId);
     const regions = regionOptions;
-    const regionLabel = (code: string) => ({ NATIONAL: 'Toàn quốc', HCMC: 'TP. Hồ Chí Minh', HANOI: 'Hà Nội', DANANG: 'Đà Nẵng' } as Record<string, string>)[code] ?? code;
     const resultCount = filteredPoints.length;
 
+    const { preferences: { refreshSeconds } } = useAdminPreferences();
     const refreshVisible = async () => {
         if((refreshLock.current && !refreshController.current?.signal.aborted) || document.visibilityState!=='visible') return;
         refreshLock.current = true;
@@ -196,7 +195,24 @@ export default function AdminHome() {
             }
         }
     };
-    useEffect(()=>{ void refreshVisible(); const id=window.setInterval(()=>{ if(document.visibilityState==='visible') void refreshVisible(); },30_000); const visible=()=>{if(document.visibilityState==='visible') void refreshVisible();}; document.addEventListener('visibilitychange',visible); return()=>{window.clearInterval(id);document.removeEventListener('visibilitychange',visible);refreshController.current?.abort();}; },[]);
+    useEffect(() => {
+        void refreshVisible();
+        return () => refreshController.current?.abort();
+    }, []);
+
+    useEffect(() => {
+        if (!refreshSeconds) return;
+        const refresh = () => {
+            void refreshVisible();
+            void reloadHistory.current();
+        };
+        const id = window.setInterval(refresh, refreshSeconds * 1000);
+        document.addEventListener('visibilitychange', refresh);
+        return () => {
+            window.clearInterval(id);
+            document.removeEventListener('visibilitychange', refresh);
+        };
+    }, [refreshSeconds]);
 
     return <div className={`${styles.page} ${styles.dashboardPage}`}>
         <header className={`${styles.heading} ${styles.dashboardHeading}`}>
@@ -217,7 +233,7 @@ export default function AdminHome() {
 
         <div className={styles.workspaceGrid}>
             <section className={styles.panel} aria-labelledby="lmi-heading">
-                <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>THỊ TRƯỜNG LAO ĐỘNG</span><h2 id="lmi-heading" className={styles.sectionTitle}>Lịch sử nhu cầu</h2><p className={styles.muted}>Theo dõi điểm nhu cầu theo thời gian cho một nghề.</p></div><Link className={styles.textButton} to="/admin/lmi">Nhập dữ liệu <span aria-hidden="true">→</span></Link></div>
+                <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>THỊ TRƯỜNG LAO ĐỘNG</span><h2 id="lmi-heading" className={styles.sectionTitle}>Lịch sử nhu cầu</h2><p className={styles.muted}>Theo dõi điểm nhu cầu theo thời gian cho một nghề.</p></div><Link className={styles.textButton} to="/admin/lmi?tab=import">Nhập dữ liệu <span aria-hidden="true">→</span></Link></div>
                 <div className={styles.filterBar}>
                     <AdminCombobox label="Tìm và chọn nghề" selectedId={occupationId} selectedLabel={selectedOccupationLabel}
                         query={occupationQuery} items={occupations.map(item => ({ id: String(item.id), label: `${item.title} · ${item.code}` }))}
@@ -247,10 +263,13 @@ export default function AdminHome() {
             <aside className={styles.contextRail} aria-label="Công cụ và giới hạn dữ liệu">
                 <section aria-label="Tương tác gần đây"><article className={`${styles.metric} ${styles.activityMetric}`}><span className={styles.metricTop}><span className={styles.metricIcon} aria-hidden="true">◉</span><span className={styles.metricLabel}>Tài khoản tương tác gần đây</span></span><strong>{activeUsers === null ? (activityError ? 'Không tải được' : 'Đang tải…') : activeUsers.toLocaleString('vi-VN')}</strong><small>Trong 5 phút qua</small></article>{activityError && <p role="alert">{activeUsers === null ? 'Không tải được số tài khoản tương tác. ' : 'Số tài khoản tương tác đang hiển thị dữ liệu cũ. '}{activityError}</p>}</section>
                 <section className={`${styles.panel} ${styles.contextPanel}`}><h2 className={styles.sectionTitle}>Công cụ quản trị</h2><div className={styles.shortcutList}>{sections.map(section => <Link key={section.to} to={section.to} className={`${styles.shortcut} ${styles[section.tone]}`}><span><strong>{section.title}</strong><small>{section.text}</small></span><span aria-hidden="true">↗</span></Link>)}<Link to="/admin/audit" className={styles.shortcut}><span><strong>Nhật ký hệ thống</strong><small>{'Xem thao tác quản trị'}</small></span><span aria-hidden="true">↗</span></Link></div></section>
-                <section className={styles.panel}><div className={styles.sectionHeading}><h2 className={styles.sectionTitle}>Hoạt động quản trị gần đây</h2><Link className={styles.textButton} to="/admin/audit">Xem nhật ký</Link></div>{auditError && <p role="alert">{auditEvents ? 'Đang hiển thị dữ liệu cũ. ' : 'Không tải được nhật ký. '}{auditError}</p>}{auditEvents?.length ? <ul className={styles.auditPreview}>{auditEvents.slice(0,6).map(event=><li key={event.id}><strong>{actionLabel(event.actionCode)}</strong><span>{event.actorLabel} · {targetLabel(event.targetType)} {event.targetId ?? ''}</span><small>{new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short'}).format(new Date(event.occurredAt))}</small></li>)}</ul> : auditEvents ? <p className={styles.muted}>Chưa có nhật ký</p> : !auditError && <p role="status">Đang tải nhật ký…</p>}</section>
+                <section className={styles.panel}><div className={styles.sectionHeading}><h2 className={styles.sectionTitle}>Hoạt động quản trị gần đây</h2><Link className={styles.textButton} to="/admin/audit">Xem nhật ký</Link></div>{auditError && <p role="alert">{auditEvents ? 'Đang hiển thị dữ liệu cũ. ' : 'Không tải được nhật ký. '}{auditError}</p>}{auditEvents?.length ? <AuditFeed events={auditEvents} /> : auditEvents ? <p className={styles.muted}>Chưa có nhật ký</p> : !auditError && <p role="status">Đang tải nhật ký…</p>}</section>
                 <section className={`${styles.panel} ${styles.infoPanel}`}><span className={styles.eyebrow}>PHẠM VI DỮ LIỆU</span><h2 className={styles.sectionTitle}>Đọc đúng chỉ số</h2><ul><li>Điểm nhu cầu có thang 0–100.</li><li>Số tin tuyển dụng là số đếm riêng.</li><li>Thiếu dữ liệu được ghi là “Chưa có”, không đổi thành 0.</li></ul></section>
-                <section className={`${styles.panel} ${styles.limitedPanel}`}><span className={styles.eyebrow}>TỔNG HỢP TOÀN DANH MỤC</span><h2 className={styles.sectionTitle}>Chưa có nguồn đồng nhất</h2><p>API hiện cung cấp lịch sử theo từng nghề. Xếp hạng nhu cầu cùng ngày chụp và phân bố danh mục cần endpoint tổng hợp riêng; không suy ra từ một trang kết quả.</p></section>
+                <section className={styles.panel}><h2 className={styles.sectionTitle}>Chất lượng danh mục</h2>
+                    <Link className={styles.textButton} to="/admin/data-quality">Xem các mục cần bổ sung</Link>
+                </section>
             </aside>
         </div>
+        <AdminInsights />
     </div>;
 }

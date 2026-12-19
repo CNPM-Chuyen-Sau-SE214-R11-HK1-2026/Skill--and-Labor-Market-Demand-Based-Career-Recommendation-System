@@ -4,6 +4,8 @@ import { adminApi, adminError } from './adminApi';
 import type { CatalogItem, CatalogOption, SkillInput } from './model';
 import { useModalDialog } from './useModalDialog';
 import styles from './Admin.module.css';
+import { mutationFeedback } from './mutationFeedback';
+import { OperationNotice } from './AdminActions';
 
 type Draft = {
     code: string;
@@ -24,7 +26,7 @@ interface Props {
     kind: 'occupation' | 'skill';
     row?: CatalogItem;
     onClose: () => void;
-    onSaved: () => void;
+    onSaved: (label: string, code: string) => void;
 }
 
 export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
@@ -142,9 +144,9 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
                     code, name: label, description, categoryId: groupId, skillType: draft.skillType,
                 });
             }
-            onSaved();
+            onSaved(label, code);
         } catch (err) {
-            setError(adminError(err));
+            setError(mutationFeedback(`${row ? 'cập nhật' : 'tạo'} ${isOccupation ? 'nghề nghiệp' : 'kỹ năng'} “${label}” (${code})`, err, adminError(err)));
         } finally {
             lock.current = false;
             setBusy(false);
@@ -202,7 +204,7 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
                         )}
                     </fieldset>
                 )}
-                {error && <p className={styles.error} role="alert">{error}</p>}
+                <OperationNotice tone="error">{error}</OperationNotice>
                 {confirmDiscard && <section className={styles.notice} role="alert" aria-label="Xác nhận bỏ thay đổi">
                     <p>Bạn có thay đổi chưa lưu. Bỏ các thay đổi này?</p>
                     <div className={styles.actions}>

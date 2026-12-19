@@ -1,6 +1,11 @@
 import { useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { adminApi, adminError } from './adminApi';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ActionButton, OperationNotice } from './AdminActions';
+import { mutationFeedback } from './mutationFeedback';
+import { AuditLog } from './AuditPage';
+import { LmiRecords } from './LmiRecords';
 import type { LmiItem, LmiResult } from './model';
 import { createLmiPreview, isCurrentLmiPreview, type ValidatedLmiPreview } from './lmiPreview';
 import styles from './Admin.module.css';
@@ -14,6 +19,30 @@ const columns: { key: keyof LmiItem; label: string }[] = [
 ];
 
 export default function LmiPage() {
+    const [params] = useSearchParams();
+    const history = params.get('tab') === 'history';
+    const importing = params.get('tab') === 'import';
+    const list = !history && !importing;
+    return <div className={styles.page}>
+        <header className={styles.heading}>
+            <span className={styles.eyebrow}>DỮ LIỆU THỊ TRƯỜNG</span>
+            <h1>{history ? 'Lịch sử nhập LMI' : importing ? 'Nhập chỉ số LMI' : 'Danh sách dữ liệu thị trường'}</h1>
+            {history
+                ? <p>Các lô đã nhập thành công từ nhật ký hệ thống.</p>
+                : importing && <p>Nạp theo lô tối đa 500 bản ghi. Máy chủ kiểm tra và cập nhật nguyên tử theo nghề, khu vực, ngày thống kê.</p>}
+        </header>
+        <nav className={styles.toolbar} aria-label="Quản lý dữ liệu thị trường">
+            <Link to="/admin/lmi" className={list ? styles.button : styles.secondary} aria-current={list ? 'page' : undefined}>Danh sách dữ liệu</Link>
+            <Link to="/admin/lmi?tab=import" className={importing ? styles.button : styles.secondary} aria-current={importing ? 'page' : undefined}>Nhập dữ liệu</Link>
+            <Link to="/admin/lmi?tab=history" className={history ? styles.button : styles.secondary} aria-current={history ? 'page' : undefined}>Lịch sử nhập</Link>
+        </nav>
+        {list && <LmiRecords />}
+        <div hidden={!importing}><LmiImport /></div>
+        {history && <AuditLog fixedAction="LMI_BATCH_IMPORTED" />}
+    </div>;
+}
+
+function LmiImport() {
     const [raw, setRaw] = useState('');
     const [preview, setPreview] = useState<ValidatedLmiPreview | null>(null);
     const [error, setError] = useState('');
@@ -88,15 +117,14 @@ export default function LmiPage() {
             setResult(response);
             setConfirmOpen(false);
         } catch (err) {
-            setError(`${adminError(err)} Nếu yêu cầu bị gián đoạn, hãy kiểm tra dữ liệu trên máy chủ trước khi chủ động gửi lại.`);
+            setError(mutationFeedback(`nhập lô LMI ${fileName ? `“${fileName}”` : 'từ JSON'} (${currentPreview.items.length} bản ghi)`, err, adminError(err)));
         } finally {
             lock.current = false;
             setBusy(false);
         }
     }
 
-    return <div className={styles.page}>
-        <header className={styles.heading}><span className={styles.eyebrow}>DỮ LIỆU THỊ TRƯỜNG</span><h1>Nhập chỉ số LMI</h1><p>Nạp theo lô tối đa 500 bản ghi. Máy chủ kiểm tra và cập nhật nguyên tử theo nghề, khu vực, ngày thống kê.</p></header>
+    return <>
         <ol className={styles.importSteps} aria-label="Tiến độ nhập dữ liệu">
             <li aria-current={!currentPreview && !result ? 'step' : undefined}>Chuẩn bị JSON</li>
             <li aria-current={currentPreview && !result ? 'step' : undefined}>Kiểm tra và xác nhận</li>
@@ -118,7 +146,7 @@ export default function LmiPage() {
             <p className={styles.muted}>Chỉ dùng dữ liệu đã được kiểm duyệt. Mẫu minh họa không phải dữ liệu thị trường thật.</p>
             <button className={styles.button} disabled={busy || !raw.trim()} type="submit">Kiểm tra và xem trước</button>
         </form>
-        {error && <div role="alert" className={styles.error}>{error}</div>}
+        {!confirmOpen && <OperationNotice tone="error">{error}</OperationNotice>}
             {currentPreview && <section className={styles.panel} aria-label="Xem trước lô LMI đã kiểm tra">
             <p className={styles.stage}><span>1. Chọn</span><span>2. Kiểm tra ✓</span><span>3. Xác nhận</span><span>4. Kết quả</span></p>
             <h2 className={styles.sectionTitle}>Xem trước dữ liệu đã kiểm tra</h2>
@@ -131,11 +159,11 @@ export default function LmiPage() {
                     </tr>)}</tbody>
                 </table>
             </div>
-            <button type="button" className={styles.button} disabled={busy} onClick={() => setConfirmOpen(true)}>Xác nhận nhập {currentPreview.items.length} bản ghi</button>
+            <ActionButton tone="warning" disabled={busy} onClick={() => { setError(''); setConfirmOpen(true); }}>Xác nhận nhập {currentPreview.items.length} bản ghi</ActionButton>
         </section>}
-        {result && <section className={styles.success} role="status"><strong>Nạp thành công</strong><p>Đã xử lý: {result.totalRecordsProcessed} · Thêm mới: {result.recordsInserted} · Cập nhật: {result.recordsUpdated}</p><small>{result.timestamp}</small></section>}
+        {result && <OperationNotice tone="success"><strong>Đã nhập lô LMI {fileName ? `“${fileName}”` : 'từ JSON'}</strong><p>Đã xử lý: {result.totalRecordsProcessed} · Thêm mới: {result.recordsInserted} · Cập nhật: {result.recordsUpdated}</p><small>{result.timestamp}</small></OperationNotice>}
         {confirmOpen && currentPreview && <ConfirmDialog title="Xác nhận nhập dữ liệu LMI"
-            prompt={`Gửi ${currentPreview.items.length} bản ghi đã kiểm tra đến máy chủ? Không tự gửi lại nếu kết nối bị gián đoạn; hãy kiểm tra dữ liệu trước.`}
+            prompt={`Nhập ${currentPreview.items.length} bản ghi đã kiểm tra ${fileName ? `từ “${fileName}”` : 'từ JSON'}? Máy chủ sẽ thêm bản ghi mới hoặc cập nhật bản ghi trùng nghề, khu vực và ngày thống kê. Toàn bộ lô được xử lý trong một giao dịch.`}
             busy={busy} error={error} onCancel={() => { if (!busy) setConfirmOpen(false); }} onConfirm={() => void submit()} />}
-    </div>;
+    </>;
 }
