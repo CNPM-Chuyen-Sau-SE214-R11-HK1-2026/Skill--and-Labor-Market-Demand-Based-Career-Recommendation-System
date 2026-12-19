@@ -12,6 +12,7 @@ import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationSkillRequest;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.SkillCategoryResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.UpdateOccupationSkillRequest;
 import com.cnpm.careerrecommendation.module.taxonomy.service.AdminTaxonomyService;
+import com.cnpm.careerrecommendation.common.security.AuthenticatedUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.Instant;
@@ -19,6 +20,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -63,8 +65,8 @@ public class AdminTaxonomyController {
      */
     @PostMapping("/occupations")
     @ResponseStatus(HttpStatus.CREATED)
-    public AdminOccupationResponse createOccupation(@Valid @RequestBody AdminOccupationRequest request) {
-        return adminTaxonomyService.createOccupation(request);
+    public AdminOccupationResponse createOccupation(@Valid @RequestBody AdminOccupationRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
+        return adminTaxonomyService.createOccupation(request, actor);
     }
 
     /**
@@ -72,8 +74,8 @@ public class AdminTaxonomyController {
      */
     @PutMapping("/occupations/{id}")
     public AdminOccupationResponse updateOccupation(@PathVariable("id") Long id,
-                                                    @Valid @RequestBody AdminOccupationRequest request) {
-        return adminTaxonomyService.updateOccupation(requirePositiveId(id, "id"), request);
+                                                    @Valid @RequestBody AdminOccupationRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
+        return adminTaxonomyService.updateOccupation(requirePositiveId(id, "id"), request, actor);
     }
 
     /**
@@ -81,8 +83,8 @@ public class AdminTaxonomyController {
      */
     @DeleteMapping("/occupations/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteOccupation(@PathVariable("id") Long id) {
-        adminTaxonomyService.deleteOccupation(requirePositiveId(id, "id"));
+    public void deleteOccupation(@PathVariable("id") Long id, @AuthenticationPrincipal AuthenticatedUser actor) {
+        adminTaxonomyService.deleteOccupation(requirePositiveId(id, "id"), actor);
     }
 
     /**
@@ -98,8 +100,8 @@ public class AdminTaxonomyController {
      */
     @PostMapping("/skills")
     @ResponseStatus(HttpStatus.CREATED)
-    public AdminSkillResponse createSkill(@Valid @RequestBody AdminSkillRequest request) {
-        return adminTaxonomyService.createSkill(request);
+    public AdminSkillResponse createSkill(@Valid @RequestBody AdminSkillRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
+        return adminTaxonomyService.createSkill(request, actor);
     }
 
     /**
@@ -107,8 +109,8 @@ public class AdminTaxonomyController {
      */
     @PutMapping("/skills/{id}")
     public AdminSkillResponse updateSkill(@PathVariable("id") Long id,
-                                          @Valid @RequestBody AdminSkillRequest request) {
-        return adminTaxonomyService.updateSkill(requirePositiveId(id, "id"), request);
+                                          @Valid @RequestBody AdminSkillRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
+        return adminTaxonomyService.updateSkill(requirePositiveId(id, "id"), request, actor);
     }
 
     /**
@@ -116,8 +118,8 @@ public class AdminTaxonomyController {
      */
     @DeleteMapping("/skills/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteSkill(@PathVariable("id") Long id) {
-        adminTaxonomyService.deleteSkill(requirePositiveId(id, "id"));
+    public void deleteSkill(@PathVariable("id") Long id, @AuthenticationPrincipal AuthenticatedUser actor) {
+        adminTaxonomyService.deleteSkill(requirePositiveId(id, "id"), actor);
     }
 
     /**
@@ -142,9 +144,9 @@ public class AdminTaxonomyController {
     @PostMapping("/occupations/{id}/skills")
     public ResponseEntity<OccupationSkillMappingResponse> assignOccupationSkill(
             @PathVariable("id") Long id,
-            @Valid @RequestBody OccupationSkillRequest request) {
+            @Valid @RequestBody OccupationSkillRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         AdminTaxonomyService.OccupationSkillAssignment assignment =
-                adminTaxonomyService.assignOccupationSkill(requirePositiveId(id, "id"), request);
+                adminTaxonomyService.assignOccupationSkill(requirePositiveId(id, "id"), request, actor);
         HttpStatus status = assignment.created() ? HttpStatus.CREATED : HttpStatus.OK;
         return ResponseEntity.status(status).body(assignment.mapping());
     }
@@ -156,11 +158,11 @@ public class AdminTaxonomyController {
     public OccupationSkillMappingResponse updateOccupationSkill(
             @PathVariable("id") Long id,
             @PathVariable("skillId") Long skillId,
-            @Valid @RequestBody UpdateOccupationSkillRequest request) {
+            @Valid @RequestBody UpdateOccupationSkillRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
         return adminTaxonomyService.updateOccupationSkill(
                 requirePositiveId(id, "id"),
                 requirePositiveId(skillId, "skillId"),
-                request);
+                request, actor);
     }
 
     /**
@@ -169,10 +171,10 @@ public class AdminTaxonomyController {
     @DeleteMapping("/occupations/{id}/skills/{skillId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeOccupationSkillByPath(@PathVariable("id") Long id,
-                                            @PathVariable("skillId") Long skillId) {
+                                            @PathVariable("skillId") Long skillId, @AuthenticationPrincipal AuthenticatedUser actor) {
         adminTaxonomyService.removeOccupationSkill(
                 requirePositiveId(id, "id"),
-                requirePositiveId(skillId, "skillId"));
+                requirePositiveId(skillId, "skillId"), actor);
     }
 
     /**
@@ -181,10 +183,10 @@ public class AdminTaxonomyController {
     @DeleteMapping("/occupations/{id}/skills")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeOccupationSkillByQuery(@PathVariable("id") Long id,
-                                             @RequestParam("skillId") Long skillId) {
+                                             @RequestParam("skillId") Long skillId, @AuthenticationPrincipal AuthenticatedUser actor) {
         adminTaxonomyService.removeOccupationSkill(
                 requirePositiveId(id, "id"),
-                requirePositiveId(skillId, "skillId"));
+                requirePositiveId(skillId, "skillId"), actor);
     }
 
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})

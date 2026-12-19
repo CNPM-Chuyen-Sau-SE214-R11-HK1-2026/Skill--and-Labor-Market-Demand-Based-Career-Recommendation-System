@@ -44,8 +44,12 @@ export async function getOccupationDetail(
 export async function getOccupationLmiHistory(
   id: number,
   signal?: AbortSignal,
+  region?: string,
 ): Promise<OccupationMarketPoint[]> {
-  const response = await apiClient.get<OccupationMarketPoint[]>(`/occupations/${id}/lmi-history`, { signal });
+  const response = await apiClient.get<OccupationMarketPoint[]>(`/occupations/${id}/lmi-history`, {
+    signal,
+    params: region?.trim() ? { region: region.trim() } : undefined,
+  });
   if (!Array.isArray(response.data)) throw new Error('Phản hồi lịch sử LMI không hợp lệ.');
   return response.data;
 }

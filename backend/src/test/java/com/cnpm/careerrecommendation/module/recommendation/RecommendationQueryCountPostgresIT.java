@@ -33,6 +33,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Measures cold-context service SQL; fixture writes and audit logs roll back after the test. */
@@ -45,6 +47,7 @@ import org.springframework.transaction.annotation.Transactional;
       "logging.level.org.hibernate.stat=OFF",
       "logging.level.org.hibernate.engine.internal.StatisticalLoggingSessionEventListener=OFF"
     })
+@TestPropertySource(properties = "careerrec.activity.cleanup.enabled=false")
 @Transactional
 class RecommendationQueryCountPostgresIT {
 

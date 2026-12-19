@@ -4,6 +4,8 @@ import { adminApi, adminError } from './adminApi';
 import type { CatalogItem, CatalogOption, SkillInput } from './model';
 import { useModalDialog } from './useModalDialog';
 import styles from './Admin.module.css';
+import { mutationFeedback } from './mutationFeedback';
+import { OperationNotice } from './AdminActions';
 
 type Draft = {
     code: string;
@@ -24,7 +26,7 @@ interface Props {
     kind: 'occupation' | 'skill';
     row?: CatalogItem;
     onClose: () => void;
-    onSaved: () => void;
+    onSaved: (label: string, code: string) => void;
 }
 
 export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
@@ -32,7 +34,10 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
     const titleId = useId();
     const dialog = useModalDialog();
     const lock = useRef(false);
+    const closeButton = useRef<HTMLButtonElement>(null);
+    const keepEditingButton = useRef<HTMLButtonElement>(null);
     const [draft, setDraft] = useState<Draft>(blank);
+    const [initialDraft, setInitialDraft] = useState<Draft>(blank);
     const [options, setOptions] = useState<CatalogOption[]>([]);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
@@ -55,12 +60,14 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
                     if (signal.aborted) return;
                     setOptions(groups);
                     if (detail) {
-                        setDraft({
+                        const loadedDraft = {
                             ...blank, code: detail.code, label: detail.title,
                             description: detail.description ?? '', groupId: detail.groupId?.toString() ?? '',
                             industry: detail.industry ?? '', entry: detail.entrySalaryAvg?.toString() ?? '',
                             mid: detail.midSalaryAvg?.toString() ?? '',
-                        });
+                        };
+                        setDraft(loadedDraft);
+                        setInitialDraft(loadedDraft);
                     }
                 } else {
                     const [categories, detail] = await Promise.all([
@@ -70,10 +77,12 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
                     if (signal.aborted) return;
                     setOptions(categories);
                     if (detail) {
-                        setDraft({
+                        const loadedDraft = {
                             ...blank, code: detail.code, label: detail.name, description: detail.description ?? '',
                             groupId: detail.categoryId?.toString() ?? '', skillType: detail.skillType ?? blank.skillType,
-                        });
+                        };
+                        setDraft(loadedDraft);
+                        setInitialDraft(loadedDraft);
                     }
                 }
                 setReady(true);
@@ -89,6 +98,19 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
 
     function field<K extends keyof Draft>(key: K, value: Draft[K]) {
         setDraft(prev => ({ ...prev, [key]: value }));
+    }
+
+    const dirty = ready && JSON.stringify(draft) !== JSON.stringify(initialDraft);
+    const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+    useEffect(() => {
+        if (confirmDiscard) keepEditingButton.current?.focus();
+    }, [confirmDiscard]);
+
+    function requestClose() {
+        if (lock.current) return;
+        if (dirty) setConfirmDiscard(true);
+        else onClose();
     }
 
     async function save(event: FormEvent) {
@@ -122,9 +144,9 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
                     code, name: label, description, categoryId: groupId, skillType: draft.skillType,
                 });
             }
-            onSaved();
+            onSaved(label, code);
         } catch (err) {
-            setError(adminError(err));
+            setError(mutationFeedback(`${row ? 'cập nhật' : 'tạo'} ${isOccupation ? 'nghề nghiệp' : 'kỹ năng'} “${label}” (${code})`, err, adminError(err)));
         } finally {
             lock.current = false;
             setBusy(false);
@@ -134,7 +156,7 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
     return (
         <dialog ref={dialog} className={styles.dialog} aria-labelledby={titleId} onCancel={event => {
             event.preventDefault();
-            if (!lock.current) onClose();
+            requestClose();
         }}>
             <form onSubmit={save}>
                 <h2 id={titleId}>{row ? 'Chỉnh sửa' : 'Thêm'} {isOccupation ? 'nghề nghiệp' : 'kỹ năng'}</h2>
@@ -162,11 +184,11 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
                                 <label className={styles.field}>Ngành
                                     <input maxLength={100} value={draft.industry} onChange={e => field('industry', e.target.value)} />
                                 </label>
-                                <label className={styles.field}>Lương mới vào nghề (VND)
+                                <label className={styles.field}>Lương trung bình đầu vào
                                     <input type="number" min="0" max="9999999999.99" step="0.01" value={draft.entry}
                                         onChange={e => field('entry', e.target.value)} />
                                 </label>
-                                <label className={styles.field}>Lương có kinh nghiệm (VND)
+                                <label className={styles.field}>Lương trung bình giữa kỳ
                                     <input type="number" min="0" max="9999999999.99" step="0.01" value={draft.mid}
                                         onChange={e => field('mid', e.target.value)} />
                                 </label>
@@ -182,13 +204,23 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
                         )}
                     </fieldset>
                 )}
-                {error && <p className={styles.error} role="alert">{error}</p>}
+                <OperationNotice tone="error">{error}</OperationNotice>
+                {confirmDiscard && <section className={styles.notice} role="alert" aria-label="Xác nhận bỏ thay đổi">
+                    <p>Bạn có thay đổi chưa lưu. Bỏ các thay đổi này?</p>
+                    <div className={styles.actions}>
+                        <button ref={keepEditingButton} type="button" className={styles.secondary} disabled={busy} onClick={() => {
+                            setConfirmDiscard(false);
+                            requestAnimationFrame(() => closeButton.current?.focus());
+                        }}>Tiếp tục chỉnh sửa</button>
+                        <button type="button" className={styles.button} disabled={busy} onClick={onClose}>Bỏ thay đổi</button>
+                    </div>
+                </section>}
                 <div className={styles.actions}>
-                    <button type="button" className={styles.secondary} disabled={busy} onClick={onClose}>Đóng</button>
+                    <button ref={closeButton} type="button" className={styles.secondary} disabled={busy} onClick={requestClose}>Đóng</button>
                     {!ready && !loading && (
                         <button type="button" className={styles.button} onClick={() => setAttempt(n => n + 1)}>Thử lại</button>
                     )}
-                    {ready && <button type="submit" className={styles.button} disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu'}</button>}
+                    {ready && <button type="submit" className={styles.button} disabled={busy || confirmDiscard}>{busy ? 'Đang lưu…' : 'Lưu'}</button>}
                 </div>
             </form>
         </dialog>
