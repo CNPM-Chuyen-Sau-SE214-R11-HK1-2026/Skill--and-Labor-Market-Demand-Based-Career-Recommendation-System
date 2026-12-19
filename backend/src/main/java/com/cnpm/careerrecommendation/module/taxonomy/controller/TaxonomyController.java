@@ -58,6 +58,11 @@ public class TaxonomyController {
     /**
      * Get details of a single occupation including skills and market indicators.
      */
+    @GetMapping("/occupations/groups")
+    public List<com.cnpm.careerrecommendation.repository.OccupationRepository.GroupOption> listGroups() {
+        return taxonomyService.getGroupOptions();
+    }
+
     @GetMapping("/occupations/{id}")
     public ResponseEntity<OccupationDetailResponse> getOccupationDetail(@PathVariable("id") Long id) {
         OccupationDetailResponse response = taxonomyService.getOccupationDetail(id);

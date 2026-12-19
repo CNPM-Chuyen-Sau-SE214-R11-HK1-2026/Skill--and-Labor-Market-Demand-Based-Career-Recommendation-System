@@ -308,7 +308,17 @@ class RecommendationHistoryPostgresIT {
     Skill javaSkill = skills.findByCode("SK-JAVA").orElseThrow();
     userSkills.save(new UserSkill(candidateA, javaSkill, "ADVANCED", new BigDecimal("2.0")));
 
+    String previewPath = RECOMMENDATIONS_PATH + "/preview?limit=5";
+    HttpResponse<String> firstPreview = get(previewPath, candidateA);
+    HttpResponse<String> refreshedPreview = get(previewPath, candidateA);
+    assertThat(firstPreview.statusCode()).isEqualTo(200);
+    assertThat(refreshedPreview.statusCode()).isEqualTo(200);
+    assertThat(logs.findByUserId(candidateA.getId())).isEmpty();
+    assertThat(get(previewPath, adminUser).statusCode()).isEqualTo(403);
+
     HttpResponse<String> recResp = get(RECOMMENDATIONS_PATH + "?limit=5", candidateA);
+    assertThat(mapper.readTree(firstPreview.body())).isEqualTo(mapper.readTree(recResp.body()));
+    assertThat(mapper.readTree(refreshedPreview.body())).isEqualTo(mapper.readTree(recResp.body()));
     assertThat(recResp.statusCode()).isEqualTo(200);
     JsonNode recs = mapper.readTree(recResp.body());
     assertThat(recs.isArray()).isTrue();

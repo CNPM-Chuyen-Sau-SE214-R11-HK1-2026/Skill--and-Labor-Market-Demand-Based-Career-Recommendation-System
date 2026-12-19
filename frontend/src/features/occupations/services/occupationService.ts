@@ -1,11 +1,17 @@
 import { apiClient } from '../../../api/client';
 import type {
   OccupationDetail,
+  OccupationGroupOption,
   OccupationMarketPoint,
   OccupationSearchParams,
   OccupationSummary,
   PageResponse,
 } from '../types/occupation.types';
+
+export async function getOccupationGroups(signal?: AbortSignal): Promise<OccupationGroupOption[]> {
+  const { data } = await apiClient.get<OccupationGroupOption[]>('/occupations/groups', { signal });
+  return data;
+}
 
 export async function getOccupations(
   params: OccupationSearchParams,

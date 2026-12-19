@@ -107,7 +107,7 @@ export const RecommendationsPage: React.FC = () => {
               Hiển thị <strong>{recommendations.length}</strong> nghề nghiệp được xếp hạng cao nhất cho hồ sơ của bạn
             </span>
           </div>
-          <div className={styles.cardsList}>
+          <div className={styles.resultsLayout}><div className={styles.cardsList}>
             {recommendations.map((item, index) => (
               <RecommendationCard
                 key={item.occupationId}
@@ -115,7 +115,10 @@ export const RecommendationsPage: React.FC = () => {
                 displayRank={index + 1}
               />
             ))}
-          </div>
+          </div><aside className={styles.readingGuide}><h2>Cách đọc kết quả</h2>
+            <h3>Điểm tổng hợp</h3><p>Dùng để xếp thứ tự các nghề theo hồ sơ của bạn.</p>
+            <h3>Khớp kỹ năng</h3><p>Tỷ lệ đáp ứng yêu cầu kỹ năng của từng nghề. Mở phân tích để xem kỹ năng cần bổ sung.</p>
+          </aside></div>
         </section>
       )}
     </div>

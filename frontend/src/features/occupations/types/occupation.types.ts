@@ -7,6 +7,11 @@ export interface PageResponse<T> {
   last: boolean;
 }
 
+export interface OccupationGroupOption {
+  id: number;
+  name: string;
+}
+
 export interface OccupationSummary {
   id: number;
   code: string;

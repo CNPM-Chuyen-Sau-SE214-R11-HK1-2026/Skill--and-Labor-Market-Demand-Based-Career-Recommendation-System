@@ -314,6 +314,12 @@ class AdminTaxonomyPostgresIT {
         assertThat(publicOccListResp.statusCode()).isEqualTo(200);
         assertThat(publicOccListResp.body()).contains("Quantum Principal Architect " + suffix);
 
+        for (String sort : List.of("title,asc", "demandScore,desc")) {
+            var byCode = send("GET", "/api/v1/occupations?query=" + occCode.toLowerCase(java.util.Locale.ROOT) + "&sort=" + sort, null, null);
+            assertThat(byCode.statusCode()).isEqualTo(200);
+            assertThat(byCode.body()).contains("Quantum Principal Architect " + suffix);
+        }
+
         // 3. Assign Skill + test invalid weight 400 + upsert weight
         String badWeightJson = """
                 {"skillId": %d, "importanceWeight": 1.20, "isRequired": true}

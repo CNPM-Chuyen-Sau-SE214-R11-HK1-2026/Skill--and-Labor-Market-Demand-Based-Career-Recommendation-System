@@ -43,7 +43,10 @@ def main():
         status, created = api("POST", target, a)
         check("Save real occupation", status == 200 and created["occupationId"] == occupation_id)
         check("Safe summary fields", set(created) == {
-            "occupationId", "occupationCode", "occupationTitle", "industry", "savedAt"})
+            "occupationId", "occupationCode", "occupationTitle", "industry", "savedAt", "demandScore"})
+        demand_score = created["demandScore"]
+        check("Demand score is null or a number from 0 to 100",
+              demand_score is None or (type(demand_score) in (int, float) and 0 <= demand_score <= 100))
         status, repeated = api("POST", target, a)
         check("Repeated save is identical", status == 200 and repeated == created)
         status, listed = api("GET", path, a)

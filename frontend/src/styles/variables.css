@@ -1,6 +1,7 @@
 :root {
   /* Brand & Status Colors */
   --color-primary: #2563eb;
+  --color-on-primary: #fff;
   --color-primary-hover: #1d4ed8;
   --color-primary-light: #eff6ff;
   --color-secondary: #64748b;
@@ -14,10 +15,15 @@
 
   /* Surfaces & Text */
   --color-bg: #f8fafc;
+  --color-bg-alt: #f1f5f9;
   --color-surface: #ffffff;
+  --color-surface-glass: rgba(255, 255, 255, 0.92);
   --color-text-main: #0f172a;
   --color-text-muted: #64748b;
   --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-primary-deep: #102e50;
+  --color-primary-tint: #dbeafe;
 
   /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -40,4 +46,35 @@
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+[data-theme='dark'][data-candidate-theme] {
+  color-scheme: dark;
+  --color-primary: #60a5fa;
+  --color-on-primary: #0b1120;
+  --color-primary-hover: #93c5fd;
+  --color-primary-light: rgba(96, 165, 250, 0.14);
+  --color-primary-deep: #0f2947;
+  --color-primary-tint: rgba(96, 165, 250, 0.24);
+  --color-secondary: #94a3b8;
+  --color-secondary-hover: #cbd5e1;
+  --color-success: #34d399;
+  --color-success-bg: rgba(16, 185, 129, 0.16);
+  --color-error: #f87171;
+  --color-error-bg: rgba(239, 68, 68, 0.16);
+  --color-warning: #fbbf24;
+  --color-warning-bg: rgba(245, 158, 11, 0.16);
+
+  --color-bg: #0b1120;
+  --color-bg-alt: #0f172a;
+  --color-surface: #111827;
+  --color-surface-glass: rgba(17, 24, 39, 0.92);
+  --color-text-main: #f8fafc;
+  --color-text-muted: #cbd5e1;
+  --color-border: #1e293b;
+  --color-border-strong: #334155;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.55);
 }

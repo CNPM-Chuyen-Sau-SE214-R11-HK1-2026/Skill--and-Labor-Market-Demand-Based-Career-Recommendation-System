@@ -2,13 +2,16 @@ package com.cnpm.careerrecommendation.module.profile;
 
 import com.cnpm.careerrecommendation.common.entity.User;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
+import com.cnpm.careerrecommendation.entity.MarketDemandIndicator;
 import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.module.profile.entity.SavedOccupation;
 import com.cnpm.careerrecommendation.module.profile.repository.SavedOccupationRepository;
 import com.cnpm.careerrecommendation.module.profile.service.SavedOccupationService;
+import com.cnpm.careerrecommendation.repository.MarketDemandIndicatorRepository;
 import com.cnpm.careerrecommendation.repository.OccupationRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,13 +34,14 @@ class SavedOccupationServiceTest {
     @Mock SavedOccupationRepository saved;
     @Mock OccupationRepository occupations;
     @Mock EntityManager entityManager;
+    @Mock MarketDemandIndicatorRepository indicators;
     SavedOccupationService service;
     User owner;
     Occupation occupation;
 
     @BeforeEach
     void setUp() {
-        service = new SavedOccupationService(saved, occupations, entityManager);
+        service = new SavedOccupationService(saved, occupations, entityManager, indicators);
         owner = new User();
         owner.setId(10L);
         occupation = new Occupation("JAVA", "Java developer", "IT", null);
@@ -54,6 +58,24 @@ class SavedOccupationServiceTest {
             assertThat(dto.industry()).isEqualTo("IT");
         });
         verifyNoInteractions(occupations, entityManager);
+    }
+
+    @Test
+    void loadsDemandForAllSavedOccupationsInOneQuery() {
+        Occupation other = new Occupation("UX", "UX designer", "IT", null);
+        other.setId(21L);
+        when(saved.findAllOwned(10L)).thenReturn(
+                List.of(new SavedOccupation(owner, occupation), new SavedOccupation(owner, other)));
+        MarketDemandIndicator latest = mock(MarketDemandIndicator.class);
+        when(latest.getOccupation()).thenReturn(occupation);
+        when(latest.getDemandScore()).thenReturn(new BigDecimal("72.50"));
+        when(indicators.findLatestSnapshotsByOccupationIds(List.of(20L, 21L))).thenReturn(List.of(latest));
+
+        assertThat(service.list(10L)).satisfiesExactly(
+                item -> assertThat(item.demandScore()).isEqualByComparingTo("72.50"),
+                item -> assertThat(item.demandScore()).isNull());
+        verify(indicators).findLatestSnapshotsByOccupationIds(List.of(20L, 21L));
+        verifyNoMoreInteractions(indicators);
     }
 
     @Test

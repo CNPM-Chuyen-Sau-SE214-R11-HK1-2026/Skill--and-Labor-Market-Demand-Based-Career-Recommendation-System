@@ -178,3 +178,9 @@
     flex: 1;
   }
 }
+.resultsLayout { display:grid;grid-template-columns:minmax(0,1fr) minmax(195px,24%);gap:20px;align-items:start; }
+.readingGuide { border:1px solid #d4e2f2;border-radius:16px;background:#edf4fc;padding:20px;color:#244365; }
+.readingGuide h2 { font-size:1.15rem; }
+.readingGuide h3 { font-size:.98rem;margin-top:14px; }
+.readingGuide p { color:#506680;line-height:1.6; }
+@media(max-width:1220px){.resultsLayout{grid-template-columns:1fr;}}

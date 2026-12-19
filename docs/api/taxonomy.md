@@ -27,11 +27,13 @@ Bộ lọc từ khóa đối chiếu tên, mã nghề hoặc mô tả, không ph
 * **Mô tả:** Tìm kiếm và phân trang danh mục nghề nghiệp theo từ khóa, lọc theo nhóm ngành hoặc trạng thái.
 * **Quyền truy cập:** Công khai (`Public`).
 * **Tham số truy vấn (Query Params):**
-  * `query`: Từ khóa tìm kiếm theo tên hoặc mô tả nghề (String, optional).
+  * `query`: Từ khóa tìm kiếm theo mã, tên hoặc mô tả nghề (String, optional).
   * `groupId`: Lọc theo mã nhóm nghề nghiệp (Long, optional).
   * `page`: Số trang, 0-indexed (Integer, default: 0).
   * `size`: Số phần tử trên mỗi trang (Integer, default: 20, max: 100).
   * `sort`: Sắp xếp theo trường (String, default: `title,asc`).
+  * Giá trị `demandScore,desc` xếp nghề theo điểm nhu cầu của kỳ gần nhất, nghề thiếu dữ liệu xếp cuối. Khi cùng ngày, chọn bản ghi có ID lớn hơn. Khi cùng điểm, xếp theo tên rồi ID nghề.
+* **Nguồn bộ lọc nhóm nghề:** `GET /api/v1/occupations/groups` trả danh sách công khai gồm `id` và `name`, sắp xếp theo tên.
 * **Phản hồi thành công (`200 OK`):** Cấu trúc phân trang dùng chung `PageResponse`:
   ```json
   {

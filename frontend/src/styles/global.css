@@ -38,3 +38,34 @@ button, input, select, textarea {
   padding-left: var(--spacing-md);
   padding-right: var(--spacing-md);
 }
+
+/* Dark theme harmonization across candidate shell, forms, and cards */
+[data-candidate-theme][data-theme='dark'] input,
+[data-candidate-theme][data-theme='dark'] select,
+[data-candidate-theme][data-theme='dark'] textarea {
+  background-color: var(--color-bg-alt);
+  color: var(--color-text-main);
+  border-color: var(--color-border-strong);
+}
+
+[data-candidate-theme][data-theme='dark'] .career-shell,
+[data-candidate-theme][data-theme='dark'] .career-public {
+  background: var(--color-bg-alt);
+  border-color: var(--color-border);
+}
+
+[data-candidate-theme][data-theme='dark'] .career-tray {
+  background: var(--color-surface);
+  border-color: var(--color-primary);
+  color: var(--color-text-main);
+}
+
+[data-candidate-theme][data-theme='dark'] .career-tray button {
+  color: var(--color-text-muted);
+}
+
+[data-candidate-theme][data-theme='dark'] .career-demand,
+[data-candidate-theme][data-theme='dark'] .career-title .occupation-demand {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}

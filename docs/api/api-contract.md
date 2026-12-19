@@ -278,6 +278,12 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
 
 ---
 
+#### `GET /api/v1/recommendations/preview`
+
+Dành cho Dashboard ứng viên. Cùng quyền truy cập, tham số `limit`, kết quả và lỗi
+như `GET /api/v1/recommendations`. Endpoint xem trước không ghi `RecommendationLog`.
+Trang gợi ý đầy đủ tiếp tục sử dụng endpoint hiện có để ghi lịch sử.
+
 #### `GET /api/v1/recommendations/{occupationId}/skill-gap`
 * **Mã thao tác (Operation ID):** `getSkillGapDiagnostic`
 * **Mô tả:** Chẩn đoán khoảng cách kỹ năng chi tiết giữa ứng viên và một nghề nghiệp mục tiêu.

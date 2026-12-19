@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { ComparisonChoice } from './ComparisonSelection';
 import { Badge } from '../../../components/common/Badge';
 import { Card } from '../../../components/common/Card';
 import type { CareerRecommendationItem } from '../types/recommendation.types';
@@ -40,9 +41,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
         <div className={styles.titleBlock}>
           <div className={styles.metaRow}>
             <span className={styles.rankBadge}>#{rankNumber}</span>
-            {item.occupationCode && (
-              <span className={styles.codeBadge}>{item.occupationCode}</span>
-            )}
+
             {item.groupName && <Badge tone="info">{item.groupName}</Badge>}
           </div>
           <h2 className={styles.title}>{item.occupationTitle}</h2>
@@ -105,7 +104,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
         )}
 
         <SaveOccupationButton occupationId={item.occupationId} occupationTitle={item.occupationTitle} />
-        <Link to={`/recommendations/compare?ids=${item.occupationId}`}>Chọn để so sánh</Link>
+        <ComparisonChoice id={item.occupationId} title={item.occupationTitle} />
         <Link
           to={`/recommendations/${item.occupationId}/skill-gap`}
           className={styles.skillGapLink}

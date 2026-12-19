@@ -31,8 +31,8 @@ export default function RecommendationHistoryPage() {
           {page > 0 ? <Button onClick={() => goToPage(0)}>Về trang đầu</Button> : <Link to="/recommendations">Khám phá gợi ý phù hợp</Link>}
         </section> : <>
           <p aria-live="polite">{data.totalElements} kết quả</p>
-          <div className={styles.list}>{data.content.map(item => <article key={item.id} className={styles.panel}>
-            <div className={styles.row}><div><p className={styles.muted}>{item.occupationCode}{item.groupName ? ` · ${item.groupName}` : ''}</p><h2>{item.occupationTitle}</h2></div>
+          <div className={styles.historyList}>{data.content.map(item => <article key={item.id} className={styles.panel}>
+            <div className={styles.row}><div><p className={styles.muted}>{item.groupName}</p><h2>{item.occupationTitle}</h2></div>
               <strong className={styles.score}>{item.matchScore.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}/100</strong></div>
             <p>Còn thiếu <strong>{item.skillGapCount}</strong> kỹ năng</p>
             <p className={styles.muted}>Gợi ý lúc <time dateTime={item.recommendationDate}>{new Date(item.recommendationDate).toLocaleString('vi-VN')}</time></p>

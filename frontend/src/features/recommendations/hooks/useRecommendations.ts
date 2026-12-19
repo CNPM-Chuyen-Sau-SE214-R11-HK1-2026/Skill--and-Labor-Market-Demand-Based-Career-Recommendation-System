@@ -19,7 +19,8 @@ export interface UseRecommendationsResult {
 }
 
 export function useRecommendations(
-  limit: number = DEFAULT_RECOMMENDATIONS_LIMIT
+  limit: number = DEFAULT_RECOMMENDATIONS_LIMIT,
+  mode: 'record' | 'preview' = 'record'
 ): UseRecommendationsResult {
   const [recommendations, setRecommendations] = useState<CareerRecommendationItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -41,7 +42,8 @@ export function useRecommendations(
       try {
         const data = await recommendationService.getPersonalizedRecommendations(
           limit,
-          controller.signal
+          controller.signal,
+          mode
         );
         if (!isActive) return;
         setRecommendations(data);
@@ -80,7 +82,7 @@ export function useRecommendations(
       isActive = false;
       controller.abort();
     };
-  }, [limit, reloadToken]);
+  }, [limit, mode, reloadToken]);
 
   const reload = useCallback(() => {
     setReloadToken((prev) => prev + 1);

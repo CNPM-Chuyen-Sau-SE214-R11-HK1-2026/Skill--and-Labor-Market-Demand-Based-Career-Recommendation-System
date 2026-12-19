@@ -9,6 +9,8 @@ import java.util.List;
 public interface RecommendationService {
   List<RecommendationResponse> getRecommendations(Long userId, int limit);
 
+  List<RecommendationResponse> previewRecommendations(Long userId, int limit);
+
   SkillGapResponse getSkillGap(Long userId, Long occupationId);
 
   PageResponse<RecommendationHistoryItemResponse> getRecommendationHistory(

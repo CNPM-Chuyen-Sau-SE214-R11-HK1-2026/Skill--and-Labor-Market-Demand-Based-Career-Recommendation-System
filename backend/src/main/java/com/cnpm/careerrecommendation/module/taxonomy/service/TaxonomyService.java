@@ -62,11 +62,19 @@ public class TaxonomyService {
      * Search and paginate occupations by keyword and optional group filter.
      * Uses batch LMI fetching to avoid N+1 queries.
      */
+    public List<OccupationRepository.GroupOption> getGroupOptions() {
+        return occupationRepository.findGroupOptions();
+    }
+
     public PageResponse<OccupationSummaryResponse> searchOccupations(String query, Long groupId, Pageable pageable) {
         validatePagination(pageable);
 
         String keyword = (query != null && !query.trim().isEmpty()) ? query.trim() : null;
-        Page<Occupation> page = occupationRepository.searchOccupations(groupId, keyword, pageable);
+        var demandOrder = pageable.getSort().getOrderFor("demandScore");
+        Page<Occupation> page = demandOrder != null && demandOrder.isDescending()
+                ? occupationRepository.searchByDemand(groupId, keyword,
+                    org.springframework.data.domain.PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()))
+                : occupationRepository.searchOccupations(groupId, keyword, pageable);
 
         List<Long> occIds = page.getContent().stream()
                 .map(Occupation::getId)
