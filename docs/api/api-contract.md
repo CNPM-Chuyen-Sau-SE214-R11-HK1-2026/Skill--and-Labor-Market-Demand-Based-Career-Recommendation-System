@@ -278,6 +278,12 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
 
 ---
 
+#### `GET /api/v1/recommendations/preview`
+
+Dành cho Dashboard ứng viên. Cùng quyền truy cập, tham số `limit`, kết quả và lỗi
+như `GET /api/v1/recommendations`. Endpoint xem trước không ghi `RecommendationLog`.
+Trang gợi ý đầy đủ tiếp tục sử dụng endpoint hiện có để ghi lịch sử.
+
 #### `GET /api/v1/recommendations/{occupationId}/skill-gap`
 * **Mã thao tác (Operation ID):** `getSkillGapDiagnostic`
 * **Mô tả:** Chẩn đoán khoảng cách kỹ năng chi tiết giữa ứng viên và một nghề nghiệp mục tiêu.
@@ -513,7 +519,21 @@ Chi tiết triển khai và kiểm chứng: [W1-T5](../development/w1-t5-auth-gu
 Admin Portal gọi trực tiếp các API Users, Stats, Taxonomy và LMI. Hai API
 `GET /api/v1/admin/occupations/{id}` và `GET /api/v1/admin/skills/{id}` trả
 DTO đầy đủ để điền biểu mẫu chỉnh sửa. API công khai
-`GET /api/v1/occupations/{id}/lmi-history` trả chuỗi theo ngày và vùng.
+`GET /api/v1/occupations/{id}/lmi-history` trả chuỗi theo ngày và vùng. Màn
+Tổng quan dùng danh mục nghề phân trang để chọn một nghề, gọi lịch sử LMI theo
+nghề/vùng, rồi lọc khoảng ngày ở frontend. Biểu đồ nhu cầu chỉ vẽ một vùng;
+bảng giữ rõ ngày chụp, vùng, điểm `/100` và số tin tuyển dụng riêng. Giá trị
+thiếu không được đổi thành `0`.
 
 Xem [hợp đồng Taxonomy](./taxonomy.md), [hợp đồng nạp LMI](./lmi.md)
 và [hướng dẫn nghiệm thu](../development/w4-t5-admin-portal.md).
+
+Admin V2 hiện có API đọc danh sách LMI phân trang, xếp hạng theo một vùng và
+ngày thống kê, tổng hợp chất lượng toàn danh mục và thống kê nhật ký gợi ý.
+Các DTO, population, null semantics và quyền truy cập được mô tả tại
+[Admin Insights](./admin-insights.md) và [LMI](./lmi.md). API hiện vẫn không
+cung cấp uptime, trạng thái background jobs hoặc nhật ký lỗi vận hành; không
+diễn giải thống kê recommendation log thành lượt xem hay tỷ lệ tuyển dụng.
+
+Đặc tả activity, A06 audit và migration V7 được ghi riêng trong
+[hợp đồng Activity và Audit](./admin-observability.md).

@@ -21,6 +21,9 @@ public interface MarketDemandIndicatorRepository extends JpaRepository<MarketDem
 
     List<MarketDemandIndicator> findByOccupationIdOrderBySnapshotDateAscRegionAsc(Long occupationId);
 
+    @Query("SELECT DISTINCT m.region FROM MarketDemandIndicator m WHERE m.occupation.id = :occupationId AND m.region IS NOT NULL ORDER BY m.region")
+    List<String> findDistinctRegionsByOccupationId(@Param("occupationId") Long occupationId);
+
     List<MarketDemandIndicator> findByOccupationIdAndRegionOrderBySnapshotDateAsc(Long occupationId, String region);
 
     Optional<MarketDemandIndicator> findByOccupationIdAndRegionAndSnapshotDate(Long occupationId, String region, LocalDate snapshotDate);

@@ -10,6 +10,7 @@ import {
   recommendationService,
 } from '../services/recommendationService';
 import type { CareerComparisonItem } from '../types/recommendation.types';
+import { localizeNoSkillsMessage } from '../utils/localizeRecommendationText';
 
 export interface UseOccupationComparisonResult {
   comparison: CareerComparisonItem[] | null;
@@ -111,9 +112,11 @@ export function useOccupationComparison(occupationIds: number[]): UseOccupationC
           setState({
             ...createIdleState(idsKey, false),
             isNoSkillsError: true,
-            noSkillsMessage: extractRecommendationErrorMessage(
-              err,
-              'Bạn chưa khai báo kỹ năng nào trong hồ sơ cá nhân.'
+            noSkillsMessage: localizeNoSkillsMessage(
+              extractRecommendationErrorMessage(
+                err,
+                'Bạn chưa khai báo kỹ năng nào trong hồ sơ cá nhân.'
+              )
             ),
           });
         } else if (isCompareResourceNotFoundError(err)) {

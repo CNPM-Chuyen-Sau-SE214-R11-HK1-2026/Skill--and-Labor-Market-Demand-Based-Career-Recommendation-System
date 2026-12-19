@@ -33,10 +33,12 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@TestPropertySource(properties = "careerrec.activity.cleanup.enabled=false")
 class AdminTaxonomyPostgresIT {
 
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
@@ -311,6 +313,12 @@ class AdminTaxonomyPostgresIT {
         HttpResponse<String> publicOccListResp = send("GET", "/api/v1/occupations?query=" + suffix, null, null);
         assertThat(publicOccListResp.statusCode()).isEqualTo(200);
         assertThat(publicOccListResp.body()).contains("Quantum Principal Architect " + suffix);
+
+        for (String sort : List.of("title,asc", "demandScore,desc")) {
+            var byCode = send("GET", "/api/v1/occupations?query=" + occCode.toLowerCase(java.util.Locale.ROOT) + "&sort=" + sort, null, null);
+            assertThat(byCode.statusCode()).isEqualTo(200);
+            assertThat(byCode.body()).contains("Quantum Principal Architect " + suffix);
+        }
 
         // 3. Assign Skill + test invalid weight 400 + upsert weight
         String badWeightJson = """

@@ -217,17 +217,18 @@ Không phân trang trong phiên bản này; chưa lưu nghề trả `[]`.
     "occupationCode": "SOC-15-1252",
     "occupationTitle": "Software Developer",
     "industry": "Công nghệ thông tin",
-    "savedAt": "2026-12-01T09:00:00Z"
+    "savedAt": "2026-12-01T09:00:00Z",
+    "demandScore": 72.5
   }
 ]
 ```
 
-`industry` có thể null. Không trả entity, user ID hoặc thông tin xác thực.
+`industry` có thể null. `demandScore` lấy từ kỳ dữ liệu gần nhất, ưu tiên ID lớn hơn khi trùng ngày, và là null khi chưa có dữ liệu. Không trả entity, user ID hoặc thông tin xác thực.
 
 ### 3.2. `POST /api/v1/profile/saved-occupations/{occupationId}`
 
 Không có request body. `occupationId` là Long dương của danh mục nghề.
-Trả HTTP 200 và một đối tượng theo mục 3.1. Lưu lại nghề đã lưu là idempotent: trả cùng đối tượng,
+Trả HTTP 200 và một đối tượng theo mục 3.1. Lưu lại nghề đã lưu là idempotent: trả nghề đã lưu với điểm nhu cầu mới nhất,
 giữ nguyên `savedAt`, không tạo bản ghi thứ hai. Hai request đồng thời cũng chỉ tạo một bản ghi.
 
 - 400 `INVALID_SAVED_OCCUPATION_REQUEST`: ID sai kiểu, tràn Long hoặc không dương.

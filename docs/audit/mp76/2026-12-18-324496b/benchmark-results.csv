@@ -1,0 +1,29 @@
+scenario,run,api,requests,http_200,errors,error_rate_pct,p50_ms,p95_ms,p99_ms,p95_limit_ms,passed
+initial_other_projects_running,1,Occupation catalog,50,50,0,0,183.4,257.9,265.1,300,true
+initial_other_projects_running,1,LMI history,50,50,0,0,134.2,179.6,181.3,300,true
+initial_other_projects_running,1,Saved occupations,50,50,0,0,113.2,159.2,163.8,300,true
+initial_other_projects_running,1,Recommendation Top 10,50,50,0,0,329.2,600.9,616.9,500,false
+initial_other_projects_running,1,Recommendation Compare 2,50,50,0,0,206.8,293.4,304.0,500,true
+initial_other_projects_running,1,Recommendation Compare 3,50,50,0,0,176.6,275.0,280.5,500,true
+initial_other_projects_running,1,Recommendation Compare 4,50,50,0,0,175.8,254.7,260.3,500,true
+controlled_only_isolated_stack,1,Occupation catalog,50,50,0,0.0,156.3,233.5,236.0,300,true
+controlled_only_isolated_stack,1,LMI history,50,50,0,0.0,95.3,133.1,136.9,300,true
+controlled_only_isolated_stack,1,Saved occupations,50,50,0,0.0,94.3,131.7,135.0,300,true
+controlled_only_isolated_stack,1,Recommendation Top 10,50,50,0,0.0,220.5,314.0,317.2,500,true
+controlled_only_isolated_stack,1,Recommendation Compare 2,50,50,0,0.0,161.6,239.4,245.8,500,true
+controlled_only_isolated_stack,1,Recommendation Compare 3,50,50,0,0.0,171.4,244.6,250.3,500,true
+controlled_only_isolated_stack,1,Recommendation Compare 4,50,50,0,0.0,166.1,253.8,263.8,500,true
+controlled_only_isolated_stack,2,Occupation catalog,50,50,0,0.0,107.1,142.0,144.6,300,true
+controlled_only_isolated_stack,2,LMI history,50,50,0,0.0,77.0,106.4,110.2,300,true
+controlled_only_isolated_stack,2,Saved occupations,50,50,0,0.0,73.5,99.6,103.9,300,true
+controlled_only_isolated_stack,2,Recommendation Top 10,50,50,0,0.0,185.6,282.1,292.9,500,true
+controlled_only_isolated_stack,2,Recommendation Compare 2,50,50,0,0.0,185.3,266.9,272.0,500,true
+controlled_only_isolated_stack,2,Recommendation Compare 3,50,50,0,0.0,130.8,193.9,200.0,500,true
+controlled_only_isolated_stack,2,Recommendation Compare 4,50,50,0,0.0,129.8,187.2,189.6,500,true
+controlled_only_isolated_stack,3,Occupation catalog,50,50,0,0.0,92.6,119.0,120.6,300,true
+controlled_only_isolated_stack,3,LMI history,50,50,0,0.0,77.3,106.6,109.6,300,true
+controlled_only_isolated_stack,3,Saved occupations,50,50,0,0.0,67.4,89.1,91.5,300,true
+controlled_only_isolated_stack,3,Recommendation Top 10,50,50,0,0.0,147.8,245.4,246.0,500,true
+controlled_only_isolated_stack,3,Recommendation Compare 2,50,50,0,0.0,167.9,225.0,227.6,500,true
+controlled_only_isolated_stack,3,Recommendation Compare 3,50,50,0,0.0,119.3,172.0,175.3,500,true
+controlled_only_isolated_stack,3,Recommendation Compare 4,50,50,0,0.0,104.0,155.6,159.4,500,true

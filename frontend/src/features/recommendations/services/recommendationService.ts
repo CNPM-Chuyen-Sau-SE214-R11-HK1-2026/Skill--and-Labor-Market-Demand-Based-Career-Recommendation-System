@@ -303,9 +303,11 @@ export function extractRecommendationErrorMessage(
  */
 export async function getPersonalizedRecommendations(
   limit: number = DEFAULT_RECOMMENDATIONS_LIMIT,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  mode: 'record' | 'preview' = 'record'
 ): Promise<CareerRecommendationItem[]> {
-  const response = await apiClient.get<unknown>('/recommendations', {
+  const endpoint = mode === 'preview' ? '/recommendations/preview' : '/recommendations';
+  const response = await apiClient.get<unknown>(endpoint, {
     params: { limit },
     signal,
   });

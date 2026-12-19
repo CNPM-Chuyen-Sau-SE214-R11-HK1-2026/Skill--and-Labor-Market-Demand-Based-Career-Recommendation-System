@@ -4,4 +4,5 @@ export interface SavedOccupation {
   occupationTitle: string;
   industry: string | null;
   savedAt: string;
+  demandScore?: number | null;
 }

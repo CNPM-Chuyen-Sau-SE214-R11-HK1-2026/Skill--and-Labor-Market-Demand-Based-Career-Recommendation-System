@@ -40,37 +40,32 @@ button, input, select, textarea {
 }
 
 /* Dark theme harmonization across candidate shell, forms, and cards */
-:root[data-theme='dark'] body {
-  background-color: var(--color-bg);
-  color: var(--color-text-main);
-}
-
-:root[data-theme='dark'] input,
-:root[data-theme='dark'] select,
-:root[data-theme='dark'] textarea {
+[data-candidate-theme][data-theme='dark'] input,
+[data-candidate-theme][data-theme='dark'] select,
+[data-candidate-theme][data-theme='dark'] textarea {
   background-color: var(--color-bg-alt);
   color: var(--color-text-main);
   border-color: var(--color-border-strong);
 }
 
-:root[data-theme='dark'] .career-shell,
-:root[data-theme='dark'] .career-public {
+[data-candidate-theme][data-theme='dark'] .career-shell,
+[data-candidate-theme][data-theme='dark'] .career-public {
   background: var(--color-bg-alt);
   border-color: var(--color-border);
 }
 
-:root[data-theme='dark'] .career-tray {
+[data-candidate-theme][data-theme='dark'] .career-tray {
   background: var(--color-surface);
   border-color: var(--color-primary);
   color: var(--color-text-main);
 }
 
-:root[data-theme='dark'] .career-tray button {
+[data-candidate-theme][data-theme='dark'] .career-tray button {
   color: var(--color-text-muted);
 }
 
-:root[data-theme='dark'] .career-demand,
-:root[data-theme='dark'] .career-title .occupation-demand {
+[data-candidate-theme][data-theme='dark'] .career-demand,
+[data-candidate-theme][data-theme='dark'] .career-title .occupation-demand {
   background: var(--color-primary-light);
   color: var(--color-primary);
 }

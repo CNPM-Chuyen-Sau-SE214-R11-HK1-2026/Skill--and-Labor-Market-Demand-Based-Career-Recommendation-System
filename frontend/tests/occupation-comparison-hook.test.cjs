@@ -13,6 +13,16 @@ const compiledHook = ts.transpileModule(hookSource, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText;
 
+const localizeSource = readFileSync(
+  path.join(__dirname, '../src/features/recommendations/utils/localizeRecommendationText.ts'),
+  'utf8'
+);
+const compiledLocalize = ts.transpileModule(localizeSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const localizeRecommendationText = {};
+vm.runInNewContext(compiledLocalize, { exports: localizeRecommendationText });
+
 function createDeferred() {
   let resolve;
   let reject;
@@ -125,6 +135,7 @@ function createHookHarness(serviceOverrides = {}) {
     require: (name) => {
       if (name === 'react') return reactStub;
       if (name === '../services/recommendationService') return serviceStub;
+      if (name === '../utils/localizeRecommendationText') return localizeRecommendationText;
       throw new Error(`Unexpected import: ${name}`);
     },
   });
@@ -283,4 +294,29 @@ test('late resolution from an aborted request never overwrites a newer selection
   view = harness.render([2, 3]);
   assert.equal(view.isLoading, false);
   assert.deepEqual(view.comparison.map((item) => item.occupationId), [2, 3]);
+});
+
+test('NO_SKILLS_DECLARED error from compare API is localized to Vietnamese', async () => {
+  const request = createDeferred();
+  const harness = createHookHarness({
+    compareOccupations: () => request.promise,
+  });
+
+  harness.render([1, 2]);
+  harness.flushEffects();
+  request.reject({
+    response: {
+      status: 400,
+      data: {
+        error: 'NO_SKILLS_DECLARED',
+        message: 'Please add at least one skill to your profile before comparing occupations.',
+      },
+    },
+  });
+  await harness.flushMicrotasks();
+
+  const view = harness.render([1, 2]);
+  assert.equal(view.isLoading, false);
+  assert.equal(view.isNoSkillsError, true);
+  assert.equal(view.noSkillsMessage, localizeRecommendationText.DEFAULT_NO_SKILLS_VI_MESSAGE);
 });

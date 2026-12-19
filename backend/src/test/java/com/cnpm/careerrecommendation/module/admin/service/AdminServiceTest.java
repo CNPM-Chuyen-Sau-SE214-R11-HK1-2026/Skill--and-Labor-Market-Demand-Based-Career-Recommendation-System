@@ -10,6 +10,7 @@ import com.cnpm.careerrecommendation.module.admin.dto.AdminStatsResponse;
 import com.cnpm.careerrecommendation.module.admin.dto.AdminUserResponse;
 import com.cnpm.careerrecommendation.module.admin.dto.UpdateUserRoleRequest;
 import com.cnpm.careerrecommendation.module.admin.dto.UpdateUserStatusRequest;
+import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService;
 import com.cnpm.careerrecommendation.repository.CandidateProfileRepository;
 import com.cnpm.careerrecommendation.repository.MarketDemandIndicatorRepository;
 import com.cnpm.careerrecommendation.repository.OccupationRepository;
@@ -35,6 +36,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
 
 @ExtendWith(MockitoExtension.class)
 class AdminServiceTest {
@@ -45,13 +47,14 @@ class AdminServiceTest {
     @Mock SkillRepository skillRepository;
     @Mock MarketDemandIndicatorRepository marketDemandIndicatorRepository;
     @Mock RecommendationLogRepository recommendationLogRepository;
+    @Mock AdminAuditService audit;
 
     private AdminService service;
 
     @BeforeEach
     void setUp() {
         service = new AdminServiceImpl(userRepository, candidateProfileRepository, occupationRepository,
-                skillRepository, marketDemandIndicatorRepository, recommendationLogRepository);
+                skillRepository, marketDemandIndicatorRepository, recommendationLogRepository, audit);
     }
 
     @Test
@@ -104,6 +107,7 @@ class AdminServiceTest {
     @Test
     void updateStatusDeactivatesOtherUser() {
         User target = user(2L, "candidate@example.com", Role.ROLE_CANDIDATE, true);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L, "admin@example.com", Role.ROLE_ADMIN, true)));
         when(userRepository.findById(2L)).thenReturn(Optional.of(target));
         when(userRepository.save(target)).thenReturn(target);
 
@@ -111,6 +115,20 @@ class AdminServiceTest {
 
         assertFalse(result.active());
         verify(userRepository).save(target);
+        verify(audit).record(1L, "admin@example.com", "USER_STATUS_CHANGED", "USER", 2L,
+                "candidate@example.com · Trạng thái truy cập: được phép → đã khóa");
+    }
+
+    @Test
+    void auditFailurePropagatesSoTransactionCannotReportSuccessfulMutation() {
+        User target = user(2L, "candidate@example.com", Role.ROLE_CANDIDATE, true);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(target));
+        when(userRepository.save(target)).thenReturn(target);
+        doThrow(new IllegalStateException("audit unavailable")).when(audit)
+                .record(1L, "admin#1", "USER_STATUS_CHANGED", "USER", 2L,
+                        "candidate@example.com · Trạng thái truy cập: được phép → đã khóa");
+        assertThrows(IllegalStateException.class,
+                () -> service.updateUserStatus(2L, new UpdateUserStatusRequest(false), 1L));
     }
 
     @Test

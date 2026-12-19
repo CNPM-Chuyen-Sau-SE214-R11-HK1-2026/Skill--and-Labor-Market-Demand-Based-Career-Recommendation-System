@@ -6,6 +6,7 @@ import { Card } from '../../../components/common/Card';
 import type { CareerRecommendationItem } from '../types/recommendation.types';
 import { ScoreBar } from './ScoreBar';
 import { SaveOccupationButton } from '../../profile/components/SaveOccupationButton';
+import { localizeRecommendationExplanation } from '../utils/localizeRecommendationText';
 import styles from './RecommendationCard.module.css';
 
 export interface RecommendationCardProps {
@@ -20,17 +21,6 @@ function formatScore(score: number): string {
   return Number.isInteger(score) ? String(score) : score.toFixed(1);
 }
 
-function formatExplanation(raw: string): string {
-  const match = raw.match(
-    /^(\d+)\s+of\s+(\d+)\s+required skills matched;\s*demand and preference fit:\s*([\d.]+)\s+and\s+([\d.]+)\.?$/i
-  );
-  if (!match) {
-    return raw;
-  }
-  const [, matched, total, demand, pref] = match;
-  return `Đã đáp ứng ${matched}/${total} kỹ năng yêu cầu; điểm nhu cầu thị trường đạt ${demand}/100 và mức khớp nguyện vọng đạt ${pref}%.`;
-}
-
 export const RecommendationCard: React.FC<RecommendationCardProps> = ({
   item,
   displayRank,
@@ -43,6 +33,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
   const hasSkillsSummary =
     typeof item.matchedSkillsCount === 'number' &&
     typeof item.totalRequiredSkillsCount === 'number';
+  const localizedExplanation = localizeRecommendationExplanation(item.explanation);
 
   return (
     <Card as="article" className={styles.card}>
@@ -99,8 +90,8 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
         />
       </div>
 
-      {item.explanation && (
-        <p className={styles.explanation}>{formatExplanation(item.explanation)}</p>
+      {localizedExplanation && (
+        <p className={styles.explanation}>{localizedExplanation}</p>
       )}
 
       <div className={styles.footer}>

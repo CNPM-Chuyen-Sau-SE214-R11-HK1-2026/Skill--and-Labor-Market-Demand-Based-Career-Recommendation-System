@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import '../occupationTheme.css';
 import '../occupations.css';
 import { useEffect, useState } from 'react';
@@ -10,14 +10,26 @@ import { getApiErrorMessage } from '../utils/apiError';
 import type { OccupationGroupOption, OccupationSummary, PageResponse } from '../types/occupation.types';
 
 const PAGE_SIZE = 9;
+const DEFAULT_SORT = 'title,asc';
+const SORT_OPTIONS = [DEFAULT_SORT, 'demandScore,desc', 'title,desc'];
+
+function readPositiveInteger(value: string | null): number | undefined {
+  if (!value || !/^[1-9]\d*$/.test(value)) return undefined;
+  const number = Number(value);
+  return Number.isSafeInteger(number) ? number : undefined;
+}
 
 export default function OccupationListPage() {
   const [params, setParams] = useSearchParams();
-  const initialGroupRaw = params.get('groupId');
-  const initialGroupId =
-    initialGroupRaw && /^[1-9]\d*$/.test(initialGroupRaw) ? Number(initialGroupRaw) : undefined;
+  const { key: navigationKey } = useLocation();
+  const navigationType = useNavigationType();
+  const groupId = readPositiveInteger(params.get('groupId'));
+  const requestedSort = params.get('sort');
+  const sort = requestedSort && SORT_OPTIONS.includes(requestedSort) ? requestedSort : DEFAULT_SORT;
+  const requestedPage = readPositiveInteger(params.get('page')) ?? 0;
+  const page = requestedPage <= Math.floor(2_147_483_647 / PAGE_SIZE) ? requestedPage : 0;
+  const submittedQuery = params.get('q') ?? '';
   const [groups, setGroups] = useState<OccupationGroupOption[]>([]);
-  const [groupId, setGroupId] = useState<number | undefined>(initialGroupId);
   const [groupError, setGroupError] = useState('');
   const [groupRevision, setGroupRevision] = useState(0);
   useEffect(() => {
@@ -30,17 +42,24 @@ export default function OccupationListPage() {
     });
     return () => controller.abort();
   }, [groupRevision]);
-  const [sort, setSort] = useState('title,asc');
-  const submittedQuery = params.get('q') ?? '';
   const [query, setQuery] = useState(submittedQuery);
-  useEffect(() => { setQuery(submittedQuery); setPage(0); }, [submittedQuery]);
-  function setSubmittedQuery(value: string) {
-    const next: Record<string, string> = {};
-    if (value) next.q = value;
-    if (groupId !== undefined) next.groupId = String(groupId);
-    setParams(next);
+  useEffect(() => setQuery(submittedQuery), [submittedQuery]);
+  useEffect(() => {
+    if (navigationType === 'POP') setQuery(submittedQuery);
+  }, [navigationKey, navigationType, submittedQuery]);
+
+  function updateFilters(values: Record<string, string | number | undefined>) {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(values)) {
+      if (value === undefined || value === '') next.delete(key);
+      else next.set(key, String(value));
+    }
+    if (next.toString() !== params.toString()) {
+      // Commit each filter navigation before the next control reads the URL.
+      setParams(next, { flushSync: true });
+    }
   }
-  const [page, setPage] = useState(0);
+
   const [result, setResult] = useState<PageResponse<OccupationSummary> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -60,7 +79,11 @@ export default function OccupationListPage() {
     return () => controller.abort();
   }, [submittedQuery, page, sort, groupId, reloadKey]);
 
-  function handleSearch() { setPage(0); setSubmittedQuery(query.trim()); }
+  function handleSearch() {
+    const keyword = query.trim();
+    setQuery(keyword);
+    updateFilters({ q: keyword, page: undefined });
+  }
 
   return <PageShell>
     <header className="explorer-hero">
@@ -69,7 +92,10 @@ export default function OccupationListPage() {
         <p>Tra cứu mức lương, kỹ năng cần có và nhu cầu tuyển dụng của từng nghề.</p>
       </div>
       {groupError && <div role="alert">Không tải được nhóm nghề. {groupError} <button onClick={() => setGroupRevision(n => n + 1)}>Thử lại</button></div>}
-      <SearchBar groups={groups} groupId={groupId} onGroup={value => { setGroupId(value); setPage(0); }} sort={sort} onSort={value => { setSort(value); setPage(0); }} value={query} onChange={setQuery} onSubmit={handleSearch} onClear={() => { setQuery(''); setSubmittedQuery(''); setPage(0); }} />
+      <SearchBar groups={groups} groupId={groupId} onGroup={value => updateFilters({ groupId: value, page: undefined })}
+        sort={sort} onSort={value => updateFilters({ sort: value === DEFAULT_SORT ? undefined : value, page: undefined })}
+        value={query} onChange={setQuery} onSubmit={handleSearch}
+        onClear={() => { setQuery(''); updateFilters({ q: undefined, page: undefined }); }} />
     </header>
     <section className="catalog-section">
       <div className="catalog-heading"><h2>Danh mục nghề nghiệp</h2>
@@ -78,7 +104,10 @@ export default function OccupationListPage() {
       {loading ? <Spinner label="Đang tải danh mục nghề nghiệp..." /> : error ? <ErrorState message={error} onRetry={() => setReloadKey((value) => value + 1)} /> :
         result && result.content.length > 0 ? <>
           <div className="occupation-grid">{result.content.map((occupation) => <OccupationCard key={occupation.id} occupation={occupation} />)}</div>
-          <PaginationControl page={page} totalPages={result.totalPages} onChange={setPage} />
+          <PaginationControl page={page} totalPages={result.totalPages} onChange={value => updateFilters({ page: value || undefined })} />
+        </> : page > 0 ? <>
+          <EmptyState title="Trang này không có kết quả" description="Quay về trang đầu để xem danh mục với bộ lọc hiện tại." />
+          <button type="button" className="button" onClick={() => updateFilters({ page: undefined })}>Về trang đầu</button>
         </> : <EmptyState title="Không tìm thấy nghề nghiệp phù hợp" description="Thử thay đổi từ khóa tìm kiếm hoặc xóa bộ lọc để xem toàn bộ danh mục." />}
     </section>
   </PageShell>;

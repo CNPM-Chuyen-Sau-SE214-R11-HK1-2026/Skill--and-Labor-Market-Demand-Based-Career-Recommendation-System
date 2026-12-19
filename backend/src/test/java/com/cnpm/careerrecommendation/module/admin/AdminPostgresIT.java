@@ -4,6 +4,8 @@ import com.cnpm.careerrecommendation.common.entity.Role;
 import com.cnpm.careerrecommendation.common.entity.User;
 import com.cnpm.careerrecommendation.common.repository.UserRepository;
 import com.cnpm.careerrecommendation.common.security.JwtTokenProvider;
+import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditEvent;
+import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
@@ -22,12 +24,14 @@ import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@TestPropertySource(properties = "careerrec.activity.cleanup.enabled=false")
 @Transactional
 class AdminPostgresIT {
     private static final String TEST_SECRET = "integration-test-only-private-key-never-deploy-123456789";
@@ -41,6 +45,8 @@ class AdminPostgresIT {
     private ObjectMapper mapper;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private AdminAuditService audit;
     @LocalServerPort
     private int port;
 
@@ -123,6 +129,18 @@ class AdminPostgresIT {
             users.deleteById(candidate.getId());
             users.deleteById(admin.getId());
         }
+    }
+
+    @Test
+    void auditActorSearchTreatsSqlLikeWildcardsAsLiteralCharacters() {
+        String prefix = "audit-search-" + UUID.randomUUID();
+        audit.record(1L, prefix + "suffix", "TEST", "TEST", null, "decoy");
+        audit.record(1L, prefix + "%suffix", "TEST", "TEST", null, "literal wildcard");
+
+        var result = audit.search(null, prefix + "%suffix", null, null, null, 0, 20);
+
+        assertThat(result.content()).extracting(AdminAuditEvent::getActorLabel)
+                .containsExactly(prefix + "%suffix");
     }
 
     @Test

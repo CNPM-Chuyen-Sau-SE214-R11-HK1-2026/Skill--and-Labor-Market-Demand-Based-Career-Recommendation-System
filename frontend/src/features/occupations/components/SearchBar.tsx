@@ -34,7 +34,7 @@ export function SearchBar({ value, onChange, onSubmit, onClear, sort, onSort, gr
           enterKeyHint="search"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="Tìm theo tên nghề hoặc lĩnh vực"
+          placeholder="Tìm theo tên hoặc mã nghề"
           aria-label="Tìm kiếm nghề nghiệp"
         />
         {value && (

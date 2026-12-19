@@ -66,6 +66,17 @@ public class RecommendationServiceImpl implements RecommendationService {
   @Override
   @Transactional
   public List<RecommendationResponse> getRecommendations(Long userId, int limit) {
+    return calculateRecommendations(userId, limit, true);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<RecommendationResponse> previewRecommendations(Long userId, int limit) {
+    return calculateRecommendations(userId, limit, false);
+  }
+
+  private List<RecommendationResponse> calculateRecommendations(
+      Long userId, int limit, boolean recordHistory) {
     validateLimit(limit);
     List<UserSkill> mine = userSkills.findByUserId(userId);
     if (mine.isEmpty())
@@ -137,7 +148,7 @@ public class RecommendationServiceImpl implements RecommendationService {
                   + RecommendationEngine.round1(score.preferenceMatchPct())
                   + "."));
     }
-    if (!ranked.isEmpty()) saveLog(userId, limit, mine, ranked);
+    if (recordHistory && !ranked.isEmpty()) saveLog(userId, limit, mine, ranked);
     return result;
   }
 

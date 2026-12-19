@@ -1,0 +1,180 @@
+===== STOP OTHER PROJECTS TEMPORARILY =====
+matchajob-demo-frontend-1
+career-recommendation-frontend
+matchajob-demo-backend-1
+career-recommendation-backend
+matchajob-demo-ai-worker-1
+matchajob-demo-database-1
+career-recommendation-postgres
+NAMES                                STATUS
+career-w5t6-cleanverify-frontend-1   Up 22 minutes
+career-w5t6-cleanverify-backend-1    Up 22 minutes (healthy)
+career-w5t6-cleanverify-postgres-1   Up 22 minutes (healthy)
+CONTAINER ID   NAME                                 CPU %     MEM USAGE / LIMIT MEM %     NET I/O           BLOCK I/O         PIDS
+9c2872624528   career-w5t6-cleanverify-frontend-1   0.00%     8.527MiB / 3.681GiB 0.23%     2.56kB / 1.94kB   1.18MB / 8.19kB   9
+8ca903cdc227   career-w5t6-cleanverify-backend-1    0.14%     398.6MiB / 3.681GiB 10.57%    7.65MB / 3.15MB   24.4MB / 467kB    45
+3db4604f33fe   career-w5t6-cleanverify-postgres-1   3.22%     76.8MiB / 3.681GiB 2.04%     1.1MB / 7.23MB    32.2MB / 60.3MB   16
+
+===== CONTROLLED RUN 1 =====
+===== W5-T6 PERFORMANCE BENCHMARK =====
+Concurrent requests: 50
+Saved occupation seed verified: non-empty list
+
+===== Occupation catalog =====
+HTTP 200: 50/50 | Errors: 0
+Average: 155.6 ms | P50: 156.3 ms | P95: 233.5 ms | Max: 236.0 ms
+Target: P95 < 300 ms | PASS
+
+===== LMI history =====
+HTTP 200: 50/50 | Errors: 0
+Average: 92.7 ms | P50: 95.3 ms | P95: 133.1 ms | Max: 136.9 ms
+Target: P95 < 300 ms | PASS
+
+===== Saved occupations =====
+HTTP 200: 50/50 | Errors: 0
+Average: 94.8 ms | P50: 94.3 ms | P95: 131.7 ms | Max: 135.0 ms
+Target: P95 < 300 ms | PASS
+
+===== Recommendation Top 10 =====
+HTTP 200: 50/50 | Errors: 0
+Average: 218.5 ms | P50: 220.5 ms | P95: 314.0 ms | Max: 317.2 ms
+Target: P95 < 500 ms | PASS
+
+===== Recommendation Compare 2 =====
+HTTP 200: 50/50 | Errors: 0
+Average: 154.9 ms | P50: 161.6 ms | P95: 239.4 ms | Max: 245.8 ms
+Target: P95 < 500 ms | PASS
+
+===== Recommendation Compare 3 =====
+HTTP 200: 50/50 | Errors: 0
+Average: 166.6 ms | P50: 171.4 ms | P95: 244.6 ms | Max: 250.3 ms
+Target: P95 < 500 ms | PASS
+
+===== Recommendation Compare 4 =====
+HTTP 200: 50/50 | Errors: 0
+Average: 166.3 ms | P50: 166.1 ms | P95: 253.8 ms | Max: 263.8 ms
+Target: P95 < 500 ms | PASS
+
+Temporary benchmark account cleaned.
+
+===== MP-76 BENCHMARK SUMMARY =====
+{'name': 'Occupation catalog', 'requests': 50, 'success': 50, 'failures': 0, 'limit_ms': 300, 'avg_ms': 155.5588259990327, 'p50_ms': 156.31700001540594, 'p95_ms': 233.52840001462027, 'max_ms': 236.0257999971509, 'passed': True, 'p99_ms': 236.0257999971509, 'error_rate_pct': 0.0}
+{'name': 'LMI history', 'requests': 50, 'success': 50, 'failures': 0, 'limit_ms': 300, 'avg_ms': 92.72401800029911, 'p50_ms': 95.274099992821, 'p95_ms': 133.10639999690466, 'max_ms': 136.8574000080116, 'passed': True, 'p99_ms': 136.8574000080116, 'error_rate_pct': 0.0}
+{'name': 'Saved occupations', 'requests': 50, 'success': 50, 'failures': 0, 'limit_ms': 300, 'avg_ms': 94.78727600129787, 'p50_ms': 94.34320000582375, 'p95_ms': 131.74129999242723, 'max_ms': 135.00370000838302, 'passed': True, 'p99_ms': 135.00370000838302, 'error_rate_pct': 0.0}
+{'name': 'Recommendation Top 10', 'requests': 50, 'success': 50, 'failures': 0, 'limit_ms': 500, 'avg_ms': 218.4654479980236, 'p50_ms': 220.51279997685924, 'p95_ms':314.0075999835972, 'max_ms': 317.16449998202734, 'passed': True, 'p99_ms': 317.16449998202734, 'error_rate_pct': 0.0}
+{'name': 'Recommendation Compare 2', 'requests': 50, 'success': 50, 'failures': 0,'limit_ms': 500, 'avg_ms': 154.94894000003114, 'p50_ms': 161.55230000731535, 'p95_ms': 239.4145000143908, 'max_ms': 245.79579997225665, 'passed': True, 'p99_ms': 245.79579997225665, 'error_rate_pct': 0.0}
+{'name': 'Recommendation Compare 3', 'requests': 50, 'success': 50, 'failures': 0,'limit_ms': 500, 'avg_ms': 166.63906999805477, 'p50_ms': 171.41389998141676, 'p95_ms': 244.5626000117045, 'max_ms': 250.31760000274517, 'passed': True, 'p99_ms': 250.31760000274517, 'error_rate_pct': 0.0}
+{'name': 'Recommendation Compare 4', 'requests': 50, 'success': 50, 'failures': 0,'limit_ms': 500, 'avg_ms': 166.34141400048975, 'p50_ms': 166.0519999859389, 'p95_ms': 253.7570999993477, 'max_ms': 263.8282999978401, 'passed': True, 'p99_ms': 263.8282999978401, 'error_rate_pct': 0.0}
+OVERALL: PASS
+
+===== ALL PERFORMANCE TARGETS PASSED =====
+
+===== CONTROLLED RUN 2 =====
+===== W5-T6 PERFORMANCE BENCHMARK =====
+Concurrent requests: 50
+Saved occupation seed verified: non-empty list
+
+===== Occupation catalog =====
+HTTP 200: 50/50 | Errors: 0
+Average: 100.5 ms | P50: 107.1 ms | P95: 142.0 ms | Max: 144.6 ms
+Target: P95 < 300 ms | PASS
+
+===== LMI history =====
+HTTP 200: 50/50 | Errors: 0
+Average: 76.1 ms | P50: 77.0 ms | P95: 106.4 ms | Max: 110.2 ms
+Target: P95 < 300 ms | PASS
+
+===== Saved occupations =====
+HTTP 200: 50/50 | Errors: 0
+Average: 71.9 ms | P50: 73.5 ms | P95: 99.6 ms | Max: 103.9 ms
+Target: P95 < 300 ms | PASS
+
+===== Recommendation Top 10 =====
+HTTP 200: 50/50 | Errors: 0
+Average: 179.5 ms | P50: 185.6 ms | P95: 282.1 ms | Max: 292.9 ms
+Target: P95 < 500 ms | PASS
+
+===== Recommendation Compare 2 =====
+HTTP 200: 50/50 | Errors: 0
+Average: 192.9 ms | P50: 185.3 ms | P95: 266.9 ms | Max: 272.0 ms
+Target: P95 < 500 ms | PASS
+
+===== Recommendation Compare 3 =====
+HTTP 200: 50/50 | Errors: 0
+Average: 126.9 ms | P50: 130.8 ms | P95: 193.9 ms | Max: 200.0 ms
+Target: P95 < 500 ms | PASS
+
+===== Recommendation Compare 4 =====
+HTTP 200: 50/50 | Errors: 0
+Average: 125.8 ms | P50: 129.8 ms | P95: 187.2 ms | Max: 189.6 ms
+Target: P95 < 500 ms | PASS
+
+Temporary benchmark account cleaned.
+
+===== MP-76 BENCHMARK SUMMARY =====
+{'name': 'Occupation catalog', 'requests': 50, 'success': 50, 'failures': 0, 'limit_ms': 300, 'avg_ms': 100.50706599839032, 'p50_ms': 107.14820001157932, 'p95_ms': 142.04100001370534, 'max_ms': 144.5854000048712, 'passed': True, 'p99_ms': 144.5854000048712, 'error_rate_pct': 0.0}
+{'name': 'LMI history', 'requests': 50, 'success': 50, 'failures': 0, 'limit_ms': 300, 'avg_ms': 76.07289600360673, 'p50_ms': 77.00930000282824, 'p95_ms': 106.4397000009194, 'max_ms': 110.17719999654219, 'passed': True, 'p99_ms': 110.17719999654219, 'error_rate_pct': 0.0}
+{'name': 'Saved occupations', 'requests': 50, 'success': 50, 'failures': 0, 'limit_ms': 300, 'avg_ms': 71.94514799921308, 'p50_ms': 73.52810000884347, 'p95_ms': 99.5796000061091, 'max_ms': 103.91430000890978, 'passed': True, 'p99_ms': 103.91430000890978, 'error_rate_pct': 0.0}
+{'name': 'Recommendation Top 10', 'requests': 50, 'success': 50, 'failures': 0, 'limit_ms': 500, 'avg_ms': 179.51419800054282, 'p50_ms': 185.59790001017973, 'p95_ms': 282.0922000100836, 'max_ms': 292.91850002482533, 'passed': True, 'p99_ms': 292.91850002482533, 'error_rate_pct': 0.0}
+{'name': 'Recommendation Compare 2', 'requests': 50, 'success': 50, 'failures': 0,'limit_ms': 500, 'avg_ms': 192.94014199869707, 'p50_ms': 185.27819999144413, 'p95_ms': 266.8958999856841, 'max_ms': 271.9945999851916, 'passed': True, 'p99_ms': 271.9945999851916, 'error_rate_pct': 0.0}
+{'name': 'Recommendation Compare 3', 'requests': 50, 'success': 50, 'failures': 0,'limit_ms': 500, 'avg_ms': 126.9081019971054, 'p50_ms': 130.81100000999868, 'p95_ms': 193.88639999669977, 'max_ms': 200.00549999531358, 'passed': True, 'p99_ms': 200.00549999531358, 'error_rate_pct': 0.0}
+{'name': 'Recommendation Compare 4', 'requests': 50, 'success': 50, 'failures': 0,'limit_ms': 500, 'avg_ms': 125.82676999969408, 'p50_ms': 129.76549999439158, 'p95_ms': 187.23310000495985, 'max_ms': 189.64690002030693, 'passed': True, 'p99_ms': 189.64690002030693, 'error_rate_pct': 0.0}
+OVERALL: PASS
+
+===== ALL PERFORMANCE TARGETS PASSED =====
+
+===== CONTROLLED RUN 3 =====
+===== W5-T6 PERFORMANCE BENCHMARK =====
+Concurrent requests: 50
+Saved occupation seed verified: non-empty list
+
+===== Occupation catalog =====
+HTTP 200: 50/50 | Errors: 0
+Average: 84.9 ms | P50: 92.6 ms | P95: 119.0 ms | Max: 120.6 ms
+Target: P95 < 300 ms | PASS
+
+===== LMI history =====
+HTTP 200: 50/50 | Errors: 0
+Average: 73.0 ms | P50: 77.3 ms | P95: 106.6 ms | Max: 109.6 ms
+Target: P95 < 300 ms | PASS
+
+===== Saved occupations =====
+HTTP 200: 50/50 | Errors: 0
+Average: 65.0 ms | P50: 67.4 ms | P95: 89.1 ms | Max: 91.5 ms
+Target: P95 < 300 ms | PASS
+
+===== Recommendation Top 10 =====
+HTTP 200: 50/50 | Errors: 0
+Average: 152.4 ms | P50: 147.8 ms | P95: 245.4 ms | Max: 246.0 ms
+Target: P95 < 500 ms | PASS
+
+===== Recommendation Compare 2 =====
+HTTP 200: 50/50 | Errors: 0
+Average: 164.3 ms | P50: 167.9 ms | P95: 225.0 ms | Max: 227.6 ms
+Target: P95 < 500 ms | PASS
+
+===== Recommendation Compare 3 =====
+HTTP 200: 50/50 | Errors: 0
+Average: 117.0 ms | P50: 119.3 ms | P95: 172.0 ms | Max: 175.3 ms
+Target: P95 < 500 ms | PASS
+
+===== Recommendation Compare 4 =====
+HTTP 200: 50/50 | Errors: 0
+Average: 102.1 ms | P50: 104.0 ms | P95: 155.6 ms | Max: 159.4 ms
+Target: P95 < 500 ms | PASS
+
+Temporary benchmark account cleaned.
+
+===== MP-76 BENCHMARK SUMMARY =====
+{'name': 'Occupation catalog', 'requests': 50, 'success': 50, 'failures': 0, 'limit_ms': 300, 'avg_ms': 84.9114880018169, 'p50_ms': 92.57420001085848, 'p95_ms': 118.9662000106182, 'max_ms': 120.62780000269413, 'passed': True, 'p99_ms': 120.62780000269413, 'error_rate_pct': 0.0}
+{'name': 'LMI history', 'requests': 50, 'success': 50, 'failures': 0, 'limit_ms': 300, 'avg_ms': 73.00568799837492, 'p50_ms': 77.34409999102354, 'p95_ms': 106.6331000183709, 'max_ms': 109.56670000450686, 'passed': True, 'p99_ms': 109.56670000450686, 'error_rate_pct': 0.0}
+{'name': 'Saved occupations', 'requests': 50, 'success': 50, 'failures': 0, 'limit_ms': 300, 'avg_ms': 65.01076600223314, 'p50_ms': 67.39640000159852, 'p95_ms': 89.14680001907982, 'max_ms': 91.50280000176281, 'passed': True, 'p99_ms': 91.50280000176281, 'error_rate_pct': 0.0}
+{'name': 'Recommendation Top 10', 'requests': 50, 'success': 50, 'failures': 0, 'limit_ms': 500, 'avg_ms': 152.3839340027189, 'p50_ms': 147.78329999535345, 'p95_ms':245.3801000083331, 'max_ms': 245.993400021689, 'passed': True, 'p99_ms': 245.993400021689, 'error_rate_pct': 0.0}
+{'name': 'Recommendation Compare 2', 'requests': 50, 'success': 50, 'failures': 0,'limit_ms': 500, 'avg_ms': 164.31899200251792, 'p50_ms': 167.87979999207892, 'p95_ms': 224.99710001284257, 'max_ms': 227.56790000130422, 'passed': True, 'p99_ms': 227.56790000130422, 'error_rate_pct': 0.0}
+{'name': 'Recommendation Compare 3', 'requests': 50, 'success': 50, 'failures': 0,'limit_ms': 500, 'avg_ms': 117.01913800148759, 'p50_ms': 119.2633000027854, 'p95_ms': 171.9833999814, 'max_ms': 175.25669999304228, 'passed': True, 'p99_ms': 175.25669999304228, 'error_rate_pct': 0.0}
+{'name': 'Recommendation Compare 4', 'requests': 50, 'success': 50, 'failures': 0,'limit_ms': 500, 'avg_ms': 102.12622600141913, 'p50_ms': 103.95240000798367, 'p95_ms': 155.55910000693984, 'max_ms': 159.39250000519678, 'passed': True, 'p99_ms': 159.39250000519678, 'error_rate_pct': 0.0}
+OVERALL: PASS
+
+===== ALL PERFORMANCE TARGETS PASSED =====
+
+===== CONTROLLED BENCHMARK SUMMARY =====

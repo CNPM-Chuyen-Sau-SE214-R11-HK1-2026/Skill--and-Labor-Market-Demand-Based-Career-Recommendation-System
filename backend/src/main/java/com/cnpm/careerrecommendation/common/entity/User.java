@@ -52,6 +52,9 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "last_activity_at")
+    private Instant lastActivityAt;
+
     public User() {
     }
 
@@ -172,4 +175,8 @@ public class User {
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    public Instant getLastActivityAt() { return lastActivityAt; }
+
+    public void setLastActivityAt(Instant lastActivityAt) { this.lastActivityAt = lastActivityAt; }
 }

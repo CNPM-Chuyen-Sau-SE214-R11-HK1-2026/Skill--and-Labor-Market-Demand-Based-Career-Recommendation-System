@@ -4,6 +4,9 @@ import { adminApi, adminError } from './adminApi';
 import type { CatalogItem, OccupationSkillMapping, SkillOption } from './model';
 import { useModalDialog } from './useModalDialog';
 import styles from './Admin.module.css';
+import { ActionButton, OperationNotice } from './AdminActions';
+import { ConfirmDialog } from './ConfirmDialog';
+import { mutationFeedback } from './mutationFeedback';
 
 const percent = new Intl.NumberFormat('vi-VN', { style: 'percent' });
 
@@ -33,7 +36,7 @@ export function OccupationSkillsDialog({ occupation, onClose }: {
     useEffect(() => {
         const controller = new AbortController();
         const { signal } = controller;
-        setLoading(true);
+        if (!document.hidden) setLoading(true);
         setLoadError('');
         Promise.all([adminApi.occupationSkills(occupation.id, signal), adminApi.skills(signal)])
             .then(([items, dictionary]) => {
@@ -57,7 +60,7 @@ export function OccupationSkillsDialog({ occupation, onClose }: {
         if (mapping) requestAnimationFrame(() => form.current?.querySelector('input')?.focus());
     }
 
-    async function mutate(action: () => Promise<void>) {
+    async function mutate(operation: string, action: () => Promise<void>) {
         if (lock.current) return;
         lock.current = true;
         setBusy(true);
@@ -66,7 +69,7 @@ export function OccupationSkillsDialog({ occupation, onClose }: {
         try {
             await action();
         } catch (err) {
-            setActionError(adminError(err));
+            setActionError(mutationFeedback(operation, err, adminError(err)));
         } finally {
             lock.current = false;
             setBusy(false);
@@ -78,23 +81,32 @@ export function OccupationSkillsDialog({ occupation, onClose }: {
         const id = editing?.skillId ?? Number(skillId);
         if (!id) return;
         const requirements = { importanceWeight: Number(weight), isRequired: required };
-        void mutate(async () => {
+        const skill = editing ? { name: editing.skillName, code: editing.skillCode } : skills.find(item => item.id === id);
+        if (!skill) return;
+        const target = `kỹ năng “${skill.name}” (${skill.code}) của nghề “${occupation.label}” (${occupation.code})`;
+        const operation = `${editing ? 'cập nhật' : 'gán'} ${target}`;
+        const describe = (importance: number, mandatory: boolean) =>
+            `${percent.format(importance)}, ${mandatory ? 'bắt buộc' : 'tùy chọn'}`;
+        const next = describe(requirements.importanceWeight, requirements.isRequired);
+        const transition = editing ? `${describe(editing.importanceWeight, editing.isRequired)} → ${next}` : next;
+        void mutate(operation, async () => {
             if (editing) await adminApi.updateMapping(occupation.id, id, requirements);
             else await adminApi.assignSkill(occupation.id, id, requirements);
             edit(null);
             setLoading(true);
             setAttempt(n => n + 1);
-            setMessage('Đã lưu ánh xạ kỹ năng.');
+            setMessage(`Đã ${operation} (${transition}).`);
         });
     }
 
     function remove(mapping: OccupationSkillMapping) {
-        void mutate(async () => {
+        const operation = `gỡ kỹ năng “${mapping.skillName}” (${mapping.skillCode}) khỏi nghề “${occupation.label}” (${occupation.code})`;
+        void mutate(operation, async () => {
             await adminApi.removeMapping(occupation.id, mapping.skillId);
             edit(null);
             setLoading(true);
             setAttempt(n => n + 1);
-            setMessage('Đã gỡ kỹ năng khỏi nghề.');
+            setMessage(`Đã ${operation}.`);
         });
     }
 
@@ -102,7 +114,7 @@ export function OccupationSkillsDialog({ occupation, onClose }: {
     const available = skills.filter(skill => !mappedIds.has(skill.id));
 
     return (
-        <dialog ref={dialog} className={styles.dialog} aria-labelledby={titleId} onCancel={event => {
+        <><dialog ref={dialog} className={styles.dialog} aria-labelledby={titleId} onCancel={event => {
             event.preventDefault();
             if (lock.current) return;
             if (removing) setRemoving(null);
@@ -111,7 +123,7 @@ export function OccupationSkillsDialog({ occupation, onClose }: {
             <h2 id={titleId}>Kỹ năng của {occupation.label}</h2>
             {loading && <p role="status">Đang tải ánh xạ kỹ năng…</p>}
             {loadError && <p role="alert" className={styles.error}>{loadError}</p>}
-            {message && <p role="status" className={styles.success}>{message}</p>}
+            <OperationNotice tone="success">{message}</OperationNotice>
             {!loading && !loadError && (
                 <>
                     {mappings.length ? (
@@ -121,26 +133,16 @@ export function OccupationSkillsDialog({ occupation, onClose }: {
                                     <strong>{mapping.skillName}</strong>
                                     <span>{mapping.skillCode} · {percent.format(mapping.importanceWeight)} · {mapping.isRequired ? 'Bắt buộc' : 'Tùy chọn'}</span>
                                     <div className={styles.actions}>
-                                        <button type="button" className={styles.secondary} disabled={busy}
-                                            onClick={() => edit(mapping)}>Sửa ánh xạ</button>
-                                        <button type="button" className={styles.secondary} disabled={busy}
-                                            onClick={() => { edit(null); setRemoving(mapping); }}>Gỡ kỹ năng</button>
+                                        <ActionButton tone="edit" disabled={busy}
+                                            onClick={() => edit(mapping)}>Sửa ánh xạ</ActionButton>
+                                        <ActionButton tone="destructive" disabled={busy}
+                                            onClick={() => { edit(null); setRemoving(mapping); }}>Gỡ kỹ năng</ActionButton>
                                     </div>
                                 </li>
                             ))}
                         </ul>
                     ) : <p>Chưa gán kỹ năng nào.</p>}
-                    {removing ? (
-                        <section aria-label="Xác nhận gỡ kỹ năng">
-                            <p>Gỡ “{removing.skillName}” khỏi nghề này?</p>
-                            <div className={styles.actions}>
-                                <button type="button" className={styles.secondary} disabled={busy}
-                                    onClick={() => { setRemoving(null); setActionError(''); }}>Hủy gỡ</button>
-                                <button type="button" className={styles.button} disabled={busy}
-                                    onClick={() => remove(removing)}>Xác nhận gỡ</button>
-                            </div>
-                        </section>
-                    ) : (editing || available.length > 0) && (
+                    {!removing && (editing || available.length > 0) && (
                         <form ref={form} onSubmit={save}>
                             <h3>{editing ? `Sửa ánh xạ ${editing.skillName}` : 'Gán kỹ năng'}</h3>
                             <fieldset disabled={busy}>
@@ -173,12 +175,18 @@ export function OccupationSkillsDialog({ occupation, onClose }: {
                     )}
                 </>
             )}
-            {actionError && <p role="alert" className={styles.error}>{actionError}</p>}
+            {!removing && <OperationNotice tone="error">{actionError}</OperationNotice>}
             <div className={styles.actions}>
                 {loadError && <button type="button" className={styles.secondary}
                     onClick={() => setAttempt(n => n + 1)}>Thử lại</button>}
                 <button type="button" className={styles.secondary} disabled={busy} onClick={onClose}>Đóng</button>
             </div>
         </dialog>
+        {removing && <ConfirmDialog title="Gỡ kỹ năng khỏi nghề" tone="destructive" confirmLabel="Xác nhận gỡ"
+            prompt={`Gỡ “${removing.skillName}” (${removing.skillCode}) khỏi “${occupation.label}” (${occupation.code})? Yêu cầu kỹ năng và trọng số của nghề này sẽ bị xóa. Kỹ năng vẫn còn trong danh mục.`}
+            busy={busy} error={actionError}
+            onCancel={() => { setRemoving(null); setActionError(''); }}
+            onConfirm={() => remove(removing)} />}
+        </>
     );
 }

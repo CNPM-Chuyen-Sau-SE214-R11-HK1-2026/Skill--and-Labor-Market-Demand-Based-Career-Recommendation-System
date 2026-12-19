@@ -4,6 +4,8 @@ import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.common.exception.GlobalExceptionHandler;
 import com.cnpm.careerrecommendation.common.repository.UserRepository;
 import com.cnpm.careerrecommendation.common.security.JwtTokenProvider;
+import com.cnpm.careerrecommendation.common.security.AuthenticatedUser;
+import com.cnpm.careerrecommendation.common.entity.Role;
 import com.cnpm.careerrecommendation.common.security.SecurityErrorHandler;
 import com.cnpm.careerrecommendation.config.CorsProperties;
 import com.cnpm.careerrecommendation.config.SecurityConfig;
@@ -22,9 +24,12 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.TestPropertySource;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -35,9 +40,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(AdminLmiController.class)
 @Import({SecurityConfig.class, CorsProperties.class, SecurityErrorHandler.class, GlobalExceptionHandler.class})
+@TestPropertySource(properties = "spring.jackson.deserialization.fail-on-unknown-properties=true")
 class LmiControllerTest {
 
     private static final String IMPORT_ENDPOINT = "/api/v1/admin/lmi/import";
+    private static final AuthenticatedUser ADMIN = new AuthenticatedUser(7L, "admin@example.test", Role.ROLE_ADMIN);
     private static final String VALID_ITEM_JSON = """
             {
               "occupationId": 101,
@@ -76,7 +83,7 @@ class LmiControllerTest {
                 .andExpect(jsonPath("$.error").value("Unauthorized"))
                 .andExpect(jsonPath("$.path").value(IMPORT_ENDPOINT));
 
-        verify(lmiIngestionService, never()).importMarketData(any());
+        verify(lmiIngestionService, never()).importMarketData(any(), any());
     }
 
     @Test
@@ -93,17 +100,22 @@ class LmiControllerTest {
                 .andExpect(jsonPath("$.error").value("Forbidden"))
                 .andExpect(jsonPath("$.path").value(IMPORT_ENDPOINT));
 
-        verify(lmiIngestionService, never()).importMarketData(any());
+        verify(lmiIngestionService, never()).importMarketData(any(), any());
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
     @DisplayName("POST /api/v1/admin/lmi/import with ROLE_ADMIN returns 200 OK and summary counts")
     void importMarketData_AdminRoleReturns200() throws Exception {
-        when(lmiIngestionService.importMarketData(any()))
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(ADMIN, null,
+                        java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN"))));
+        when(lmiIngestionService.importMarketData(any(), eq(ADMIN)))
                 .thenReturn(new LmiImportResponse(1, 1, 0, Instant.parse("2026-11-19T12:00:00Z")));
 
-        mockMvc.perform(post(IMPORT_ENDPOINT)
+        mockMvc.perform(post(IMPORT_ENDPOINT).with(SecurityMockMvcRequestPostProcessors.authentication(
+                        new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(ADMIN, null,
+                                java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")))))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_PAYLOAD)
                         .accept(MediaType.APPLICATION_JSON))
@@ -163,7 +175,7 @@ class LmiControllerTest {
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.errors").isNotEmpty());
 
-        verify(lmiIngestionService, never()).importMarketData(any());
+        verify(lmiIngestionService, never()).importMarketData(any(), any());
     }
 
     @Test
@@ -192,7 +204,7 @@ class LmiControllerTest {
                 .andExpect(jsonPath("$.error").value("Bad Request"))
                 .andExpect(jsonPath("$.errors").isNotEmpty());
 
-        verify(lmiIngestionService, never()).importMarketData(any());
+        verify(lmiIngestionService, never()).importMarketData(any(), any());
     }
 
     @Test
@@ -238,14 +250,17 @@ class LmiControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
 
-        verify(lmiIngestionService, never()).importMarketData(any());
+        verify(lmiIngestionService, never()).importMarketData(any(), any());
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
     @DisplayName("POST /api/v1/admin/lmi/import returns 400 INVALID_OCCUPATION when occupation does not exist")
     void importMarketData_UnknownOccupationReturns400() throws Exception {
-        when(lmiIngestionService.importMarketData(any()))
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(ADMIN, null,
+                        java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN"))));
+        when(lmiIngestionService.importMarketData(any(), eq(ADMIN)))
                 .thenThrow(new ApiException(HttpStatus.BAD_REQUEST, "INVALID_OCCUPATION",
                         "Không tìm thấy nghề nghiệp với occupationId=999999."));
 

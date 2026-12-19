@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { useAuth } from '../hooks/useAuth';
+import { useTheme } from '../context/ThemeContext';
 import { SavedOccupationsProvider } from '../features/profile/context/SavedOccupationsContext';
 import { ComparisonProvider, ComparisonTray, comparisonUrl, useComparisonSelection } from '../features/recommendations/components/ComparisonSelection';
 import { useSavedOccupations } from '../features/profile/context/SavedOccupationsContext';
@@ -19,6 +20,7 @@ export const CandidateLayout: React.FC = () => {
 };
 
 function CandidateShell() {
+  const { theme } = useTheme();
   const { user, isAuthenticated, logout } = useAuth();
   const saved = useSavedOccupations();
   const { ids } = useComparisonSelection();
@@ -49,7 +51,7 @@ function CandidateShell() {
   const workspace = isCandidate && <><p className={styles.label}>Không gian của bạn</p>{navigation}</>;
   const initials = user?.fullName.trim().split(/\s+/).filter((_, i, words) => i===0 || i===words.length-1).map(word=>word[0]).join('');
   return (
-    <div className={styles.layoutWrapper}>
+    <div className={styles.layoutWrapper} data-candidate-theme data-theme={theme}>
       <Header workspace={workspace} />
       <div className={showSidebar ? 'career-shell' : 'career-public'}>
         {showSidebar && <aside className={styles.sidebar}>{workspace}

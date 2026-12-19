@@ -7,6 +7,7 @@ import {
   recommendationService,
 } from '../services/recommendationService';
 import type { CareerRecommendationItem } from '../types/recommendation.types';
+import { localizeNoSkillsMessage } from '../utils/localizeRecommendationText';
 
 export interface UseRecommendationsResult {
   recommendations: CareerRecommendationItem[];
@@ -18,7 +19,8 @@ export interface UseRecommendationsResult {
 }
 
 export function useRecommendations(
-  limit: number = DEFAULT_RECOMMENDATIONS_LIMIT
+  limit: number = DEFAULT_RECOMMENDATIONS_LIMIT,
+  mode: 'record' | 'preview' = 'record'
 ): UseRecommendationsResult {
   const [recommendations, setRecommendations] = useState<CareerRecommendationItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -40,7 +42,8 @@ export function useRecommendations(
       try {
         const data = await recommendationService.getPersonalizedRecommendations(
           limit,
-          controller.signal
+          controller.signal,
+          mode
         );
         if (!isActive) return;
         setRecommendations(data);
@@ -51,9 +54,11 @@ export function useRecommendations(
         if (isNoSkillsDeclaredError(err)) {
           setIsNoSkillsError(true);
           setNoSkillsMessage(
-            extractRecommendationErrorMessage(
-              err,
-              'Bạn chưa khai báo kỹ năng nào trong hồ sơ cá nhân.'
+            localizeNoSkillsMessage(
+              extractRecommendationErrorMessage(
+                err,
+                'Bạn chưa khai báo kỹ năng nào trong hồ sơ cá nhân.'
+              )
             )
           );
         } else {
@@ -77,7 +82,7 @@ export function useRecommendations(
       isActive = false;
       controller.abort();
     };
-  }, [limit, reloadToken]);
+  }, [limit, mode, reloadToken]);
 
   const reload = useCallback(() => {
     setReloadToken((prev) => prev + 1);

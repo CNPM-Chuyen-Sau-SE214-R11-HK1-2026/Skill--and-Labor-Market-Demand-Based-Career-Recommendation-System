@@ -9,7 +9,7 @@ export function Header({ workspace }: { workspace?: ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const { pathname, key } = useLocation();
   const navigate = useNavigate();
-  const [panel, setPanel] = useState<'menu' | 'search' | null>(null);
+  const [panel, setPanel] = useState<'menu' | 'search' | 'account' | null>(null);
   const [query, setQuery] = useState('');
   const header = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -36,11 +36,16 @@ export function Header({ workspace }: { workspace?: ReactNode }) {
   ] as const;
   const globalLinks = links.map(([to,label,current]) =>
     <Link key={to} to={to} aria-current={current ? 'page' : undefined}>{label}</Link>);
-  function toggle(next: 'menu' | 'search', button: HTMLButtonElement) {
+  function toggle(next: 'menu' | 'search' | 'account', button: HTMLButtonElement) {
     trigger.current = button;
     setPanel(panel === next ? null : next);
   }
-  const account = isAuthenticated ? (admin ? 'Quản trị' : 'Hồ sơ của bạn') : 'Đăng nhập';
+  function signOut() {
+    logout();
+    setPanel(null);
+  }
+
+  const accountIcon = <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>;
   return <header ref={header} className={styles.header}>
     <Link to="/" className={styles.brand} aria-label="CareerRec — Trang chủ"><img src="/careerrec-mark.png" alt=""/><b>Career<span>Rec</span></b></Link>
     <nav className={styles.nav} aria-label="Điều hướng chính">{globalLinks}</nav>
@@ -66,18 +71,34 @@ export function Header({ workspace }: { workspace?: ReactNode }) {
       <button aria-label="Tìm kiếm nghề nghiệp" aria-expanded={panel==='search'} aria-controls="career-search" onClick={e=>toggle('search',e.currentTarget)}>
         <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
       </button>
-      <Link className={styles.account} to={isAuthenticated ? (admin ? '/admin' : '/profile') : '/login'} aria-label={account}>
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>{account}</span>
-      </Link>
+      {isAuthenticated ? (
+        <button type="button" className={styles.account} aria-label="Tài khoản"
+          aria-expanded={panel === 'account'} aria-controls="career-account"
+          onClick={event => toggle('account', event.currentTarget)}>
+          {accountIcon}<span>Tài khoản</span>
+        </button>
+      ) : (
+        <Link className={styles.account} to="/login" aria-label="Đăng nhập">
+          {accountIcon}<span>Đăng nhập</span>
+        </Link>
+      )}
       <button className={styles.menuButton} aria-label="Menu" aria-expanded={panel==='menu'} aria-controls="career-menu" onClick={e=>toggle('menu',e.currentTarget)}>
         <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
     </div>
+    {panel === 'account' && isAuthenticated && (
+      <div id="career-account" className={styles.panel}>
+        <nav aria-label="Tài khoản">
+          <Link to={admin ? '/admin' : '/profile'}>{admin ? 'Quản trị' : 'Hồ sơ của bạn'}</Link>
+        </nav>
+        <button type="button" className={styles.logout} onClick={signOut}>Đăng xuất</button>
+      </div>
+    )}
     {panel==='search' && <form id="career-search" role="search" className={styles.panel} onSubmit={e=>{
       e.preventDefault(); const q=query.trim(); navigate('/occupations'+(q?'?q='+encodeURIComponent(q):'')); setPanel(null);
     }}><label htmlFor="career-global-query">Tìm kiếm nghề nghiệp</label><div className={styles.searchRow}><input ref={search} id="career-global-query" value={query} placeholder="Tên nghề bạn quan tâm…" onChange={e=>setQuery(e.target.value)}/><button>Tìm</button></div></form>}
     {panel==='menu' && <div className={styles.panel} id="career-menu"><nav aria-label="Menu thu gọn">{globalLinks}
       {!isAuthenticated && <Link to="/register">Đăng ký</Link>}</nav>{workspace}
-      {isAuthenticated && <button className={styles.logout} onClick={logout}>Đăng xuất</button>}</div>}
+      {isAuthenticated && <button className={styles.logout} onClick={signOut}>Đăng xuất</button>}</div>}
   </header>;
 }

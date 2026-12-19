@@ -21,11 +21,13 @@ Dữ liệu được nạp thông qua bản di chuyển Flyway `V3__seed_taxonom
 ## 2. Danh mục Endpoint Chi tiết
 
 ### 2.1. `GET /api/v1/occupations`
+
+Bộ lọc từ khóa đối chiếu tên, mã nghề hoặc mô tả, không phân biệt hoa thường. Tìm bằng tên tiếng Anh khi tên đó có trong dữ liệu tên hoặc mô tả hiện có. API chưa có trường bí danh tiếng Anh riêng. Truy vấn đếm áp dụng cùng điều kiện lọc với truy vấn dữ liệu.
 * **Mã thao tác (Operation ID):** `searchOccupations`
 * **Mô tả:** Tìm kiếm và phân trang danh mục nghề nghiệp theo từ khóa, lọc theo nhóm ngành hoặc trạng thái.
 * **Quyền truy cập:** Công khai (`Public`).
 * **Tham số truy vấn (Query Params):**
-  * `query`: Từ khóa tìm kiếm theo tên hoặc mô tả nghề (String, optional).
+  * `query`: Từ khóa tìm kiếm theo mã, tên hoặc mô tả nghề (String, optional).
   * `groupId`: Lọc theo mã nhóm nghề nghiệp (Long, optional).
   * `page`: Số trang, 0-indexed (Integer, default: 0).
   * `size`: Số phần tử trên mỗi trang (Integer, default: 20, max: 100).
@@ -247,7 +249,9 @@ Dữ liệu được nạp thông qua bản di chuyển Flyway `V3__seed_taxonom
 
 ---
 
-## 4. Chuỗi thời gian nhu cầu thị trường (`GET /api/v1/occupations/{id}/lmi-history` — `W5-T3`)
+## 4. Chuỗi thời gian và khu vực LMI công khai (`W5-T3`)
+
+### 4.1. Lịch sử nhu cầu theo nghề (`GET /api/v1/occupations/{id}/lmi-history`)
 
 * **Mã thao tác (Operation ID):** `getLmiHistory`
 * **Quyền truy cập:** Công khai (`Public`, `permitAll`).
@@ -281,3 +285,11 @@ Dữ liệu được nạp thông qua bản di chuyển Flyway `V3__seed_taxonom
 * **Mã lỗi dự kiến:**
   * `400 Bad Request` (`INVALID_PARAMETER`): `id <= 0`, `id` không phải số nguyên, hoặc `region` vượt quá `50` ký tự.
   * `404 Not Found` (`RESOURCE_NOT_FOUND`): Nghề nghiệp không tồn tại.
+
+### 4.2. Khu vực có dữ liệu LMI (`GET /api/v1/occupations/{id}/lmi-regions`)
+
+- **Quyền truy cập:** Công khai; chỉ đọc.
+- **Đường dẫn:** `id` là ID nghề nghiệp dương.
+- **Thành công (`200 OK`):** Mảng tên khu vực duy nhất, được sắp xếp tăng dần. Nghề hợp lệ chưa có LMI trả `[]`.
+- **Lỗi:** `400 Bad Request` với ID không hợp lệ; `404 Not Found` nếu nghề không tồn tại.
+- **Mục đích:** Cung cấp lựa chọn vùng chính xác cho biểu đồ Overview; không suy ra vùng từ các trang lịch sử phân trang.

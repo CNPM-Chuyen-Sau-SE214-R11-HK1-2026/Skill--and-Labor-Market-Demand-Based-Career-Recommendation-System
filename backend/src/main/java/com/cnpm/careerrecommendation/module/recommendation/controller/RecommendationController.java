@@ -46,6 +46,13 @@ public class RecommendationController {
     return ResponseEntity.ok(service.getRecommendations(requireUserId(currentUser), limit));
   }
 
+  @GetMapping("/preview")
+  public ResponseEntity<List<RecommendationResponse>> previewRecommendations(
+      @AuthenticationPrincipal AuthenticatedUser currentUser,
+      @RequestParam(defaultValue = "10") int limit) {
+    return ResponseEntity.ok(service.previewRecommendations(requireUserId(currentUser), limit));
+  }
+
   @GetMapping("/{occupationId}/skill-gap")
   public ResponseEntity<SkillGapResponse> getSkillGap(
       @AuthenticationPrincipal AuthenticatedUser currentUser, @PathVariable Long occupationId) {

@@ -30,6 +30,7 @@ public interface OccupationRepository extends JpaRepository<Occupation, Long> {
         SELECT o.* FROM occupations o
         WHERE (CAST(:groupId AS bigint) IS NULL OR o.group_id = :groupId)
           AND (CAST(:keyword AS text) IS NULL OR o.title ILIKE CONCAT('%', :keyword, '%')
+               OR o.code ILIKE CONCAT('%', :keyword, '%')
                OR o.description ILIKE CONCAT('%', :keyword, '%'))
         ORDER BY (SELECT m.demand_score FROM market_demand_indicators m
                   WHERE m.occupation_id = o.id ORDER BY m.snapshot_date DESC, m.id DESC LIMIT 1)
@@ -38,6 +39,7 @@ public interface OccupationRepository extends JpaRepository<Occupation, Long> {
         SELECT COUNT(*) FROM occupations o
         WHERE (CAST(:groupId AS bigint) IS NULL OR o.group_id = :groupId)
           AND (CAST(:keyword AS text) IS NULL OR o.title ILIKE CONCAT('%', :keyword, '%')
+               OR o.code ILIKE CONCAT('%', :keyword, '%')
                OR o.description ILIKE CONCAT('%', :keyword, '%'))
         """)
     Page<Occupation> searchByDemand(@Param("groupId") Long groupId,
@@ -61,6 +63,7 @@ public interface OccupationRepository extends JpaRepository<Occupation, Long> {
             WHERE (:groupId IS NULL OR o.group.id = :groupId)
               AND (CAST(:keyword AS String) IS NULL
                    OR LOWER(o.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS String), '%'))
+                   OR LOWER(o.code) LIKE LOWER(CONCAT('%', CAST(:keyword AS String), '%'))
                    OR (o.description IS NOT NULL AND LOWER(o.description) LIKE LOWER(CONCAT('%', CAST(:keyword AS String), '%'))))
         """,
         countQuery = """
@@ -68,6 +71,7 @@ public interface OccupationRepository extends JpaRepository<Occupation, Long> {
             WHERE (:groupId IS NULL OR o.group.id = :groupId)
               AND (CAST(:keyword AS String) IS NULL
                    OR LOWER(o.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS String), '%'))
+                   OR LOWER(o.code) LIKE LOWER(CONCAT('%', CAST(:keyword AS String), '%'))
                    OR (o.description IS NOT NULL AND LOWER(o.description) LIKE LOWER(CONCAT('%', CAST(:keyword AS String), '%'))))
         """
     )

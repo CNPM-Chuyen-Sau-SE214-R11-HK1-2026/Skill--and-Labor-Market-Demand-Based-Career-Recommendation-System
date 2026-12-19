@@ -28,7 +28,7 @@
 .identity button { margin-left:auto;border:0;background:transparent;font-size:20px;color:#38516d;cursor:pointer; }
 @media(min-width:761px) and (max-width:980px){:global(.career-shell){grid-template-columns:208px minmax(0,1fr)}}
 @media(max-width:760px){.sidebar{display:none}}
-:global([data-theme='dark']) .layoutWrapper { --color-primary:#60a5fa;--color-primary-hover:#93c5fd;--color-bg:#0b1120;--color-border:#1e293b;--color-text-main:#f8fafc;--color-text-muted:#cbd5e1;background:var(--color-bg); }
+.layoutWrapper[data-theme='dark'] { background:var(--color-bg); }
 :global([data-theme='dark']) .sidebar { background:var(--color-surface);border-right-color:var(--color-border); }
 :global([data-theme='dark']) .label { color:var(--color-text-muted); }
 :global([data-theme='dark']) .tabs a { color:var(--color-text-muted); }

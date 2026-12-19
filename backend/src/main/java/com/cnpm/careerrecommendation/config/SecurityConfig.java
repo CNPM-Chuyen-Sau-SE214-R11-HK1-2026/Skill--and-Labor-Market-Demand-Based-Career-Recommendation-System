@@ -76,6 +76,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         // Public auth endpoints
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
+                        .requestMatchers("/api/v1/activity/heartbeat").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/activity/admin-summary").hasRole("ADMIN")
                         // Public taxonomy GETs
                         .requestMatchers(HttpMethod.GET, "/api/v1/occupations/**", "/api/v1/skills").permitAll()
                         // Role-based authorization

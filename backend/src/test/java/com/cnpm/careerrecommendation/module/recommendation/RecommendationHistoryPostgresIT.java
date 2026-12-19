@@ -36,8 +36,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@TestPropertySource(properties = "careerrec.activity.cleanup.enabled=false")
 class RecommendationHistoryPostgresIT {
 
   private static final String HISTORY_PATH = "/api/v1/recommendations/history";
@@ -306,7 +308,17 @@ class RecommendationHistoryPostgresIT {
     Skill javaSkill = skills.findByCode("SK-JAVA").orElseThrow();
     userSkills.save(new UserSkill(candidateA, javaSkill, "ADVANCED", new BigDecimal("2.0")));
 
+    String previewPath = RECOMMENDATIONS_PATH + "/preview?limit=5";
+    HttpResponse<String> firstPreview = get(previewPath, candidateA);
+    HttpResponse<String> refreshedPreview = get(previewPath, candidateA);
+    assertThat(firstPreview.statusCode()).isEqualTo(200);
+    assertThat(refreshedPreview.statusCode()).isEqualTo(200);
+    assertThat(logs.findByUserId(candidateA.getId())).isEmpty();
+    assertThat(get(previewPath, adminUser).statusCode()).isEqualTo(403);
+
     HttpResponse<String> recResp = get(RECOMMENDATIONS_PATH + "?limit=5", candidateA);
+    assertThat(mapper.readTree(firstPreview.body())).isEqualTo(mapper.readTree(recResp.body()));
+    assertThat(mapper.readTree(refreshedPreview.body())).isEqualTo(mapper.readTree(recResp.body()));
     assertThat(recResp.statusCode()).isEqualTo(200);
     JsonNode recs = mapper.readTree(recResp.body());
     assertThat(recs.isArray()).isTrue();

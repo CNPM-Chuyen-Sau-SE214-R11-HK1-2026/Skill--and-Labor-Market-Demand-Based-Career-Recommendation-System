@@ -6,6 +6,7 @@ import { useSavedOccupations } from '../../features/profile/context/SavedOccupat
 import { SaveOccupationButton } from '../../features/profile/components/SaveOccupationButton';
 import { useRecommendations } from '../../features/recommendations/hooks/useRecommendations';
 import { useComparisonSelection, comparisonUrl } from '../../features/recommendations/components/ComparisonSelection';
+import { getDashboardQuickActions } from './dashboardQuickActions';
 import styles from './DashboardPage.module.css';
 
 const posters = [
@@ -49,7 +50,7 @@ function Posters() {
 }
 
 function SuggestedCareers() {
-  const { recommendations, isLoading, error, reload } = useRecommendations(2);
+  const { recommendations, isLoading, error, reload } = useRecommendations(2, 'preview');
   if (isLoading) return <p>Đang tải gợi ý…</p>;
   if (error) return <p role="alert">{error} <button onClick={reload}>Thử lại</button></p>;
   if (!recommendations.length) return <p>Chưa có gợi ý phù hợp với hồ sơ.</p>;
@@ -67,6 +68,7 @@ function CandidateDashboard() {
   const skills = useCandidateSkills();
   const saved = useSavedOccupations();
   const {ids} = useComparisonSelection();
+  const quickActions = getDashboardQuickActions(user?.role);
   return <div className={'container '+styles.dashboard}><h1>Chào {user?.fullName}.</h1>
     <p>Xem nghề phù hợp với hồ sơ và chọn kỹ năng bạn muốn phát triển.</p>
     <div className={styles.columns}><div className={styles.stack}><Posters />
@@ -79,7 +81,21 @@ function CandidateDashboard() {
       <section className={styles.card}><h2>Nghề bạn quan tâm</h2>
         <Link className={styles.row} to="/profile/saved">Nghề đã lưu <b>{saved.isLoading || saved.error ? '—' : saved.items.length}</b></Link>
         <Link className={styles.row} to={comparisonUrl(ids)}>Nghề đã chọn so sánh <b>{ids.length}</b></Link><Link to="/occupations">Khám phá thêm nghề</Link>
-      </section></div></div></div>;
+      </section></div></div>
+    <section className={styles.quickActions} aria-labelledby="dashboard-quick-actions">
+      <h2 id="dashboard-quick-actions">Lối tắt nhanh</h2>
+      <ul className={styles.quickActionsList}>
+        {quickActions.map(action => (
+          <li key={action.to}>
+            <Link to={action.to} className={styles.quickActionLink}>
+              <span className={styles.quickActionTitle}>{action.title}</span>
+              <span className={styles.quickActionDesc}>{action.description}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>;
 }
 export function DashboardPage() {
   const {user} = useAuth();

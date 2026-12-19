@@ -12,7 +12,10 @@
 .tools button { width:42px;height:42px;background:white;color:#59697c;border:1px solid #dde7f2; }
 .tools svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
 .account,.searchRow button { background:#075fcb;color:white;border:none;font-weight:650; }
-.account { padding:11px 16px;gap:8px;min-height:46px; }
+.account, .tools button.account {
+  width:auto; height:auto; min-height:46px; padding:11px 16px; gap:8px;
+  background:var(--color-primary); color:var(--color-on-primary); border:none; font-weight:650;
+}
 .tools .menuButton { display:none; }
 .panel { position:absolute;top:calc(100% + 8px);right:0;width:min(360px,100%);padding:16px;border:1px solid #d7e3ef;border-radius:14px;background:white;box-shadow:0 12px 28px #193b6029;max-height:70vh;overflow:auto; }
 .panel nav { display:grid;gap:2px; }
@@ -21,13 +24,13 @@
 .searchRow button,.logout { padding:8px 13px;border-radius:8px;cursor:pointer; }
 .logout { border:1px solid #cad9e9;background:white;color:#38516d;margin-top:8px; }
 @media(max-width:1050px){.nav{display:none}.tools .menuButton{display:inline-flex}.header{padding-inline:16px}}
-@media(max-width:600px){.header{margin:8px 11px;top:6px;padding:0 12px;gap:6px}.brand{font-size:22px}.brand img{width:39px;height:39px}.tools{gap:4px}.tools button,.account{width:36px;height:36px;min-height:36px;padding:0;border-radius:9px}.account span{display:none}}
+@media(max-width:600px){.header{margin:8px 11px;top:6px;padding:0 12px;gap:6px}.brand{font-size:22px}.brand img{width:39px;height:39px}.tools{gap:4px}.tools button,.account{width:36px;height:36px;min-height:36px;padding:0;border-radius:9px}.account span{display:none}.tools button.account{width:36px;height:36px;min-height:36px;padding:0}}
 :global([data-theme='dark']) .header { background:var(--color-surface-glass);border-color:var(--color-border);box-shadow:var(--shadow-md); }
 :global([data-theme='dark']) .brand { color:var(--color-text-main); }
 :global([data-theme='dark']) .brand span { color:var(--color-primary); }
 :global([data-theme='dark']) .nav a, :global([data-theme='dark']) .panel nav a { color:var(--color-text-muted); }
 :global([data-theme='dark']) .nav a:hover, :global([data-theme='dark']) .panel nav a:hover { background:var(--color-bg-alt);color:var(--color-text-main); }
 :global([data-theme='dark']) .nav a[aria-current=page], :global([data-theme='dark']) .panel nav a[aria-current=page] { background:var(--color-primary-light);color:var(--color-primary); }
-:global([data-theme='dark']) .tools button { background:var(--color-bg-alt);color:var(--color-text-muted);border-color:var(--color-border-strong); }
+:global([data-theme='dark']) .tools button:not(.account) { background:var(--color-bg-alt);color:var(--color-text-muted);border-color:var(--color-border-strong); }
 :global([data-theme='dark']) .panel { background:var(--color-surface);border-color:var(--color-border-strong); }
 :global([data-theme='dark']) .logout { background:var(--color-bg-alt);color:var(--color-text-main);border-color:var(--color-border-strong); }

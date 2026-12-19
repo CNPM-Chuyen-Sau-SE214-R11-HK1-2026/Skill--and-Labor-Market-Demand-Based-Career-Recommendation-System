@@ -5,8 +5,8 @@ import { getOccupationGroups, getOccupations } from '../../features/occupations/
 import type { OccupationGroupOption, OccupationSummary } from '../../features/occupations/types/occupation.types';
 import { SaveOccupationButton } from '../../features/profile/components/SaveOccupationButton';
 import { ComparisonChoice } from '../../features/recommendations/components/ComparisonSelection';
-import { getCandidateProfile, getCandidateSkills, isProfileNotFoundError } from '../../features/profile/services/profileService';
-import type { CandidateProfile, CandidateSkill } from '../../features/profile/types/profile.types';
+import { useCandidateProfile } from '../../features/profile/hooks/useCandidateProfile';
+import { useCandidateSkills } from '../../features/profile/hooks/useCandidateSkills';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import styles from './HomePage.module.css';
 
@@ -34,6 +34,122 @@ function formatWorkMode(mode: string | null | undefined): string {
   }
 }
 
+function CandidateProfilePreview({ fullName }: { fullName: string }) {
+  const profileState = useCandidateProfile();
+  const skillState = useCandidateSkills();
+  return <ProfilePreview fullName={fullName} profileState={profileState} skillState={skillState} />;
+}
+
+function ProfilePreview({ fullName, profileState, skillState }: {
+  fullName?: string;
+  profileState?: ReturnType<typeof useCandidateProfile>;
+  skillState?: ReturnType<typeof useCandidateSkills>;
+}) {
+  const isCandidate = !!profileState;
+  const profile = profileState?.profile;
+  const skills = skillState?.skills ?? [];
+  const profileReady = profileState && !profileState.isLoading && !profileState.error;
+  const skillsReady = skillState && !skillState.isLoading && !skillState.error;
+  const profileSummary = !profileReady ? null : profileState.isNewProfile
+    ? 'Bạn chưa tạo hồ sơ cá nhân.'
+    : `${profile?.headline || 'Chưa cập nhật tiêu đề'} · ${profile?.yearsOfExperience ?? 0} năm kinh nghiệm`;
+  return (
+    <article className={styles.cvCard} aria-label="Tóm tắt không gian hồ sơ ứng viên">
+      <div className={styles.cvHead}>
+        <div>
+          <span className={styles.eyebrow}>
+            {isCandidate ? 'HỒ SƠ CỦA BẠN · /PROFILE' : 'MẪU HỒ SƠ ỨNG VIÊN'}
+          </span>
+          <h3>{fullName ?? 'Nguyễn Minh Anh'}</h3>
+          <p className={styles.cvMeta}>
+            {isCandidate ? profileSummary : 'Junior Software Engineer · 1 năm kinh nghiệm'}
+          </p>
+        </div>
+        {(!skillState || skillsReady) && (
+          <span className={`${styles.badge} ${styles.badgeSuccess}`}>
+            {isCandidate && skills.length === 0 ? 'Cần thêm kỹ năng' : 'Sẵn sàng gợi ý'}
+          </span>
+        )}
+      </div>
+
+      <hr className={styles.cvDivider} />
+
+      {profileState?.isLoading && <p role="status">Đang tải hồ sơ…</p>}
+      {profileState?.error && !profileState.isLoading && (
+        <div role="alert">
+          <p>{profileState.error}</p>
+          <button type="button" onClick={profileState.reload}>Thử tải lại hồ sơ</button>
+        </div>
+      )}
+      {(!profileState || profileReady) && (
+        <dl className={styles.cvGrid}>
+          <div>
+            <dt>Khu vực ưu tiên</dt>
+            <dd>{isCandidate ? profile?.preferredLocation || 'Chưa cập nhật' : 'TP. Hồ Chí Minh'}</dd>
+          </div>
+          <div>
+            <dt>Hình thức làm việc</dt>
+            <dd>{isCandidate ? formatWorkMode(profile?.workMode) : 'Hybrid'}</dd>
+          </div>
+          <div>
+            <dt>Mức lương kỳ vọng</dt>
+            <dd>
+              {isCandidate
+                ? formatSalaryRange(profile?.expectedSalaryMin ?? null, profile?.expectedSalaryMax ?? null)
+                : '15–25 triệu VND'}
+            </dd>
+          </div>
+          <div>
+            <dt>Ngành mục tiêu</dt>
+            <dd>{isCandidate ? profile?.targetIndustry || 'Chưa cập nhật' : 'Công nghệ thông tin'}</dd>
+          </div>
+        </dl>
+      )}
+
+      <div>
+        <p className={styles.cvSkillsTitle}>
+          Kỹ năng đã khai báo{!skillState || skillsReady ? ' (' + (isCandidate ? skills.length : 4) + ')' : ''}
+        </p>
+        {skillState?.isLoading && <p role="status">Đang tải kỹ năng…</p>}
+        {skillState?.error && !skillState.isLoading && (
+          <div role="alert">
+            <p>{skillState.error}</p>
+            <button type="button" onClick={skillState.reload}>Thử tải lại kỹ năng</button>
+          </div>
+        )}
+        {(!skillState || skillsReady) && (
+          <div className={styles.cvChips}>
+            {isCandidate ? (
+              skills.length > 0 ? (
+                skills.slice(0, 6).map((s) => (
+                  <span key={s.skillId} className={styles.cvChip}>
+                    {s.skillName} · {s.proficiencyLevel}
+                  </span>
+                ))
+              ) : (
+                <span className={styles.cvMeta}>Bạn chưa khai báo kỹ năng nào. Hãy thêm kỹ năng để nhận gợi ý Top 10.</span>
+              )
+            ) : (
+              <>
+                <span className={styles.cvChip}>Java · Trung cấp</span>
+                <span className={styles.cvChip}>Spring Boot · Trung cấp</span>
+                <span className={styles.cvChip}>PostgreSQL · Cơ bản</span>
+                <span className={styles.cvChip}>React · Trung cấp</span>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className={styles.cvFoot}>
+        <Link to={isCandidate ? '/recommendations' : '/login'}>
+          {isCandidate ? 'Xem gợi ý phù hợp →' : 'Đăng nhập để trải nghiệm →'}
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 export const HomePage: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
   const isCandidate = isAuthenticated && user?.role === 'ROLE_CANDIDATE';
@@ -50,9 +166,6 @@ export const HomePage: React.FC = () => {
   const [wheelMode, setWheelMode] = useState<'groups' | 'occupations'>('groups');
   const [wheelIndex, setWheelIndex] = useState(0);
   const [roleLookup, setRoleLookup] = useState('');
-
-  const [profile, setProfile] = useState<CandidateProfile | null>(null);
-  const [skills, setSkills] = useState<CandidateSkill[]>([]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,32 +192,6 @@ export const HomePage: React.FC = () => {
 
     return () => controller.abort();
   }, []);
-
-  useEffect(() => {
-    if (!isCandidate) {
-      setProfile(null);
-      setSkills([]);
-      return;
-    }
-
-    const controller = new AbortController();
-    Promise.allSettled([
-      getCandidateProfile(controller.signal),
-      getCandidateSkills(controller.signal),
-    ]).then(([profileResult, skillsResult]) => {
-      if (controller.signal.aborted) return;
-      if (profileResult.status === 'fulfilled') {
-        setProfile(profileResult.value);
-      } else if (!isProfileNotFoundError(profileResult.reason)) {
-        setProfile(null);
-      }
-      if (skillsResult.status === 'fulfilled') {
-        setSkills(skillsResult.value);
-      }
-    });
-
-    return () => controller.abort();
-  }, [isCandidate]);
 
   const featuredOccupations = useMemo(() => occupations.slice(0, 4), [occupations]);
 
@@ -467,82 +554,11 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            <article className={styles.cvCard} aria-label="Tóm tắt không gian hồ sơ ứng viên">
-              <div className={styles.cvHead}>
-                <div>
-                  <span className={styles.eyebrow}>
-                    {isCandidate ? 'HỒ SƠ CỦA BẠN · /PROFILE' : 'MẪU HỒ SƠ ỨNG VIÊN'}
-                  </span>
-                  <h3>{isCandidate ? user?.fullName : 'Nguyễn Minh Anh'}</h3>
-                  <p className={styles.cvMeta}>
-                    {isCandidate
-                      ? `${profile?.headline || 'Chưa cập nhật tiêu đề'} · ${profile?.yearsOfExperience ?? 0} năm kinh nghiệm`
-                      : 'Junior Software Engineer · 1 năm kinh nghiệm'}
-                  </p>
-                </div>
-                <span className={`${styles.badge} ${styles.badgeSuccess}`}>
-                  {isCandidate && skills.length === 0 ? 'Cần thêm kỹ năng' : 'Sẵn sàng gợi ý'}
-                </span>
-              </div>
-
-              <hr className={styles.cvDivider} />
-
-              <dl className={styles.cvGrid}>
-                <div>
-                  <dt>Khu vực ưu tiên</dt>
-                  <dd>{isCandidate ? profile?.preferredLocation || 'Chưa cập nhật' : 'TP. Hồ Chí Minh'}</dd>
-                </div>
-                <div>
-                  <dt>Hình thức làm việc</dt>
-                  <dd>{isCandidate ? formatWorkMode(profile?.workMode) : 'Hybrid'}</dd>
-                </div>
-                <div>
-                  <dt>Mức lương kỳ vọng</dt>
-                  <dd>
-                    {isCandidate
-                      ? formatSalaryRange(profile?.expectedSalaryMin ?? null, profile?.expectedSalaryMax ?? null)
-                      : '15–25 triệu VND'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Ngành mục tiêu</dt>
-                  <dd>{isCandidate ? profile?.targetIndustry || 'Chưa cập nhật' : 'Công nghệ thông tin'}</dd>
-                </div>
-              </dl>
-
-              <div>
-                <p className={styles.cvSkillsTitle}>
-                  Kỹ năng đã khai báo ({isCandidate ? skills.length : 4})
-                </p>
-                <div className={styles.cvChips}>
-                  {isCandidate ? (
-                    skills.length > 0 ? (
-                      skills.slice(0, 6).map((s) => (
-                        <span key={s.skillId} className={styles.cvChip}>
-                          {s.skillName} · {s.proficiencyLevel}
-                        </span>
-                      ))
-                    ) : (
-                      <span className={styles.cvMeta}>Bạn chưa khai báo kỹ năng nào. Hãy thêm kỹ năng để nhận gợi ý Top 10.</span>
-                    )
-                  ) : (
-                    <>
-                      <span className={styles.cvChip}>Java · Trung cấp</span>
-                      <span className={styles.cvChip}>Spring Boot · Trung cấp</span>
-                      <span className={styles.cvChip}>PostgreSQL · Cơ bản</span>
-                      <span className={styles.cvChip}>React · Trung cấp</span>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <div className={styles.cvFoot}>
-                <span>{isCandidate ? 'Dữ liệu đồng bộ trực tiếp từ hồ sơ của bạn' : 'Kết nối API PUT /api/v1/profile'}</span>
-                <Link to={isCandidate ? '/recommendations' : '/login'}>
-                  {isCandidate ? 'Xem gợi ý phù hợp →' : 'Đăng nhập để trải nghiệm →'}
-                </Link>
-              </div>
-            </article>
+            {isCandidate && user ? (
+              <CandidateProfilePreview key={user.id} fullName={user.fullName} />
+            ) : (
+              <ProfilePreview />
+            )}
           </div>
         </div>
       </section>
