@@ -2,6 +2,9 @@ import axios from 'axios';
 import { apiClient } from '../../../api/client';
 import type { ApiErrorResponse } from '../../../types/api';
 import type {
+  CareerComparisonItem,
+  CareerComparisonLmi,
+  CareerComparisonSalary,
   CareerRecommendationItem,
   MatchedSkillItem,
   MissingSkillItem,
@@ -16,6 +19,18 @@ export const DEFAULT_RECOMMENDATIONS_LIMIT = 10;
  * when a candidate requests recommendations without any declared skills.
  */
 export const NO_SKILLS_DECLARED_ERROR_CODE = 'NO_SKILLS_DECLARED';
+
+/**
+ * Error codes of GET /recommendations/compare (W5-T1, FR-18).
+ */
+export const INVALID_PARAMETER_ERROR_CODE = 'INVALID_PARAMETER';
+export const RESOURCE_NOT_FOUND_ERROR_CODE = 'RESOURCE_NOT_FOUND';
+
+/**
+ * The compare endpoint accepts 2 to 4 unique positive occupation IDs.
+ */
+export const COMPARE_MIN_OCCUPATIONS = 2;
+export const COMPARE_MAX_OCCUPATIONS = 4;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -109,6 +124,63 @@ function isValidSkillGapDiagnostic(value: unknown): value is SkillGapDiagnostic 
   );
 }
 
+function isNullableFiniteNumber(value: unknown): boolean {
+  return value === null || isFiniteNumber(value);
+}
+
+function isNullableSafeInteger(value: unknown): boolean {
+  return value === null || (isFiniteNumber(value) && Number.isSafeInteger(value));
+}
+
+/** CareerComparisonResponse.LmiResponse: nullable metrics stay null, 0 stays 0. */
+function isValidComparisonLmi(value: unknown): value is CareerComparisonLmi {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.region === 'string' &&
+    isNullableFiniteNumber(value.demandScore) &&
+    isNullableFiniteNumber(value.growthRatePct) &&
+    isNullableSafeInteger(value.openJobPostingsCount) &&
+    typeof value.snapshotDate === 'string'
+  );
+}
+
+/** CareerComparisonResponse.SalaryResponse: entry/mid nullable, currency constant "VND". */
+function isValidComparisonSalary(value: unknown): value is CareerComparisonSalary {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    isNullableFiniteNumber(value.entry) &&
+    isNullableFiniteNumber(value.mid) &&
+    typeof value.currency === 'string'
+  );
+}
+
+function isValidCareerComparisonItem(value: unknown): value is CareerComparisonItem {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    isFiniteNumber(value.occupationId) &&
+    isOptionalNullableString(value.occupationCode) &&
+    typeof value.occupationTitle === 'string' &&
+    isOptionalNullableString(value.groupName) &&
+    isFiniteNumber(value.finalScore) &&
+    isValidScoreBreakdown(value.scoreBreakdown) &&
+    isFiniteNumber(value.matchPercentage) &&
+    Array.isArray(value.matchedSkills) &&
+    value.matchedSkills.every(isValidMatchedSkillItem) &&
+    Array.isArray(value.missingEssentialSkills) &&
+    value.missingEssentialSkills.every(isValidMissingSkillItem) &&
+    Array.isArray(value.missingOptionalSkills) &&
+    value.missingOptionalSkills.every(isValidMissingSkillItem) &&
+    (value.lmi === null || isValidComparisonLmi(value.lmi)) &&
+    isValidComparisonSalary(value.salary)
+  );
+}
+
 /**
  * Validates and parses a positive integer occupationId from route params.
  */
@@ -166,6 +238,39 @@ export function isNoSkillsDeclaredError(error: unknown): boolean {
  */
 export function isOccupationNotFoundError(error: unknown): boolean {
   return axios.isAxiosError(error) && error.response?.status === 404;
+}
+
+function getApiErrorCode(error: unknown): string | null {
+  if (!axios.isAxiosError<ApiErrorResponse>(error)) {
+    return null;
+  }
+  const code = error.response?.data?.error;
+  return typeof code === 'string' && code.trim().length > 0
+    ? code.trim().toUpperCase()
+    : null;
+}
+
+/**
+ * HTTP 400 INVALID_PARAMETER of GET /recommendations/compare: missing,
+ * malformed, duplicate or nonpositive IDs, or a count outside 2-4.
+ */
+export function isInvalidParameterError(error: unknown): boolean {
+  if (!axios.isAxiosError(error) || error.response?.status !== 400) {
+    return false;
+  }
+  return getApiErrorCode(error) === INVALID_PARAMETER_ERROR_CODE;
+}
+
+/**
+ * HTTP 404 RESOURCE_NOT_FOUND of GET /recommendations/compare: at least one
+ * requested occupation ID does not exist (or was removed from the catalog).
+ */
+export function isCompareResourceNotFoundError(error: unknown): boolean {
+  if (!axios.isAxiosError(error) || error.response?.status !== 404) {
+    return false;
+  }
+  const code = getApiErrorCode(error);
+  return code === null || code === RESOURCE_NOT_FOUND_ERROR_CODE;
 }
 
 /**
@@ -236,7 +341,41 @@ export async function getSkillGapDiagnostic(
   return response.data;
 }
 
+/**
+ * GET /api/v1/recommendations/compare?occupationIds=1,2,3 (FR-18, W5-T1).
+ * Uses shared apiClient (GAP-01: no repeated /api/v1 prefix; JWT attached
+ * by the request interceptor). The backend answers with a direct JSON array
+ * in exactly the requested ID order and never writes recommendation_logs.
+ * Throws when the payload does not match the CareerComparisonResponse
+ * schema or when the returned order differs from the requested order.
+ * Never falls back to mock data.
+ */
+export async function compareOccupations(
+  occupationIds: number[],
+  signal?: AbortSignal
+): Promise<CareerComparisonItem[]> {
+  const response = await apiClient.get<unknown>('/recommendations/compare', {
+    params: { occupationIds: occupationIds.join(',') },
+    signal,
+  });
+
+  if (!Array.isArray(response.data) || !response.data.every(isValidCareerComparisonItem)) {
+    throw new Error('Dữ liệu so sánh nghề nghiệp trả về không đúng định dạng.');
+  }
+
+  const items = response.data as CareerComparisonItem[];
+  const orderMatches =
+    items.length === occupationIds.length &&
+    items.every((item, index) => item.occupationId === occupationIds[index]);
+  if (!orderMatches) {
+    throw new Error('Dữ liệu so sánh nghề nghiệp trả về không đúng thứ tự nghề nghiệp đã yêu cầu.');
+  }
+
+  return items;
+}
+
 export const recommendationService = {
   getPersonalizedRecommendations,
   getSkillGapDiagnostic,
+  compareOccupations,
 };
