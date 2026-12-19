@@ -306,3 +306,12 @@ HEAD nền `f11fc23`, branch `feature/admin-redesign`, `origin/main=324496b`; `m
 Đã sửa HTTP 400 sai định dạng Audit filter; phân biệt 400/404 và truy vấn DISTINCT cho vùng LMI; mở rộng CI chạy mọi `admin-*.test.cjs`; sửa mojibake UTF-8 và BOM; giữ focus nút combobox; sửa Dashboard khi khởi chạy/hiện lại tab với refresh tắt; bỏ refetch danh sách khi mở/đóng dialog; dùng health URL tuyệt đối; thêm defense-in-depth RBAC và MockMvc cho Activity; đồng bộ tài liệu Admin/API/route và taxonomy; reset heartbeat theo user; tìm audit actor không xem `%`/`_` là wildcard; gộp tiến độ LMI; fallback nhãn kỹ năng mới; gom cập nhật resize preference và debounce ghi localStorage; tách scheduler cleanup có property và dùng đồng hồ DB. Không đổi API response entity sang DTO để giữ nguyên hợp đồng.
 
 Kiểm tra trong phiên: production build frontend ngoài sandbox PASS (226 modules); Admin Node regression 28/28 PASS; W4 harness 30/30 PASS; focused Maven 40/40 PASS; full Maven `mvn.cmd -B -ntp -f backend/pom.xml test` PASS 289/289. `docker info` BLOCKED do quyền named pipe; PostgreSQL profile chưa chạy. Browser nghiệm thu tương tác mới NOT RUN. Các checks GitHub trước thay đổi chỉ là lịch sử, chờ CI mới sau push.
+
+### Bàn giao PR #35 — remediation review (2026-12-19)
+
+- Commit remediation: `bf0bd56000c685eaef53be0897c50ab86bdcd6c9` (`fix(admin): address PR #35 review findings`); đã push lên `origin/feature/admin-redesign`.
+- PR #35 được cập nhật, vẫn mở và Ready (không Draft); review hiện còn `CHANGES_REQUESTED`, không yêu cầu review lại tự động và không merge.
+- GitHub CI tại commit này: Frontend PASS; Backend Unit Tests/PostgreSQL IT và Docker API Integration đang chạy tại lần ghi checkpoint này.
+- Phiên hiện tại: Maven 289/289 PASS; frontend tests 28/28 + W4/T5 30/30 PASS; TypeScript/Vite PASS; diff check PASS. Docker/PostgreSQL IT cục bộ BLOCKED do quyền named pipe; browser interaction mới NOT RUN.
+- Working tree giữ nguyên `mp69-deliverables/` ở trạng thái untracked, không thuộc commit.
+- Bước tiếp theo: chờ CI của PR hoàn tất; reviewer cần đánh giá lại findings sau commit remediation.

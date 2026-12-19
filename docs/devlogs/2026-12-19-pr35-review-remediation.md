@@ -49,3 +49,12 @@ Xử lý các nhận xét blocking và hardening được yêu cầu trên PR #3
 - Không post phản hồi review và không request re-review trong phiên này; bản nháp phản hồi nằm trong ZIP handoff.
 - Reviewer cần đánh giá lại và yêu cầu review mới; PR hiện có reviewDecision `CHANGES_REQUESTED`.
 - Không merge PR.
+
+## Bàn giao GitHub
+
+- Tạo commit `bf0bd56000c685eaef53be0897c50ab86bdcd6c9` — `fix(admin): address PR #35 review findings` và push thành công lên `feature/admin-redesign`.
+- Cập nhật PR #35: https://github.com/CNPM-Chuyen-Sau-SE214-R11-HK1-2026/Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System/pull/35. PR vẫn mở, trạng thái Ready; review decision còn `CHANGES_REQUESTED`. Không merge và không tự yêu cầu reviewer.
+- Tại thời điểm ghi: GitHub Frontend CI PASS; Backend/PostgreSQL IT và Docker API Integration PENDING. Kết quả local: Maven 289/289, Node Admin 28/28, W4/T5 30/30, TypeScript/Vite build PASS, `git diff --check` PASS.
+- Docker/PostgreSQL acceptance cục bộ BLOCKED vì quyền truy cập Docker named pipe; browser acceptance tương tác cho remediation NOT RUN.
+- `mp69-deliverables/` vẫn untracked và không nằm trong commit.
+- Tiếp tục: kiểm tra CI cuối cùng trên PR; chờ reviewer xem lại các finding đã xử lý. Không merge.
