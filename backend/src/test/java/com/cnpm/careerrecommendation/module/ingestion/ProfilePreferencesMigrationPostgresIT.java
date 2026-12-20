@@ -11,27 +11,29 @@ import java.util.Map;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
- * Integration tests verifying V14 candidate profile preferences migration safety:
- * 1) Clean upgrade from V11 to V14 preserves existing profile data and applies VND/MONTH defaults.
- * 2) Non-destructive repair of databases that previously ran this migration as V8 on an earlier branch.
- * 3) Non-destructive repair of databases that previously ran this migration as V12 on an earlier PR revision.
+ * Integration tests verifying V15 candidate profile preferences migration safety:
+ * 1) Clean upgrade from V11 to V15 preserves existing profile data and applies VND/MONTH defaults.
+ * 2) Non-destructive repair of databases that previously ran this migration under a legacy version
+ *    (8 on an earlier branch, or 12 and 14 on earlier PR revisions).
  */
 class ProfilePreferencesMigrationPostgresIT {
 
-    private static final String V14_RESOURCE = "db/migration/V14__candidate_profile_preferences.sql";
+    private static final String V15_RESOURCE = "db/migration/V15__candidate_profile_preferences.sql";
     private static final String MIGRATION_DESCRIPTION = "candidate profile preferences";
 
     @Test
-    void upgradesFromV11ToV14PreservingExistingDataAndApplyingDefaults() {
+    void upgradesFromV11ToV15PreservingExistingDataAndApplyingDefaults() {
         String url = ciUrl();
         String user = requiredEnv("AUTH_TEST_DATABASE_USER");
         String password = requiredEnv("AUTH_TEST_DATABASE_PASSWORD");
-        String schema = "mig_v14_" + UUID.randomUUID().toString().replace("-", "");
+        String schema = "mig_v15_" + UUID.randomUUID().toString().replace("-", "");
 
         DriverManagerDataSource dataSource =
                 new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password);
@@ -60,9 +62,9 @@ class ProfilePreferencesMigrationPostgresIT {
                     Long.class,
                     userId);
 
-            Flyway v14 = Flyway.configure().dataSource(url, user, password).schemas(schema).target("14").load();
-            assertThat(v14.migrate().migrationsExecuted).isGreaterThanOrEqualTo(1);
-            v14.validate();
+            Flyway v15 = Flyway.configure().dataSource(url, user, password).schemas(schema).target("15").load();
+            assertThat(v15.migrate().migrationsExecuted).isGreaterThanOrEqualTo(1);
+            v15.validate();
 
             assertCoreMigrationsSucceeded(jdbc);
 
@@ -104,78 +106,52 @@ class ProfilePreferencesMigrationPostgresIT {
         }
     }
 
-    @Test
-    void repairsDatabaseThatPreviouslyAppliedOldV8WithoutDataLoss() throws Exception {
+    @ParameterizedTest(name = "repairs legacy version {0} preferences migration without data loss")
+    @CsvSource({
+        "8, 7, 5",
+        "12, 11, 1",
+        "14, 11, 1"
+    })
+    void repairsDatabaseThatPreviouslyAppliedLegacyVersionWithoutDataLoss(
+            String legacyVersion, String baseTargetVersion, int minMigrationsExecuted) throws Exception {
         String url = ciUrl();
         String user = requiredEnv("AUTH_TEST_DATABASE_USER");
         String password = requiredEnv("AUTH_TEST_DATABASE_PASSWORD");
-        String schema = "mig_v8fix_" + UUID.randomUUID().toString().replace("-", "");
+        String schema = "mig_v" + legacyVersion + "fix_" + UUID.randomUUID().toString().replace("-", "");
 
         DriverManagerDataSource dataSource =
                 new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password);
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         try {
-            // 1. Migrate up to V7.
-            Flyway.configure().dataSource(url, user, password).schemas(schema).target("7").load().migrate();
+            // 1. Migrate up to the baseline version before the legacy migration was applied.
+            Flyway.configure()
+                    .dataSource(url, user, password)
+                    .schemas(schema)
+                    .target(baseTargetVersion)
+                    .load()
+                    .migrate();
 
-            // 2. Simulate a database that applied candidate profile preferences as V8.
+            // 2. Simulate a database that applied candidate profile preferences under a legacy version.
             executeMigrationSql(dataSource);
-            SeededPreferences seeded = seedCandidatePreferences(jdbc, "mig-v8");
-            insertSyntheticHistoryRow(jdbc, "8", "V8__candidate_profile_preferences.sql");
+            SeededPreferences seeded = seedCandidatePreferences(jdbc, "mig-v" + legacyVersion);
+            insertSyntheticHistoryRow(
+                    jdbc, legacyVersion, "V" + legacyVersion + "__candidate_profile_preferences.sql");
 
-            // 3. Apply the documented non-destructive repair command.
+            // 3. Delete only the legacy row matching both version and description.
             int deleted = jdbc.update(
-                    "DELETE FROM flyway_schema_history WHERE version = '8' AND description = ?",
+                    "DELETE FROM flyway_schema_history WHERE version = ? AND description = ?",
+                    legacyVersion,
                     MIGRATION_DESCRIPTION);
             assertThat(deleted).isEqualTo(1);
 
-            // 4. Run full Flyway migration (V8 through V14, tolerant of optional V12/V13).
+            // 4. Run full Flyway migration (tolerant of optional V12-V14 from PR #42).
             Flyway full = Flyway.configure().dataSource(url, user, password).schemas(schema).load();
-            assertThat(full.migrate().migrationsExecuted).isGreaterThanOrEqualTo(5);
+            assertThat(full.migrate().migrationsExecuted).isGreaterThanOrEqualTo(minMigrationsExecuted);
             full.validate();
 
-            // 5. Verify V8-V11 and V14 succeeded with no failures and all candidate preference data remains intact.
+            // 5. Verify V8-V11 and V15 succeeded with no failures and all candidate preference data remains intact.
             assertCoreMigrationsSucceeded(jdbc);
-            assertLegacyHistoryRowAbsent(jdbc, "8");
-            assertCandidatePreferencesIntact(jdbc, seeded);
-        } finally {
-            dropSchema(url, user, password, schema);
-        }
-    }
-
-    @Test
-    void repairsDatabaseThatPreviouslyAppliedOldV12WithoutDataLoss() throws Exception {
-        String url = ciUrl();
-        String user = requiredEnv("AUTH_TEST_DATABASE_USER");
-        String password = requiredEnv("AUTH_TEST_DATABASE_PASSWORD");
-        String schema = "mig_v12fix_" + UUID.randomUUID().toString().replace("-", "");
-
-        DriverManagerDataSource dataSource =
-                new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password);
-        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
-        try {
-            // 1. Migrate up to V11.
-            Flyway.configure().dataSource(url, user, password).schemas(schema).target("11").load().migrate();
-
-            // 2. Simulate a database that applied candidate profile preferences as V12 on an earlier revision.
-            executeMigrationSql(dataSource);
-            SeededPreferences seeded = seedCandidatePreferences(jdbc, "mig-v12");
-            insertSyntheticHistoryRow(jdbc, "12", "V12__candidate_profile_preferences.sql");
-
-            // 3. Delete only the old V12 row matching both version and description.
-            int deleted = jdbc.update(
-                    "DELETE FROM flyway_schema_history WHERE version = '12' AND description = ?",
-                    MIGRATION_DESCRIPTION);
-            assertThat(deleted).isEqualTo(1);
-
-            // 4. Run full Flyway migration (V14 on this branch, or V12-V14 when merged with PR #42).
-            Flyway full = Flyway.configure().dataSource(url, user, password).schemas(schema).load();
-            assertThat(full.migrate().migrationsExecuted).isGreaterThanOrEqualTo(1);
-            full.validate();
-
-            // 5. Verify V14 succeeded with no failures and all candidate preference data remains intact.
-            assertCoreMigrationsSucceeded(jdbc);
-            assertLegacyHistoryRowAbsent(jdbc, "12");
+            assertLegacyHistoryRowAbsent(jdbc, legacyVersion);
             assertCandidatePreferencesIntact(jdbc, seeded);
         } finally {
             dropSchema(url, user, password, schema);
@@ -183,7 +159,7 @@ class ProfilePreferencesMigrationPostgresIT {
     }
 
     private static void executeMigrationSql(DriverManagerDataSource dataSource) throws Exception {
-        String sql = new ClassPathResource(V14_RESOURCE).getContentAsString(StandardCharsets.UTF_8);
+        String sql = new ClassPathResource(V15_RESOURCE).getContentAsString(StandardCharsets.UTF_8);
         try (Connection connection = dataSource.getConnection();
              Statement statement = connection.createStatement()) {
             statement.execute(sql);
@@ -255,24 +231,24 @@ class ProfilePreferencesMigrationPostgresIT {
                 ORDER BY installed_rank
                 """,
                 String.class);
-        assertThat(appliedVersions).contains("8", "9", "10", "11", "14");
+        assertThat(appliedVersions).contains("8", "9", "10", "11", "15");
 
         Integer failedCount = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM flyway_schema_history WHERE success = false",
                 Integer.class);
         assertThat(failedCount).isZero();
 
-        Integer v14PreferencesCount = jdbc.queryForObject(
+        Integer v15PreferencesCount = jdbc.queryForObject(
                 """
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version = '14'
+                WHERE version = '15'
                   AND description = ?
                   AND success = true
                 """,
                 Integer.class,
                 MIGRATION_DESCRIPTION);
-        assertThat(v14PreferencesCount).isEqualTo(1);
+        assertThat(v15PreferencesCount).isEqualTo(1);
     }
 
     private static void assertLegacyHistoryRowAbsent(JdbcTemplate jdbc, String legacyVersion) {
