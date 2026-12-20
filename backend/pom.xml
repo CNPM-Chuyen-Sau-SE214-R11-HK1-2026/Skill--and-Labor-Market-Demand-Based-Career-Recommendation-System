@@ -181,6 +181,12 @@
             <build><plugins><plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <spring.datasource.hikari.maximum-pool-size>6</spring.datasource.hikari.maximum-pool-size>
+                        <spring.test.context.cache.maxSize>4</spring.test.context.cache.maxSize>
+                    </systemPropertyVariables>
+                </configuration>
                 <executions><execution><goals>
                     <goal>integration-test</goal><goal>verify</goal>
                 </goals></execution></executions>
