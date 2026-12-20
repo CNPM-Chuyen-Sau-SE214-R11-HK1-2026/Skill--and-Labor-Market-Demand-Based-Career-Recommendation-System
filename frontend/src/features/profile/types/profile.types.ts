@@ -41,6 +41,15 @@ export interface IndustryOccupationsGroup {
   occupations: IndustryOccupationOption[];
 }
 
+export type RecommendationPriority = 'BALANCED' | 'SKILL_MATCH' | 'MARKET_DEMAND' | 'SALARY';
+
+export type ProfileEntryType =
+  | 'EDUCATION'
+  | 'CERTIFICATION'
+  | 'EXPERIENCE'
+  | 'PROJECT'
+  | 'ACHIEVEMENT';
+
 export interface CandidateProfile {
   id: number;
   userId: number;
@@ -56,6 +65,8 @@ export interface CandidateProfile {
   workMode: WorkMode;
   targetIndustry: string | null;
   targetOccupationIds?: number[];
+  careerGoal?: string | null;
+  recommendationPriority?: RecommendationPriority;
   skillsCount: number;
   updatedAt: string;
 }
@@ -73,6 +84,67 @@ export interface UpdateCandidateProfileRequest {
   workMode?: WorkMode | null;
   targetIndustry?: string | null;
   targetOccupationIds?: number[] | null;
+  careerGoal?: string | null;
+  recommendationPriority?: RecommendationPriority | null;
+}
+
+export interface ProfileEntry {
+  id: number;
+  entryType: ProfileEntryType;
+  title: string;
+  organization: string | null;
+  location: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  current: boolean;
+  description: string | null;
+  credentialUrl: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface ProfileEntryRequest {
+  entryType: ProfileEntryType;
+  title: string;
+  organization?: string | null;
+  location?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  current?: boolean;
+  description?: string | null;
+  credentialUrl?: string | null;
+}
+
+export interface ExtractedSkillSuggestion {
+  skillId: number;
+  skillCode: string;
+  skillName: string;
+  categoryName: string | null;
+  matchedText: string;
+  alreadyAdded: boolean;
+  suggestedProficiency: ProficiencyLevel;
+}
+
+export interface CvExtractionResponse {
+  sourceType: 'FILE' | 'TEXT';
+  fileName: string | null;
+  extractedCharCount: number;
+  matchedSkills: ExtractedSkillSuggestion[];
+  unmatchedTerms: string[];
+  privacyNotice: string;
+}
+
+export interface CvConfirmSkillItem {
+  skillId: number;
+  proficiencyLevel: ProficiencyLevel;
+  yearsExperience: number;
+}
+
+export interface CvConfirmResponse {
+  addedCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  skills: CandidateSkill[];
 }
 
 export interface CandidateSkill {
@@ -191,4 +263,25 @@ export const WORK_MODE_OPTIONS: ReadonlyArray<{
   { value: 'HYBRID', label: 'Linh hoạt (Hybrid)' },
   { value: 'REMOTE', label: 'Làm việc từ xa' },
   { value: 'ONSITE', label: 'Tại văn phòng' },
+];
+
+export const RECOMMENDATION_PRIORITY_OPTIONS: ReadonlyArray<{
+  value: RecommendationPriority;
+  label: string;
+}> = [
+  { value: 'BALANCED', label: 'Cân bằng (Kỹ năng + Thị trường + Thu nhập)' },
+  { value: 'SKILL_MATCH', label: 'Ưu tiên mức độ phù hợp kỹ năng' },
+  { value: 'MARKET_DEMAND', label: 'Ưu tiên nhu cầu thị trường cao' },
+  { value: 'SALARY', label: 'Ưu tiên mức thu nhập kỳ vọng' },
+];
+
+export const PROFILE_ENTRY_TYPE_OPTIONS: ReadonlyArray<{
+  value: ProfileEntryType;
+  label: string;
+}> = [
+  { value: 'EDUCATION', label: 'Học vấn' },
+  { value: 'EXPERIENCE', label: 'Kinh nghiệm làm việc' },
+  { value: 'CERTIFICATION', label: 'Chứng chỉ' },
+  { value: 'PROJECT', label: 'Dự án' },
+  { value: 'ACHIEVEMENT', label: 'Thành tựu' },
 ];

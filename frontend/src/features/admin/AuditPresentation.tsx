@@ -1,10 +1,11 @@
 import { useId } from 'react';
+import { vietnamTimeZone } from './lmiAnalytics';
 import type { AuditEvent } from './adminApi';
 import { actionLabel, auditSummary, targetLabel } from './auditLabels';
 import { useModalDialog } from './useModalDialog';
 import styles from './Admin.module.css';
 
-const dateTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'medium' });
+const dateTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'medium', timeZone: vietnamTimeZone });
 
 export function AuditTime({ value }: { value: string }) {
     return <time dateTime={value}>{dateTime.format(new Date(value))}</time>;

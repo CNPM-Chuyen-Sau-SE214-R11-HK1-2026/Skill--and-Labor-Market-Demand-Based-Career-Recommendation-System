@@ -13,6 +13,7 @@ import type {
   PreferredWard,
   SalaryCurrency,
   SalaryPeriod,
+  RecommendationPriority,
   UpdateCandidateProfileRequest,
   VnAdminProvince,
   WorkMode,
@@ -21,6 +22,7 @@ import {
   EXPERIENCE_PRESET_OPTIONS,
   SALARY_CURRENCY_OPTIONS,
   SALARY_PERIOD_OPTIONS,
+  RECOMMENDATION_PRIORITY_OPTIONS,
   WORK_MODE_OPTIONS,
 } from '../types/profile.types';
 import { MAX_EXPERIENCE_YEARS } from '../utils/experienceValidation';
@@ -78,6 +80,8 @@ function buildFormValues(profile: CandidateProfile | null): FormValues {
       workMode: 'HYBRID',
       targetIndustry: '',
       targetOccupationIds: [],
+      careerGoal: '',
+      recommendationPriority: 'BALANCED',
     };
   }
 
@@ -102,6 +106,8 @@ function buildFormValues(profile: CandidateProfile | null): FormValues {
     targetOccupationIds: Array.isArray(profile.targetOccupationIds)
       ? profile.targetOccupationIds
       : [],
+    careerGoal: profile.careerGoal ?? '',
+    recommendationPriority: profile.recommendationPriority ?? 'BALANCED',
   };
 }
 
@@ -997,6 +1003,53 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
             onRemove={handleRemoveOccupation}
             onClearAll={() => updateField('targetOccupationIds', [])}
           />
+        </div>
+      </section>
+
+      {/* Career goal & recommendation priority */}
+      <section className={styles.sectionBlock} aria-labelledby="career-goal-section-title">
+        <h3 id="career-goal-section-title" className={styles.sectionTitle}>
+          Mục tiêu &amp; ưu tiên gợi ý
+        </h3>
+        <div className={styles.fieldGroup}>
+          <label htmlFor="profile-priority" className={styles.label}>
+            Ưu tiên gợi ý nghề nghiệp
+          </label>
+          <select
+            id="profile-priority"
+            className={styles.input}
+            value={values.recommendationPriority ?? 'BALANCED'}
+            onChange={(e) =>
+              updateField('recommendationPriority', e.target.value as RecommendationPriority)
+            }
+          >
+            {RECOMMENDATION_PRIORITY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className={styles.fieldGroup}>
+          <label htmlFor="profile-career-goal" className={styles.label}>
+            Mục tiêu &amp; nguyện vọng nghề nghiệp
+          </label>
+          <input
+            id="profile-career-goal"
+            type="text"
+            className={`${styles.input} ${
+              fieldErrors.careerGoal ? styles.inputError : ''
+            }`}
+            placeholder="Ví dụ: Trở thành Backend Tech Lead trong 3 năm tới"
+            value={values.careerGoal ?? ''}
+            onChange={(e) => updateField('careerGoal', e.target.value)}
+          />
+          {fieldErrors.careerGoal && (
+            <span className={styles.errorText} role="alert">
+              {fieldErrors.careerGoal}
+            </span>
+          )}
         </div>
       </section>
 

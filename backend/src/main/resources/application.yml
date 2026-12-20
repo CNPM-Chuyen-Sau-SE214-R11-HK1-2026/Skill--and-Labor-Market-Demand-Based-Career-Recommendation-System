@@ -5,6 +5,11 @@ spring:
   application:
     name: career-recommendation-system
 
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   jackson:
     deserialization:
       fail-on-unknown-properties: true

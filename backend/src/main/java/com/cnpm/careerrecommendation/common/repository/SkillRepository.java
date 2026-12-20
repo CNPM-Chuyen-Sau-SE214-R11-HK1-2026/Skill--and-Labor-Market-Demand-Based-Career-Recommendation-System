@@ -12,6 +12,17 @@ import java.util.Optional;
  */
 @Repository
 public interface SkillRepository extends JpaRepository<Skill, Long> {
+    @org.springframework.data.jpa.repository.Query(value = "select * from skills where id = :id for update", nativeQuery = true)
+    java.util.Optional<Skill> findForDeletion(@org.springframework.data.repository.query.Param("id") Long id);
+
+    @org.springframework.data.jpa.repository.Query(value = """
+            select exists (
+                select 1 from occupation_skills where skill_id=:id
+                union all select 1 from user_skills where skill_id=:id
+                union all select 1 from data_sync_observations where skill_id=:id
+            )
+            """, nativeQuery = true)
+    boolean hasDeletionDependencies(@org.springframework.data.repository.query.Param("id") Long id);
 
     Optional<Skill> findByCode(String code);
 

@@ -32,9 +32,10 @@ class AdminAuditControllerTest {
     @Test void anonymousDenied() throws Exception { mvc.perform(get("/api/v1/admin/audit-events")).andExpect(status().isUnauthorized()); }
     @Test @WithMockUser(roles="CANDIDATE") void candidateDenied() throws Exception { mvc.perform(get("/api/v1/admin/audit-events")).andExpect(status().isForbidden()); }
     @Test @WithMockUser(roles="ADMIN") void adminCanFilterAndPage() throws Exception {
-        when(service.search(eq("USER_ROLE_CHANGED"),eq("admin"),any(),any(),eq("SUCCESS"),eq(0),eq(20)))
+        when(service.search(eq("USER_ROLE_CHANGED"),eq("admin"),eq("USER"),eq("7"),any(),any(),eq("SUCCESS"),eq(0),eq(20)))
                 .thenReturn(PageResponse.of(List.of(),0,20,0,0));
-        mvc.perform(get("/api/v1/admin/audit-events").param("action","USER_ROLE_CHANGED").param("actor","admin").param("outcome","SUCCESS").accept(MediaType.APPLICATION_JSON))
+        mvc.perform(get("/api/v1/admin/audit-events").param("action","USER_ROLE_CHANGED").param("actor","admin")
+                .param("targetType","USER").param("targetId","7").param("outcome","SUCCESS").accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
     }
 

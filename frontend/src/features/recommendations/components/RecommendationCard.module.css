@@ -119,6 +119,7 @@
 }
 
 .explanation {
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 0.93rem;
   color: var(--color-text-main);

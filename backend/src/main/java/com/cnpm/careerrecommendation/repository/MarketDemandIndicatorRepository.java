@@ -32,13 +32,14 @@ public interface MarketDemandIndicatorRepository extends JpaRepository<MarketDem
 
     List<MarketDemandIndicator> findByOccupationIdAndRegionOrderBySnapshotDateDesc(Long occupationId, String region);
 
-    Optional<MarketDemandIndicator> findFirstByOccupationIdOrderBySnapshotDateDesc(Long occupationId);
+    Optional<MarketDemandIndicator> findFirstByOccupationIdAndSourceObservationIdIsNullOrderBySnapshotDateDesc(Long occupationId);
 
     Optional<MarketDemandIndicator> findFirstByOccupationIdAndRegionOrderBySnapshotDateDesc(Long occupationId, String region);
 
     @Query("""
         SELECT m FROM MarketDemandIndicator m
         WHERE m.occupation.id IN :occupationIds
+          AND m.sourceObservationId IS NULL
         ORDER BY m.snapshotDate DESC, m.id DESC
     """)
     List<MarketDemandIndicator> findLatestByOccupationIds(@Param("occupationIds") List<Long> occupationIds);

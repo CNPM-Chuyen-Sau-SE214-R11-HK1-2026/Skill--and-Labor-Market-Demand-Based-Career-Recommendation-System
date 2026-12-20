@@ -1,3 +1,4 @@
+import type { MarketEvidence } from '../../types/marketEvidence';
 import { apiClient } from '../../api/client';
 import type { OccupationSummary, PageResponse } from '../occupations/types/occupation.types';
 import type {
@@ -13,8 +14,10 @@ export const adminApi = {
     heartbeat: (signal?: AbortSignal) => apiClient.post('/activity/heartbeat', undefined, { signal }),
     activitySummary: async (signal?: AbortSignal) =>
         (await apiClient.get<{ activeUsers: number; windowMinutes: number; generatedAt: string }>('/activity/admin-summary', { signal })).data,
-    auditEvents: async (params: { page: number; size: number; action?: string; actor?: string; from?: string; to?: string; outcome?: string }, signal?: AbortSignal) =>
+    auditEvents: async (params: { page: number; size: number; action?: string; actor?: string; targetType?: string; targetId?: string; from?: string; to?: string; outcome?: string }, signal?: AbortSignal) =>
         (await apiClient.get<PageResponse<AuditEvent>>('/admin/audit-events', { params, signal })).data,
+    validateLmi: async (items: readonly LmiItem[], signal: AbortSignal) =>
+        void await apiClient.post('/admin/lmi/validate', { items }, { signal }),
     importLmi: async (items: LmiItem[]) =>
         parseLmiResult((await apiClient.post<unknown>('/admin/lmi/import', { items })).data),
     lmiRecords: async (params: { query: string; region: string; snapshotDate?: string; page: number; size: number }, signal?: AbortSignal) =>
@@ -77,7 +80,51 @@ export const adminApi = {
         apiClient.delete(`/admin/occupations/${id}/skills/${skillId}`),
     occupationRegions: async (id: number, signal?: AbortSignal) =>
         (await apiClient.get<string[]>(`/occupations/${id}/lmi-regions`, { signal })).data,
+
+    moderationSummary: async (signal?: AbortSignal) =>
+        (await apiClient.get<ModerationSummary>('/admin/moderation/summary', { signal })).data,
+    moderationCompanies: async (status?: ModerationStatus, signal?: AbortSignal) =>
+        (await apiClient.get<CompanyModerationItem[]>('/admin/moderation/companies', {
+            params: status ? { status } : undefined,
+            signal,
+        })).data,
+    moderateCompany: (id: number, body: { action: ModerationAction; reason?: string }) =>
+        apiClient.post<CompanyModerationItem>(`/admin/moderation/companies/${id}/decision`, body),
+    moderationJobs: async (status?: ModerationStatus, signal?: AbortSignal) =>
+        (await apiClient.get<JobModerationItem[]>('/admin/moderation/jobs', {
+            params: status ? { status } : undefined,
+            signal,
+        })).data,
+    moderateJob: (id: number, body: { action: ModerationAction; reason?: string }) =>
+        apiClient.post<JobModerationItem>(`/admin/moderation/jobs/${id}/decision`, body),
 };
+
+export type ModerationStatus = 'PENDING' | 'APPROVED' | 'NEEDS_CHANGES' | 'REJECTED' | 'HIDDEN';
+export type ModerationAction = 'APPROVE' | 'REQUEST_CHANGES' | 'REJECT' | 'HIDE';
+export interface ModerationSummary {
+    companiesPending: number; companiesApproved: number; companiesNeedsChanges: number;
+    companiesRejected: number; companiesHidden: number;
+    jobsPending: number; jobsApproved: number; jobsNeedsChanges: number;
+    jobsRejected: number; jobsHidden: number;
+}
+export interface CompanyModerationItem {
+    id: number; name: string; taxCode: string | null; website: string | null; industry: string | null;
+    location: string | null; description: string | null; contactEmail: string | null;
+    demo: boolean;
+    moderationStatus: ModerationStatus; moderationReason: string | null;
+    moderatedById: number | null; moderatedByLabel: string | null;
+    moderatedAt: string | null; createdAt: string | null;
+}
+export interface JobModerationItem {
+    id: number; companyId: number; companyName: string; companyStatus: ModerationStatus;
+    title: string; location: string | null; workMode: 'REMOTE' | 'HYBRID' | 'ONSITE';
+    salaryMin: number | null; salaryMax: number | null;
+    description: string | null; requirements: string | null;
+    demo: boolean;
+    moderationStatus: ModerationStatus; moderationReason: string | null;
+    moderatedById: number | null; moderatedByLabel: string | null;
+    moderatedAt: string | null; createdAt: string | null;
+}
 
 export interface AuditEvent {
     id: number; occurredAt: string; actorId: number; actorLabel: string; actionCode: string;
@@ -85,6 +132,7 @@ export interface AuditEvent {
 }
 
 export interface AdminLmiRecord {
+    marketEvidence?: MarketEvidence | null;
     id: number;
     occupationId: number;
     occupationCode: string;

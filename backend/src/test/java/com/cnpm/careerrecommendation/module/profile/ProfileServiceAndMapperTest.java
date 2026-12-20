@@ -188,7 +188,7 @@ class ProfileServiceAndMapperTest {
         ProfileRequest reversedSalary = new ProfileRequest(
                 null, null, new BigDecimal("500"), new BigDecimal("100"),
                 "VND", "MONTH", null, null, null, "HYBRID", null, null);
-        assertApiException(() -> service.upsertProfile(USER_ID, reversedSalary), HttpStatus.BAD_REQUEST, null);
+        assertApiException(() -> service.upsertProfile(USER_ID, reversedSalary), HttpStatus.BAD_REQUEST, "INVALID_SALARY_RANGE");
 
         ProfileRequest badCurrency = new ProfileRequest(
                 null, null, null, null, "EUR", "MONTH", null, null, null, "HYBRID", null, null);

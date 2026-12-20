@@ -110,6 +110,8 @@ test('validateProfileFormValues accepts valid values and returns parsed payload'
       workMode: 'REMOTE',
       targetIndustry: 'Công nghệ thông tin',
       targetOccupationIds: [],
+      careerGoal: null,
+      recommendationPriority: 'BALANCED',
     }
   );
 
@@ -138,6 +140,8 @@ test('validateProfileFormValues accepts valid values and returns parsed payload'
       workMode: 'HYBRID',
       targetIndustry: null,
       targetOccupationIds: [],
+      careerGoal: null,
+      recommendationPriority: 'BALANCED',
     }
   );
 });

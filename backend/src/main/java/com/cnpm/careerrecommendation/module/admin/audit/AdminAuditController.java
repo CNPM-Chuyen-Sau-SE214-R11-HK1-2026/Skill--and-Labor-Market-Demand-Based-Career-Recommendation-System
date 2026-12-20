@@ -14,10 +14,12 @@ public class AdminAuditController {
     public AdminAuditController(AdminAuditService service) { this.service = service; }
     @GetMapping public PageResponse<AdminAuditEvent> search(@RequestParam(required=false) String action,
             @RequestParam(required=false) String actor,
+            @RequestParam(required=false) String targetType,
+            @RequestParam(required=false) String targetId,
             @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) Instant to,
             @RequestParam(required=false) String outcome,
             @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
-        return service.search(action, actor, from, to, outcome, page, size);
+        return service.search(action, actor, targetType, targetId, from, to, outcome, page, size);
     }
 }

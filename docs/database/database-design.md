@@ -4,7 +4,9 @@
 **Cơ chế ORM:** Spring Data JPA / Hibernate  
 **Công cụ quản lý Migration:** Flyway ([`ADR-0002`](../decisions/ADR-0002-database-migration-tool.md))<br/>
 **Chiến lược Hibernate ddl-auto:** `validate` (nghiêm cấm `create`, `create-drop`, `update` trên môi trường chuẩn)<br/>
-**Trạng thái thiết kế:** Baseline V1 gồm 10 bảng; V6 (W5-T2) bổ sung saved_occupations, tổng 11 bảng nghiệp vụ.
+**Trạng thái thiết kế** · Baseline V1 gồm 10 bảng. V6 bổ sung nghề đã lưu. V7 bổ sung nhật ký quản trị. V8 đến V10 bổ sung quy trình dữ liệu nguồn.
+
+API Admin khóa hàng đích trước khi kiểm tra tham chiếu để xóa danh mục. Ràng buộc khóa ngoại hiện có giữ nguyên. Chính sách API chặn thao tác làm mất dữ liệu phụ thuộc và yêu cầu hoàn tác trước khi gỡ ánh xạ đang xuất bản.
 
 ---
 
@@ -20,6 +22,10 @@ Hệ thống kết nối PostgreSQL chuẩn hóa qua biến môi trường thôn
 
 > [!IMPORTANT]
 > Mọi thay đổi cấu trúc bảng bắt buộc phải tạo file migration SQL phiên bản mới (ví dụ `V2__...sql`). Không bao giờ sửa trực tiếp file migration đã được áp dụng.
+
+**Dữ liệu nguồn từ V8 và V9.** `data_sync_runs` ghi lượt thu thập. `data_sync_observations` lưu quan sát, nguồn và ánh xạ đã duyệt. `data_publications` và `data_publication_items` lưu lượt xuất bản, quyết định, đích và ảnh chụp hàng được tạo. Cột nullable `market_demand_indicators.source_observation_id` liên kết mẫu LMI đã xuất bản đến quan sát nguồn. Bản ghi cũ giữ giá trị null. Xem [API dữ liệu nguồn](../api/admin-data-sync.md).
+
+**V10 · Phiên bản và nguồn gốc.** `data_publication_items` giữ ảnh trước cập nhật và khóa ngoại đến lượt xuất bản tiền nhiệm khi đích được sửa bởi phiên bản mới. `market_demand_indicators` lưu loại nguồn và số ngày của cửa sổ lấy mẫu. Migration giữ khóa nội bộ và các trường nghiệp vụ hiện hành, chỉ gắn nhãn mẫu lịch sử khi đã có khóa quan sát nguồn.
 
 ### 1.1. Đánh giá và Quyết định kỹ thuật đối với pgvector (pgvector Evaluation & Decision)
 

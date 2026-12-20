@@ -75,7 +75,9 @@ public class CareerComparisonService {
       MarketDemandIndicator indicator = score.indicator();
       var lmi = indicator == null ? null : new CareerComparisonResponse.LmiResponse(
           indicator.getRegion(), indicator.getDemandScore(), indicator.getGrowthRatePct(),
-          indicator.getOpenJobPostingsCount(), indicator.getSnapshotDate());
+          indicator.getOpenJobPostingsCount(), indicator.getSnapshotDate(),
+          com.cnpm.careerrecommendation.module.lmi.dto.MarketEvidence.describe(indicator,
+              profile == null ? null : profile.getPreferredLocation()));
       result.add(new CareerComparisonResponse(
           occupation.getId(), occupation.getCode(), occupation.getTitle(),
           occupation.getGroup() == null ? null : occupation.getGroup().getName(),

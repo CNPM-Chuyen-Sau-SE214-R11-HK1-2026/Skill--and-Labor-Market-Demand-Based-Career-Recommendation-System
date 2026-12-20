@@ -42,6 +42,10 @@ public class CandidateProfile {
     public static final String SALARY_CURRENCY_USD = "USD";
     public static final String SALARY_PERIOD_MONTH = "MONTH";
     public static final String SALARY_PERIOD_YEAR = "YEAR";
+    public static final String PRIORITY_BALANCED = "BALANCED";
+    public static final String PRIORITY_SKILL_MATCH = "SKILL_MATCH";
+    public static final String PRIORITY_MARKET_DEMAND = "MARKET_DEMAND";
+    public static final String PRIORITY_SALARY = "SALARY";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -103,6 +107,12 @@ public class CandidateProfile {
     @Column(name = "resume_url", length = 500)
     private String resumeUrl;
 
+    @Column(name = "career_goal", columnDefinition = "TEXT")
+    private String careerGoal;
+
+    @Column(name = "recommendation_priority", nullable = false, length = 30)
+    private String recommendationPriority = PRIORITY_BALANCED;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -140,6 +150,9 @@ public class CandidateProfile {
         }
         if (this.salaryPeriod == null) {
             this.salaryPeriod = SALARY_PERIOD_MONTH;
+        }
+        if (this.recommendationPriority == null) {
+            this.recommendationPriority = PRIORITY_BALANCED;
         }
     }
 
@@ -274,6 +287,22 @@ public class CandidateProfile {
 
     public void setResumeUrl(String resumeUrl) {
         this.resumeUrl = resumeUrl;
+    }
+
+    public String getCareerGoal() {
+        return careerGoal;
+    }
+
+    public void setCareerGoal(String careerGoal) {
+        this.careerGoal = careerGoal;
+    }
+
+    public String getRecommendationPriority() {
+        return recommendationPriority;
+    }
+
+    public void setRecommendationPriority(String recommendationPriority) {
+        this.recommendationPriority = recommendationPriority;
     }
 
     public OffsetDateTime getCreatedAt() {

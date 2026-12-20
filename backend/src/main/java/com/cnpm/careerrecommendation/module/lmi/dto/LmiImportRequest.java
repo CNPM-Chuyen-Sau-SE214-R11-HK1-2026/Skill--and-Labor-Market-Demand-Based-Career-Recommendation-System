@@ -15,4 +15,9 @@ public record LmiImportRequest(
         List<@NotNull(message = "Phần tử chỉ số LMI không được null") @Valid LmiBatchItemDto> items
 ) {
     public static final int MAX_BATCH_SIZE = 500;
+
+    @com.fasterxml.jackson.annotation.JsonAnySetter
+    public void rejectUnsupportedField(String name, com.fasterxml.jackson.databind.JsonNode value) {
+        throw new IllegalArgumentException("Lô LMI có trường không được hỗ trợ.");
+    }
 }

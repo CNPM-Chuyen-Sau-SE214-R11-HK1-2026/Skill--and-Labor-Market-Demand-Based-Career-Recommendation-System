@@ -19,14 +19,18 @@ public class AdminAuditService {
                 id == null ? null : safe(String.valueOf(id), 80), safe(summary, 500)));
     }
     @Transactional(readOnly = true)
-    public PageResponse<AdminAuditEvent> search(String action, String actor, Instant from, Instant to, String outcome, int page, int size) {
-        if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE || (from != null && to != null && !from.isBefore(to)))
+    public PageResponse<AdminAuditEvent> search(String action, String actor, String targetType, String targetId,
+            Instant from, Instant to, String outcome, int page, int size) {
+        if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE
+                || (from != null && to != null && !from.isBefore(to))
+                || tooLong(action, 60) || tooLong(actor, 150) || tooLong(targetType, 40) || tooLong(targetId, 80))
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", "Bộ lọc nhật ký hoặc phân trang không hợp lệ");
         if (outcome != null && !outcome.isBlank() && !"SUCCESS".equalsIgnoreCase(outcome.trim()))
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", "Kết quả nhật ký không hợp lệ");
-        return PageResponse.from(repository.search(blank(action), blank(actor), from, to,
+        return PageResponse.from(repository.search(blank(action), blank(actor), blank(targetType), blank(targetId), from, to,
                 PageRequest.of(page, size, Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.desc("id")))));
     }
+    private static boolean tooLong(String value, int limit) { return value != null && value.strip().length() > limit; }
     private static String blank(String s) { return s == null || s.isBlank() ? null : s.trim(); }
     private static String safe(String s, int limit) { if (s == null) return ""; String v=s.replaceAll("[\\r\\n\\t]", " ").trim(); return v.length() > limit ? v.substring(0, limit) : v; }
 }

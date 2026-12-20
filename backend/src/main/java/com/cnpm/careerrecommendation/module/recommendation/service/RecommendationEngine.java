@@ -17,6 +17,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value;
 
 @Component
 public class RecommendationEngine {
@@ -40,6 +41,8 @@ public class RecommendationEngine {
     this(new SalaryNormalizer(new CurrencyProperties()));
   }
 
+  @Value("${CAREERREC_RECOMMENDATION_SAMPLE_ENABLED:false}")
+  private boolean sampledDemandEnabled;
   public record Score(
       double skillMatchPct,
       double demandScore,
@@ -61,12 +64,23 @@ public class RecommendationEngine {
                 ? NEUTRAL_SCORE
                 : indicator.getDemandScore().doubleValue());
     double preference = preferenceMatch(occupation, profile);
+    // Preserve baseline scoring formula (0.60 skill + 0.30 demand + 0.10 preference) until UC-15/16/29 align.
     return new Score(
         skill,
         demand,
         preference,
         clamp(SKILL_WEIGHT * skill + DEMAND_WEIGHT * demand + PREFERENCE_WEIGHT * preference),
         indicator);
+  }
+
+  public static double[] weightsForPriority(String priority) {
+    if (priority == null || priority.isBlank()) return new double[] {0.60, 0.30, 0.10};
+    return switch (priority.trim().toUpperCase()) {
+      case "SKILL_MATCH" -> new double[] {0.75, 0.15, 0.10};
+      case "MARKET_DEMAND" -> new double[] {0.40, 0.50, 0.10};
+      case "SALARY" -> new double[] {0.45, 0.20, 0.35};
+      default -> new double[] {0.60, 0.30, 0.10};
+    };
   }
 
   public double skillMatch(List<UserSkill> userSkills, List<OccupationSkill> occupationSkills) {
@@ -140,7 +154,7 @@ public class RecommendationEngine {
 
   public MarketDemandIndicator selectIndicator(
       CandidateProfile profile, List<MarketDemandIndicator> indicators) {
-    return MarketDemandIndicatorSelector.select(profile, indicators);
+    return MarketDemandIndicatorSelector.select(profile, indicators, sampledDemandEnabled);
   }
 
   public static double round1(double value) {

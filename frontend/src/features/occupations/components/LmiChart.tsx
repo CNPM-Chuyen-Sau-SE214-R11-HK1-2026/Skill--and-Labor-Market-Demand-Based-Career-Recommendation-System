@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Card } from '../../../components/common/Card';
 import { getOccupationLmiHistory } from '../services/occupationService';
 import type { OccupationMarketPoint } from '../types/occupation.types';
+import { marketEvidenceLabel } from '../../../types/marketEvidence';
 import { getApiErrorMessage } from '../utils/apiError';
 import { formatMetric, formatPercent } from '../../../utils/formatters';
 import { formatRegionLabel } from '../../../utils/labels';
@@ -110,6 +111,7 @@ function Series({ history }: { history: OccupationMarketPoint[] }) {
       )}
       {latest && <dl className={styles.meta} aria-label="Chỉ số kỳ mới nhất theo khu vực">
         <div><dt>Kỳ mới nhất</dt><dd>{latest.snapshotDate}</dd></div>
+        {latest.marketEvidence && <div><dt>Nguồn và phạm vi</dt><dd>{marketEvidenceLabel(latest.marketEvidence)}</dd></div>}
         {latest.growthRatePct !== null && <div><dt>Tăng trưởng</dt><dd>{formatPercent(latest.growthRatePct)}</dd></div>}
         {latest.competitiveIndex != null && <div><dt>Chỉ số cạnh tranh</dt><dd>{formatValue(latest.competitiveIndex)}</dd></div>}
       </dl>}

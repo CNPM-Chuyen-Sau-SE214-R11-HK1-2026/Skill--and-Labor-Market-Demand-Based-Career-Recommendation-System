@@ -32,6 +32,7 @@ public class AdminServiceImpl implements AdminService {
     private final MarketDemandIndicatorRepository marketDemandIndicatorRepository;
     private final RecommendationLogRepository recommendationLogRepository;
     private final AdminAuditService audit;
+    private final com.cnpm.careerrecommendation.module.profile.repository.SavedOccupationRepository savedOccupations;
 
     public AdminServiceImpl(UserRepository userRepository,
                             CandidateProfileRepository candidateProfileRepository,
@@ -39,7 +40,8 @@ public class AdminServiceImpl implements AdminService {
                             SkillRepository skillRepository,
                             MarketDemandIndicatorRepository marketDemandIndicatorRepository,
                             RecommendationLogRepository recommendationLogRepository,
-                            AdminAuditService audit) {
+                            AdminAuditService audit,
+                            com.cnpm.careerrecommendation.module.profile.repository.SavedOccupationRepository savedOccupations) {
         this.userRepository = userRepository;
         this.candidateProfileRepository = candidateProfileRepository;
         this.occupationRepository = occupationRepository;
@@ -47,6 +49,7 @@ public class AdminServiceImpl implements AdminService {
         this.marketDemandIndicatorRepository = marketDemandIndicatorRepository;
         this.recommendationLogRepository = recommendationLogRepository;
         this.audit = audit;
+        this.savedOccupations = savedOccupations;
     }
 
     @Override
@@ -105,7 +108,8 @@ public class AdminServiceImpl implements AdminService {
                 occupationRepository.count(),
                 skillRepository.count(),
                 marketDemandIndicatorRepository.count(),
-                recommendationLogRepository.count()
+                recommendationLogRepository.count(),
+                savedOccupations.count()
         );
     }
 

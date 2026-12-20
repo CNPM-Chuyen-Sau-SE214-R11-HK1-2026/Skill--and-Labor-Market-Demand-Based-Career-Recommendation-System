@@ -23,7 +23,8 @@ public record CareerComparisonResponse(
       BigDecimal demandScore,
       BigDecimal growthRatePct,
       Integer openJobPostingsCount,
-      LocalDate snapshotDate) {}
+      LocalDate snapshotDate,
+      com.cnpm.careerrecommendation.module.lmi.dto.MarketEvidence marketEvidence) {}
 
   public record SalaryResponse(BigDecimal entry, BigDecimal mid, String currency) {}
 }

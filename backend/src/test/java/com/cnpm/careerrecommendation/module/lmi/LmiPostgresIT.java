@@ -111,6 +111,34 @@ class LmiPostgresIT {
     }
 
     @Test
+    void validatesBatchWithoutInsertingUpdatingOrAuditingAndEnforcesRbac() throws Exception {
+        String valid = """
+                {"occupationId":%d,"region":"NATIONAL","demandScore":80.0,"snapshotDate":"2026-11-01"}
+                """.formatted(testOccupation.getId());
+        String other = valid.replace("NATIONAL", "HCMC");
+        String batch = "{\"items\":[" + valid + "," + other + "]}";
+        String path = "/api/v1/admin/lmi/validate";
+        assertThat(post(path, batch, null).statusCode()).isEqualTo(401);
+        assertThat(post(path, batch, candidateUser).statusCode()).isEqualTo(403);
+        assertThat(post(path, batch, adminUser).statusCode()).isEqualTo(204);
+        assertThat(countRowsForOccupation()).isZero();
+
+        assertThat(post("{\"items\":[" + valid + "]}", adminUser).statusCode()).isEqualTo(200);
+        String rows = jdbc.queryForObject("select to_jsonb(t)::text from market_demand_indicators t where occupation_id=?",
+                String.class, testOccupation.getId());
+        assertThat(post(path, batch.replace("80.0", "75.0"), adminUser).statusCode()).isEqualTo(204);
+        assertThat(post(path, "{\"items\":[" + other + "," + valid.replace("80.0", "101") + "]}", adminUser)
+                .statusCode()).isEqualTo(400);
+        assertThat(post(path, "{\"items\":[" + other + "," + valid.replace(String.valueOf(testOccupation.getId()),
+                String.valueOf(Long.MAX_VALUE)) + "]}", adminUser).statusCode()).isEqualTo(400);
+        assertThat(countRowsForOccupation()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select to_jsonb(t)::text from market_demand_indicators t where occupation_id=?",
+                String.class, testOccupation.getId())).isEqualTo(rows);
+        assertThat(jdbc.queryForObject("select count(*) from admin_audit_events where actor_id=?",
+                Integer.class, adminUser.getId())).isEqualTo(1);
+    }
+
+    @Test
     void enforcesAdminRbacForUnauthenticatedAndCandidateUsers() throws Exception {
         String body = """
                 {"items":[{"occupationId":%d,"region":"NATIONAL","demandScore":80.0,"snapshotDate":"2026-11-01"}]}
@@ -256,6 +284,15 @@ class LmiPostgresIT {
         assertThat(missingResp.statusCode()).isEqualTo(400);
         assertThat(mapper.readTree(missingResp.body()).path("error").asText()).isEqualTo("INVALID_LMI_REQUEST");
 
+        String unsupportedField = """
+                {"items":[
+                  {"occupationId":%d,"region":"HCMC","demandScore":80,"snapshotDate":"2026-11-01"},
+                  {"occupationId":%d,"region":"HANOI","demandScore":80,"snapshotDate":"2026-11-01","salaryMin":1000}
+                ]}
+                """.formatted(testOccupation.getId(), testOccupation.getId());
+        assertThat(post(unsupportedField, adminUser).statusCode()).isEqualTo(400);
+        assertThat(post("{\"items\":[],\"extra\":true}", adminUser).statusCode()).isEqualTo(400);
+
         assertThat(countRowsForOccupation()).isZero();
     }
 
@@ -298,7 +335,11 @@ class LmiPostgresIT {
     }
 
     private HttpResponse<String> post(String body, User actor) throws Exception {
-        var builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + IMPORT_PATH))
+        return post(IMPORT_PATH, body, actor);
+    }
+
+    private HttpResponse<String> post(String path, String body, User actor) throws Exception {
+        var builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .timeout(Duration.ofSeconds(15))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body));

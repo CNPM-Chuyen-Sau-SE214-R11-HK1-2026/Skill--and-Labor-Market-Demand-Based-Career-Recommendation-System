@@ -35,41 +35,76 @@ public final class MarketDemandIndicatorSelector {
 
   public static MarketDemandIndicator select(
       CandidateProfile profile, List<MarketDemandIndicator> indicators) {
+    return select(profile, indicators, false);
+  }
+
+  /**
+   * Picks the indicator for a candidate. Sampled indicators are ignored unless {@code
+   * sampledDemandEnabled} is set, in which case a fresh sample for the candidate's location is
+   * used only when no published indicator matches that location.
+   */
+  public static MarketDemandIndicator select(
+      CandidateProfile profile,
+      List<MarketDemandIndicator> indicators,
+      boolean sampledDemandEnabled) {
     if (indicators == null || indicators.isEmpty()) {
       return null;
     }
+    String location = null;
     if (profile != null) {
       String regionFromProvince = resolveRegionFromProvinceCode(profile.getPreferredProvinceCode());
-      if (regionFromProvince != null) {
-        return select(regionFromProvince, indicators);
-      }
-      return select(profile.getPreferredLocation(), indicators);
+      location = regionFromProvince != null ? regionFromProvince : profile.getPreferredLocation();
     }
-    return select((String) null, indicators);
+    return select(location, indicators, sampledDemandEnabled);
   }
 
   public static MarketDemandIndicator select(
       String preferredLocation, List<MarketDemandIndicator> indicators) {
+    return select(preferredLocation, indicators, false);
+  }
+
+  public static MarketDemandIndicator select(
+      String preferredLocation,
+      List<MarketDemandIndicator> indicators,
+      boolean sampledDemandEnabled) {
     if (indicators == null || indicators.isEmpty()) {
       return null;
     }
     if (preferredLocation != null && !preferredLocation.isBlank()) {
       String normalizedLocation = preferredLocation.trim();
       for (MarketDemandIndicator indicator : indicators) {
-        if (indicator != null
-            && indicator.getRegion() != null
-            && normalizedLocation.equalsIgnoreCase(indicator.getRegion().trim())) {
+        if (isPublished(indicator) && regionEquals(indicator, normalizedLocation)) {
           return indicator;
+        }
+      }
+      if (sampledDemandEnabled) {
+        String sampleRegion = MarketDemandIndicator.SAMPLE_REGION_PREFIX + normalizedLocation;
+        for (MarketDemandIndicator indicator : indicators) {
+          if (indicator != null
+              && indicator.isSampled()
+              && !indicator.isSampleStale()
+              && regionEquals(indicator, sampleRegion)) {
+            return indicator;
+          }
         }
       }
     }
     for (MarketDemandIndicator indicator : indicators) {
-      if (indicator != null
-          && indicator.getRegion() != null
-          && MarketDemandIndicator.REGION_NATIONAL.equalsIgnoreCase(indicator.getRegion().trim())) {
+      if (isPublished(indicator) && regionEquals(indicator, MarketDemandIndicator.REGION_NATIONAL)) {
         return indicator;
       }
     }
-    return indicators.get(0);
+    return indicators.stream()
+        .filter(MarketDemandIndicatorSelector::isPublished)
+        .findFirst()
+        .orElse(null);
+  }
+
+  private static boolean isPublished(MarketDemandIndicator indicator) {
+    return indicator != null && !indicator.isSampled();
+  }
+
+  private static boolean regionEquals(MarketDemandIndicator indicator, String region) {
+    return indicator.getRegion() != null && region.equalsIgnoreCase(indicator.getRegion().trim());
   }
 }

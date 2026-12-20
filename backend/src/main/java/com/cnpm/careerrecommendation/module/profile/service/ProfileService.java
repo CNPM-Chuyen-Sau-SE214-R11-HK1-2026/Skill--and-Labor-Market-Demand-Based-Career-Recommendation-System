@@ -73,8 +73,12 @@ public class ProfileService {
     public ProfileResponse upsertProfile(Long userId, ProfileRequest request) {
         BigDecimal min = request.expectedSalaryMin();
         BigDecimal max = request.expectedSalaryMax();
+        if (min != null && min.signum() < 0 || max != null && max.signum() < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SALARY_RANGE",
+                    "Mức lương kỳ vọng không được âm.");
+        }
         if (min != null && max != null && min.compareTo(max) > 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, null,
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SALARY_RANGE",
                     "expectedSalaryMin phải nhỏ hơn hoặc bằng expectedSalaryMax.");
         }
 
@@ -117,6 +121,11 @@ public class ProfileService {
         profile.getPreferredWards().addAll(preferredWards);
         profile.getTargetOccupationIds().clear();
         profile.getTargetOccupationIds().addAll(targetOccupationIds);
+
+        profile.setCareerGoal(mapper.trimToNull(request.careerGoal()));
+        profile.setRecommendationPriority(Objects.requireNonNullElse(
+                request.recommendationPriority(),
+                Objects.requireNonNullElse(profile.getRecommendationPriority(), CandidateProfile.PRIORITY_BALANCED)));
 
         CandidateProfile saved = profiles.saveAndFlush(profile);
         return mapper.toProfileResponse(saved, userSkills.countByUserId(userId));

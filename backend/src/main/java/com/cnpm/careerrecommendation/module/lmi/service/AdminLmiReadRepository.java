@@ -14,7 +14,7 @@ public interface AdminLmiReadRepository extends Repository<MarketDemandIndicator
     String ROW = """
             select new com.cnpm.careerrecommendation.module.lmi.dto.AdminLmiRecord(
                 m.id, o.id, o.code, o.title, m.region, m.snapshotDate, m.demandScore,
-                m.openJobPostingsCount, m.growthRatePct, m.competitiveIndex, m.updatedAt)
+                m.openJobPostingsCount, m.growthRatePct, m.competitiveIndex, m.updatedAt, m.dataOrigin, m.sampleWindowDays)
             from MarketDemandIndicator m join m.occupation o
             """;
     String FILTER = """

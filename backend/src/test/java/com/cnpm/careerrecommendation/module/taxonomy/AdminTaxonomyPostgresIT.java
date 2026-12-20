@@ -130,6 +130,23 @@ class AdminTaxonomyPostgresIT {
     }
 
     @Test
+    void deletesUnreferencedOccupationAndSkill() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        for (String path : List.of("/api/v1/admin/occupations", "/api/v1/admin/skills")) {
+            boolean occupation = path.endsWith("/occupations");
+            String name = occupation ? "title" : "name";
+            var created = send("POST", path, """
+                    {"code":"IT-%s","%s":"Danh mục kiểm thử xóa"}
+                    """.formatted(suffix, name), adminUser);
+            assertThat(created.statusCode()).isEqualTo(201);
+            long id = mapper.readTree(created.body()).path("id").asLong();
+            (occupation ? createdOccupationIds : createdSkillIds).add(id);
+            assertThat(send("DELETE", path + "/" + id, null, adminUser).statusCode()).isEqualTo(204);
+            assertThat(send("GET", path + "/" + id, null, adminUser).statusCode()).isEqualTo(404);
+        }
+    }
+
+    @Test
     void enforcesRbacOnAdminTaxonomyEndpointsInPostgres() throws Exception {
         String occBody = "{\"code\":\"SOC-IT-RBAC\",\"title\":\"RBAC Test\"}";
 
@@ -393,7 +410,7 @@ class AdminTaxonomyPostgresIT {
         assertThat(gapResp.statusCode()).isEqualTo(200);
         assertThat(mapper.readTree(gapResp.body()).path("matchedSkills")).isEmpty();
 
-        // Re-link, test PUT and path DELETE, then re-link before deleting occupation -> verify PostgreSQL cascade
+        // Re-link, test PUT and path DELETE, then re-link before verifying protected deletion
         assertThat(send("POST", "/api/v1/admin/occupations/" + occId + "/skills", assignJson, adminUser).statusCode())
                 .isEqualTo(201);
         HttpResponse<String> adminSkillsList = send(
@@ -423,22 +440,20 @@ class AdminTaxonomyPostgresIT {
         assertThat(logsBefore).isGreaterThanOrEqualTo(1);
 
         HttpResponse<String> deleteOccResp = send("DELETE", "/api/v1/admin/occupations/" + occId, null, adminUser);
-        assertThat(deleteOccResp.statusCode()).isEqualTo(204);
-        assertThat(send("GET", "/api/v1/occupations/" + occId, null, null).statusCode()).isEqualTo(404);
-        assertThat(send("DELETE", "/api/v1/admin/occupations/" + occId, null, adminUser).statusCode()).isEqualTo(404);
+        assertThat(deleteOccResp.statusCode()).isEqualTo(409);
+        assertThat(send("GET", "/api/v1/occupations/" + occId, null, null).statusCode()).isEqualTo(200);
 
         Integer logsAfter = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM recommendation_logs WHERE occupation_id = ?", Integer.class, occId);
-        assertThat(logsAfter).isZero();
+        assertThat(logsAfter).isEqualTo(logsBefore);
 
-        // 6. Delete skill -> cascades user_skills cleanly
+        // 6. Chặn xóa kỹ năng đang dùng và giữ khai báo của ứng viên.
         HttpResponse<String> deleteSkillResp = send("DELETE", "/api/v1/admin/skills/" + skillId, null, adminUser);
-        assertThat(deleteSkillResp.statusCode()).isEqualTo(204);
-        assertThat(send("DELETE", "/api/v1/admin/skills/" + skillId, null, adminUser).statusCode()).isEqualTo(404);
+        assertThat(deleteSkillResp.statusCode()).isEqualTo(409);
 
         Integer userSkillsAfter = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM user_skills WHERE skill_id = ?", Integer.class, skillId);
-        assertThat(userSkillsAfter).isZero();
+        assertThat(userSkillsAfter).isGreaterThanOrEqualTo(1);
 
         // 7. Admin taxonomy groups & categories list endpoints
         HttpResponse<String> groupsResp = send("GET", "/api/v1/admin/occupation-groups", null, adminUser);

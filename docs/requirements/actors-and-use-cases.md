@@ -48,8 +48,8 @@ Tính năng giám sát background jobs và nhật ký lỗi trong UC08 chưa có
 | Mã đối chiếu | Nghiệp vụ Admin | Use Case liên quan | Trạng thái mã nguồn |
 |---|---|---|---|
 | ADM-01 | Tổng quan, sáu thống kê, lịch sử LMI và analytics quản trị | UC08 (một phần) | Sáu KPI, chuỗi nghề/vùng/kỳ, xếp hạng LMI theo vùng/ngày thống nhất và analytics từ recommendation log. Không có uptime/monitoring được xác minh. |
-| ADM-02 | CRUD nghề nghiệp | UC06, UC07 | Có CRUD quản trị; hộp xác nhận nêu các bản ghi liên quan bị xóa theo FK cascade. |
-| ADM-03 | CRUD danh mục kỹ năng | UC06, UC01 | Có CRUD quản trị; hộp xác nhận nêu ánh xạ nghề và khai báo kỹ năng hồ sơ bị xóa theo FK cascade. |
+| ADM-02 | CRUD nghề nghiệp | UC06, UC07 | Admin chỉ xóa nghề chưa được tham chiếu. Nghề đang có ánh xạ, LMI, lịch sử gợi ý, lượt lưu hoặc quan sát nguồn trả `409 OCCUPATION_IN_USE`. |
+| ADM-03 | CRUD danh mục kỹ năng | UC06, UC01 | Admin chỉ xóa kỹ năng chưa được tham chiếu. Kỹ năng đang dùng trong ánh xạ, hồ sơ ứng viên hoặc quan sát nguồn trả `409 SKILL_IN_USE`. |
 | ADM-04 | Ánh xạ kỹ năng nghề, trọng số, bắt buộc | UC06, UC02, UC03 | Có API đọc/gán/sửa/gỡ; thay đổi không làm đổi công thức thuật toán. |
 | ADM-05 | Nhập batch LMI dạng JSON | UC05 | Có endpoint import envelope `{ items: [...] }`; không có crawler trong luồng này. |
 | ADM-06 | Lọc, phân trang, khóa/mở khóa và đổi role | UC08 (một phần) | Có API Users/Admin; backend giữ quyền kiểm tra thao tác. |

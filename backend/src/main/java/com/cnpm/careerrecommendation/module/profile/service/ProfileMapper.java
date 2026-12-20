@@ -58,7 +58,9 @@ public class ProfileMapper {
                 period,
                 profile.getPreferredProvinceCode(),
                 wards,
-                targetOccupations);
+                targetOccupations,
+                profile.getCareerGoal(),
+                Objects.requireNonNullElse(profile.getRecommendationPriority(), CandidateProfile.PRIORITY_BALANCED));
     }
 
     public SkillResponse toSkillResponse(UserSkill userSkill) {

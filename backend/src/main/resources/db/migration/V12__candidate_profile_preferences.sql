@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration: V8__candidate_profile_preferences.sql
+-- Migration: V12__candidate_profile_preferences.sql
 -- Description: Add salary currency/period, preferred province & wards, and
 --              target occupations to candidate profiles (additive only).
 -- Target DBMS: PostgreSQL 16

@@ -66,6 +66,16 @@ public class LmiIngestionService {
      */
     @Transactional
     public LmiImportResponse importMarketData(LmiImportRequest request, AuthenticatedUser actor) {
+        List<ResolvedItem> resolvedItems = prepare(request);
+        return importResolved(resolvedItems, actor);
+    }
+
+    @Transactional(readOnly = true)
+    public void validateMarketData(LmiImportRequest request) {
+        prepare(request);
+    }
+
+    private List<ResolvedItem> prepare(LmiImportRequest request) {
         if (request == null || request.items() == null || request.items().isEmpty()) {
             throw invalidRequest("Danh sách chỉ số LMI không được rỗng.");
         }
@@ -78,7 +88,10 @@ public class LmiIngestionService {
             normalizedItems.add(validateAndNormalize(request.items().get(i), i));
         }
 
-        List<ResolvedItem> resolvedItems = resolveOccupations(normalizedItems);
+        return resolveOccupations(normalizedItems);
+    }
+
+    private LmiImportResponse importResolved(List<ResolvedItem> resolvedItems, AuthenticatedUser actor) {
         Map<LmiNaturalKey, MarketDemandIndicator> existingByKey = fetchExistingByNaturalKey(resolvedItems);
         Map<LmiNaturalKey, MarketDemandIndicator> stagedForSave = new LinkedHashMap<>();
 
@@ -152,6 +165,9 @@ public class LmiIngestionService {
                 : regionRaw.toUpperCase(Locale.ROOT);
         if (region.length() > MAX_CODE_OR_REGION_LENGTH) {
             throw invalidRequest("region tối đa 50 ký tự (vị trí " + index + ").");
+        }
+        if (region.startsWith(MarketDemandIndicator.SAMPLE_REGION_PREFIX)) {
+            throw invalidRequest("Mã vùng này dành riêng cho chuỗi tin tuyển dụng đã xuất bản.");
         }
 
         BigDecimal demandScore = raw.demandScore();
@@ -304,6 +320,7 @@ public class LmiIngestionService {
     }
 
     private void applyMetrics(MarketDemandIndicator indicator, NormalizedItem item) {
+        indicator.markManualImport();
         indicator.setRegion(item.region());
         indicator.setDemandScore(item.demandScore());
         indicator.setGrowthRatePct(item.growthRatePct());

@@ -38,5 +38,27 @@ public record ProfileRequest(
         String targetIndustry,
         @Size(max = 10, message = "Chỉ được chọn tối đa 10 nghề mục tiêu.")
         List<@NotNull(message = "Mã nghề mục tiêu không được để trống.")
-                @Positive(message = "Mã nghề mục tiêu phải là số nguyên dương.") Long> targetOccupationIds) {
+                @Positive(message = "Mã nghề mục tiêu phải là số nguyên dương.") Long> targetOccupationIds,
+        @Size(max = 1000, message = "Mục tiêu nghề nghiệp không được vượt quá 1000 ký tự.")
+        String careerGoal,
+        @Pattern(regexp = "SKILL_MATCH|MARKET_DEMAND|SALARY|BALANCED", message = "Ưu tiên gợi ý không hợp lệ.")
+        String recommendationPriority) {
+
+    public ProfileRequest(String headline, BigDecimal yearsOfExperience,
+                          BigDecimal expectedSalaryMin, BigDecimal expectedSalaryMax,
+                          String salaryCurrency, String salaryPeriod,
+                          String preferredLocation, String preferredProvinceCode,
+                          List<PreferredWardDto> preferredWards, String workMode,
+                          String targetIndustry, List<Long> targetOccupationIds) {
+        this(headline, yearsOfExperience, expectedSalaryMin, expectedSalaryMax, salaryCurrency, salaryPeriod,
+                preferredLocation, preferredProvinceCode, preferredWards, workMode, targetIndustry,
+                targetOccupationIds, null, null);
+    }
+
+    public ProfileRequest(String headline, BigDecimal yearsOfExperience,
+                          BigDecimal expectedSalaryMin, BigDecimal expectedSalaryMax,
+                          String preferredLocation, String workMode, String targetIndustry) {
+        this(headline, yearsOfExperience, expectedSalaryMin, expectedSalaryMax, null, null,
+                preferredLocation, null, null, workMode, targetIndustry, null, null, null);
+    }
 }

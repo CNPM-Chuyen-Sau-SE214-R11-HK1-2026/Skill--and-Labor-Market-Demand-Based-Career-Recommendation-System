@@ -1,3 +1,4 @@
+import { marketEvidenceLabel } from '../../../types/marketEvidence';
 import {
   areSameIdLists,
   resolveComparisonIds,
@@ -219,6 +220,12 @@ function ComparisonTable({ items }: { items: CareerComparisonItem[] }) {
                       <dt>Cập nhật</dt>
                       <dd>{formatSnapshotDate(item.lmi.snapshotDate)}</dd>
                     </div>
+                    {item.lmi.marketEvidence && (
+                      <div className={styles.marketEvidence}>
+                        <dt>Nguồn và phạm vi</dt>
+                        <dd>{marketEvidenceLabel(item.lmi.marketEvidence)}</dd>
+                      </div>
+                    )}
                   </dl>
                 ) : (
                   <>

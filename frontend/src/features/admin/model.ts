@@ -28,6 +28,7 @@ export interface Stats {
     totalSkills: number;
     totalLmiRecords: number;
     totalRecommendationLogs: number;
+    totalSavedOccupations?: number;
 }
 export interface OccupationInput {
     code: string;

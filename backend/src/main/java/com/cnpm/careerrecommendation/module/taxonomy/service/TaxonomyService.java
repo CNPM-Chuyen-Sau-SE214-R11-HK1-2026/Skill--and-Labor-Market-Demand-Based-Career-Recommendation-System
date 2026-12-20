@@ -148,7 +148,7 @@ public class TaxonomyService {
 
         // Latest Labor Market Indicator (LMI)
         Optional<MarketDemandIndicator> lmiOpt = marketDemandIndicatorRepository
-            .findFirstByOccupationIdOrderBySnapshotDateDesc(id);
+            .findFirstByOccupationIdAndSourceObservationIdIsNullOrderBySnapshotDateDesc(id);
 
         OccupationDetailResponse.MarketIndicatorDto marketDto = lmiOpt
             .map(lmi -> new OccupationDetailResponse.MarketIndicatorDto(
@@ -207,7 +207,8 @@ public class TaxonomyService {
         return indicators.stream()
                 .map(point -> new OccupationLmiHistoryPoint(
                         point.getSnapshotDate(), point.getRegion(), point.getDemandScore(),
-                        point.getGrowthRatePct(), point.getOpenJobPostingsCount(), point.getCompetitiveIndex()))
+                        point.getGrowthRatePct(), point.getOpenJobPostingsCount(), point.getCompetitiveIndex(),
+                        com.cnpm.careerrecommendation.module.lmi.dto.MarketEvidence.describe(point, null), point.getUpdatedAt()))
                 .toList();
     }
 

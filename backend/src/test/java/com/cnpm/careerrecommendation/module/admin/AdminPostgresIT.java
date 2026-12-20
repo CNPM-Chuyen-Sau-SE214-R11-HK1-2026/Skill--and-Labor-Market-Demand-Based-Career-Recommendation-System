@@ -89,6 +89,10 @@ class AdminPostgresIT {
         try {
             assertThat(request("GET", "/api/v1/admin/stats", null, null).statusCode()).isEqualTo(401);
             assertThat(request("GET", "/api/v1/admin/stats", null, candidate).statusCode()).isEqualTo(403);
+            assertThat(request("GET", "/api/v1/admin/data-sync", null, null).statusCode()).isEqualTo(401);
+            assertThat(request("GET", "/api/v1/admin/data-sync", null, candidate).statusCode()).isEqualTo(403);
+            assertThat(request("GET", "/api/v1/admin/data-sync", null, admin).statusCode()).isEqualTo(200);
+            assertThat(request("POST", "/api/v1/admin/data-sync/runs", "{}", admin).statusCode()).isEqualTo(409);
             assertThat(request("PATCH", "/api/v1/admin/users/invalid/status",
                     "{\"active\":false}", admin).statusCode()).isEqualTo(400);
             assertThat(request("PATCH", "/api/v1/admin/users/999999999/role",
@@ -125,6 +129,8 @@ class AdminPostgresIT {
                             "SELECT COUNT(*) FROM market_demand_indicators", Long.class));
             assertThat(stats.path("totalRecommendationLogs").asLong())
                     .isEqualTo(jdbc.queryForObject("SELECT COUNT(*) FROM recommendation_logs", Long.class));
+            assertThat(stats.path("totalSavedOccupations").asLong())
+                    .isEqualTo(jdbc.queryForObject("SELECT COUNT(*) FROM saved_occupations", Long.class));
         } finally {
             users.deleteById(candidate.getId());
             users.deleteById(admin.getId());
@@ -137,7 +143,7 @@ class AdminPostgresIT {
         audit.record(1L, prefix + "suffix", "TEST", "TEST", null, "decoy");
         audit.record(1L, prefix + "%suffix", "TEST", "TEST", null, "literal wildcard");
 
-        var result = audit.search(null, prefix + "%suffix", null, null, null, 0, 20);
+        var result = audit.search(null, prefix + "%suffix", "TEST", null, null, null, null, 0, 20);
 
         assertThat(result.content()).extracting(AdminAuditEvent::getActorLabel)
                 .containsExactly(prefix + "%suffix");

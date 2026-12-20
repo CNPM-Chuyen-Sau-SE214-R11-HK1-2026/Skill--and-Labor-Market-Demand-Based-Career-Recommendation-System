@@ -3,6 +3,7 @@ import type {
   PreferredWard,
   SalaryCurrency,
   SalaryPeriod,
+  RecommendationPriority,
   UpdateCandidateProfileRequest,
   WorkMode,
 } from '../types/profile.types';
@@ -15,6 +16,7 @@ export const MAX_INDUSTRY_LENGTH = 100;
 export const MAX_PREFERRED_WARDS = 20;
 export const MAX_TARGET_OCCUPATIONS = 10;
 export const CUSTOM_EXPERIENCE_MIN = 6;
+export const MAX_CAREER_GOAL_LENGTH = 1000;
 export const MAX_SALARY_AMOUNT = 9_999_999_999.99;
 export const SALARY_RANGE_ERROR =
   'Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu.';
@@ -41,6 +43,8 @@ export interface ProfileFormValues {
   workMode: WorkMode;
   targetIndustry: string;
   targetOccupationIds?: number[];
+  careerGoal?: string;
+  recommendationPriority?: RecommendationPriority;
 }
 
 export type ProfileFieldErrors = Partial<Record<keyof ProfileFormValues, string>>;
@@ -85,6 +89,8 @@ export interface NormalizedProfileFormValues {
   workMode: WorkMode;
   targetIndustry: string;
   targetOccupationIds: number[];
+  careerGoal: string;
+  recommendationPriority: RecommendationPriority;
 }
 
 /**
@@ -318,6 +324,8 @@ export function normalizeProfileFormValues(values: ProfileFormValues): Normalize
     workMode: values.workMode ?? 'HYBRID',
     targetIndustry: values.targetIndustry.trim(),
     targetOccupationIds: occupationIds,
+    careerGoal: (values.careerGoal ?? '').trim(),
+    recommendationPriority: values.recommendationPriority ?? 'BALANCED',
   };
 }
 
@@ -338,7 +346,9 @@ export function areNormalizedProfileFormsEqual(
     normA.preferredLocation !== normB.preferredLocation ||
     normA.preferredProvinceCode !== normB.preferredProvinceCode ||
     normA.workMode !== normB.workMode ||
-    normA.targetIndustry !== normB.targetIndustry
+    normA.targetIndustry !== normB.targetIndustry ||
+    normA.careerGoal !== normB.careerGoal ||
+    normA.recommendationPriority !== normB.recommendationPriority
   ) {
     return false;
   }
@@ -510,6 +520,11 @@ export function validateProfileFormValues(
     errors.targetOccupationIds = `Chỉ được chọn tối đa ${MAX_TARGET_OCCUPATIONS} nghề mục tiêu.`;
   }
 
+  const trimmedCareerGoal = (values.careerGoal ?? '').trim();
+  if (trimmedCareerGoal.length > MAX_CAREER_GOAL_LENGTH) {
+    errors.careerGoal = `Mục tiêu nghề nghiệp không được vượt quá ${MAX_CAREER_GOAL_LENGTH} ký tự.`;
+  }
+
   if (Object.keys(errors).length > 0) {
     return { errors, parsed: null };
   }
@@ -529,6 +544,8 @@ export function validateProfileFormValues(
       workMode: values.workMode,
       targetIndustry: trimmedIndustry || null,
       targetOccupationIds: occupationIds,
+      careerGoal: trimmedCareerGoal || null,
+      recommendationPriority: values.recommendationPriority ?? 'BALANCED',
     },
   };
 }
