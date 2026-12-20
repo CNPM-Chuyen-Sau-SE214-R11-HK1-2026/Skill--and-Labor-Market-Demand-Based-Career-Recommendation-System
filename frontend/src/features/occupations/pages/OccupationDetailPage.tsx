@@ -97,11 +97,14 @@ function DetailContent({ id }: { id: number | null }) {
             <span>{data.code}</span>
           </div>
           <h1>{data.title}</h1>
-          {user?.role === 'ROLE_CANDIDATE' && <div className="career-actions">
-            <SaveOccupationButton occupationId={data.id} occupationTitle={data.title} />
-            <ComparisonChoice id={data.id} title={data.title} />
-            <Link to={`/recommendations/${data.id}/skill-gap`}>Phân tích kỹ năng</Link>
-          </div>}
+          <div className="career-actions">
+            <Link to={`/jobs?occupationId=${data.id}`}>Xem việc làm liên quan</Link>
+            {user?.role === 'ROLE_CANDIDATE' && <>
+              <SaveOccupationButton occupationId={data.id} occupationTitle={data.title} />
+              <ComparisonChoice id={data.id} title={data.title} />
+              <Link to={`/recommendations/${data.id}/skill-gap`}>Phân tích kỹ năng</Link>
+            </>}
+          </div>
         </div>
         <div className={styles.salary}>
           <span>Mức lương tham chiếu</span>

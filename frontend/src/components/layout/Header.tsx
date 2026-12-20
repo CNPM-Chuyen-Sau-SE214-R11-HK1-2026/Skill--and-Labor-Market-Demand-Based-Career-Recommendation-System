@@ -32,6 +32,7 @@ export function Header({ workspace }: { workspace?: ReactNode }) {
   const links = [
     ['/', 'Trang chủ', pathname === '/'],
     ['/occupations', 'Khám phá nghề', pathname.startsWith('/occupations')],
+    ['/jobs', 'Việc làm', pathname.startsWith('/jobs')],
     [admin ? '/admin' : '/dashboard', admin ? 'Quản trị' : 'Không gian ứng viên', /^\/(dashboard|profile|recommendations|admin)(\/|$)/.test(pathname)],
   ] as const;
   const globalLinks = links.map(([to,label,current]) =>

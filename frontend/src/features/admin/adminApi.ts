@@ -115,11 +115,20 @@ export interface CompanyModerationItem {
     moderatedById: number | null; moderatedByLabel: string | null;
     moderatedAt: string | null; createdAt: string | null;
 }
+export interface JobModerationSkill {
+    skillId: number; code: string; name: string; required: boolean;
+}
 export interface JobModerationItem {
     id: number; companyId: number; companyName: string; companyStatus: ModerationStatus;
+    occupationId?: number | null; occupationTitle?: string | null;
     title: string; location: string | null; workMode: 'REMOTE' | 'HYBRID' | 'ONSITE';
+    experienceLevel?: string | null;
     salaryMin: number | null; salaryMax: number | null;
     description: string | null; requirements: string | null;
+    benefits?: string | null;
+    applicationDeadline?: string | null;
+    jobStatus?: 'OPEN' | 'CLOSED' | null;
+    skills?: JobModerationSkill[];
     demo: boolean;
     moderationStatus: ModerationStatus; moderationReason: string | null;
     moderatedById: number | null; moderatedByLabel: string | null;
