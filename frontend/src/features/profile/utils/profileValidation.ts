@@ -1,9 +1,14 @@
-import type { UpdateCandidateProfileRequest, WorkMode } from '../types/profile.types';
+import type {
+  RecommendationPriority,
+  UpdateCandidateProfileRequest,
+  WorkMode,
+} from '../types/profile.types';
 import { validateExperienceYears } from './experienceValidation';
 
 export const MAX_HEADLINE_LENGTH = 255;
 export const MAX_LOCATION_LENGTH = 100;
 export const MAX_INDUSTRY_LENGTH = 100;
+export const MAX_CAREER_GOAL_LENGTH = 1000;
 export const MAX_SALARY_AMOUNT = 9_999_999_999.99;
 export const SALARY_RANGE_ERROR =
   'Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu.';
@@ -19,6 +24,8 @@ export interface ProfileFormValues {
   preferredLocation: string;
   workMode: WorkMode;
   targetIndustry: string;
+  careerGoal?: string;
+  recommendationPriority?: RecommendationPriority;
 }
 
 export type ProfileFieldErrors = Partial<Record<keyof ProfileFormValues, string>>;
@@ -127,6 +134,11 @@ export function validateProfileFormValues(values: ProfileFormValues): ProfileVal
     errors.targetIndustry = `Ngành nghề mục tiêu không được vượt quá ${MAX_INDUSTRY_LENGTH} ký tự.`;
   }
 
+  const trimmedCareerGoal = (values.careerGoal ?? '').trim();
+  if (trimmedCareerGoal.length > MAX_CAREER_GOAL_LENGTH) {
+    errors.careerGoal = `Mục tiêu nghề nghiệp không được vượt quá ${MAX_CAREER_GOAL_LENGTH} ký tự.`;
+  }
+
   if (Object.keys(errors).length > 0) {
     return { errors, parsed: null };
   }
@@ -141,6 +153,8 @@ export function validateProfileFormValues(values: ProfileFormValues): ProfileVal
       preferredLocation: trimmedLocation || null,
       workMode: values.workMode,
       targetIndustry: trimmedIndustry || null,
+      careerGoal: trimmedCareerGoal || null,
+      recommendationPriority: values.recommendationPriority ?? 'BALANCED',
     },
   };
 }

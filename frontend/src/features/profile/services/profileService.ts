@@ -6,6 +6,12 @@ import type {
   AddCandidateSkillResponse,
   CandidateProfile,
   CandidateSkill,
+  CvConfirmResponse,
+  CvConfirmSkillItem,
+  CvExtractionResponse,
+  ProfileEntry,
+  ProfileEntryRequest,
+  ProfileEntryType,
   SkillCatalogItem,
   UpdateCandidateProfileRequest,
   UpdateCandidateSkillRequest,
@@ -194,6 +200,57 @@ export async function searchSkills(
   return response.data;
 }
 
+export async function getProfileEntries(
+  type?: ProfileEntryType,
+  signal?: AbortSignal
+): Promise<ProfileEntry[]> {
+  const response = await apiClient.get<ProfileEntry[]>('/profile/entries', {
+    params: type ? { type } : undefined,
+    signal,
+  });
+  return response.data;
+}
+
+export async function createProfileEntry(payload: ProfileEntryRequest): Promise<ProfileEntry> {
+  const response = await apiClient.post<ProfileEntry>('/profile/entries', payload);
+  return response.data;
+}
+
+export async function updateProfileEntry(
+  entryId: number,
+  payload: ProfileEntryRequest
+): Promise<ProfileEntry> {
+  const response = await apiClient.put<ProfileEntry>(`/profile/entries/${entryId}`, payload);
+  return response.data;
+}
+
+export async function deleteProfileEntry(entryId: number): Promise<void> {
+  await apiClient.delete(`/profile/entries/${entryId}`);
+}
+
+export async function extractSkillsFromCvFile(file: File): Promise<CvExtractionResponse> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await apiClient.post<CvExtractionResponse>('/profile/cv-extract', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
+}
+
+export async function extractSkillsFromCvText(text: string): Promise<CvExtractionResponse> {
+  const response = await apiClient.post<CvExtractionResponse>('/profile/cv-extract/text', { text });
+  return response.data;
+}
+
+export async function confirmExtractedSkills(
+  skills: CvConfirmSkillItem[]
+): Promise<CvConfirmResponse> {
+  const response = await apiClient.post<CvConfirmResponse>('/profile/cv-extract/confirm', {
+    skills,
+  });
+  return response.data;
+}
+
 export const profileService = {
   getCandidateProfile,
   updateCandidateProfile,
@@ -202,4 +259,11 @@ export const profileService = {
   updateCandidateSkill,
   deleteCandidateSkill,
   searchSkills,
+  getProfileEntries,
+  createProfileEntry,
+  updateProfileEntry,
+  deleteProfileEntry,
+  extractSkillsFromCvFile,
+  extractSkillsFromCvText,
+  confirmExtractedSkills,
 };

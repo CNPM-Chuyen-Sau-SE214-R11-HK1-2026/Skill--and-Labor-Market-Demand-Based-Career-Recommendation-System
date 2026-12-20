@@ -60,8 +60,12 @@ public class ProfileService {
     public ProfileResponse upsertProfile(Long userId, ProfileRequest request) {
         BigDecimal min = request.expectedSalaryMin();
         BigDecimal max = request.expectedSalaryMax();
+        if (min != null && min.signum() < 0 || max != null && max.signum() < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SALARY_RANGE",
+                    "Mức lương kỳ vọng không được âm.");
+        }
         if (min != null && max != null && min.compareTo(max) > 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, null,
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SALARY_RANGE",
                     "expectedSalaryMin phải nhỏ hơn hoặc bằng expectedSalaryMax.");
         }
 
@@ -75,6 +79,12 @@ public class ProfileService {
         profile.setPreferredLocation(request.preferredLocation());
         profile.setPreferredWorkMode(Objects.requireNonNullElse(request.workMode(), CandidateProfile.WORK_MODE_HYBRID));
         profile.setTargetIndustry(request.targetIndustry());
+        profile.setCareerGoal(request.careerGoal() == null || request.careerGoal().isBlank()
+                ? null
+                : request.careerGoal().trim());
+        profile.setRecommendationPriority(Objects.requireNonNullElse(
+                request.recommendationPriority(),
+                Objects.requireNonNullElse(profile.getRecommendationPriority(), CandidateProfile.PRIORITY_BALANCED)));
         return toProfileResponse(profiles.saveAndFlush(profile));
     }
 
@@ -203,7 +213,10 @@ public class ProfileService {
         Long userId = profile.getUser().getId();
         return new ProfileResponse(profile.getId(), userId, profile.getHeadline(), profile.getYearsOfExperience(),
                 profile.getExpectedSalaryMin(), profile.getExpectedSalaryMax(), profile.getPreferredLocation(),
-                profile.getPreferredWorkMode(), profile.getTargetIndustry(), userSkills.countByUserId(userId),
+                profile.getPreferredWorkMode(), profile.getTargetIndustry(),
+                profile.getCareerGoal(),
+                Objects.requireNonNullElse(profile.getRecommendationPriority(), CandidateProfile.PRIORITY_BALANCED),
+                userSkills.countByUserId(userId),
                 profile.getUpdatedAt().toInstant());
     }
 

@@ -13,5 +13,14 @@ public record ProfileRequest(
         @Digits(integer = 10, fraction = 2) BigDecimal expectedSalaryMax,
         @Size(max = 100) String preferredLocation,
         @Pattern(regexp = "REMOTE|HYBRID|ONSITE") String workMode,
-        @Size(max = 100) String targetIndustry) {
+        @Size(max = 100) String targetIndustry,
+        @Size(max = 1000) String careerGoal,
+        @Pattern(regexp = "SKILL_MATCH|MARKET_DEMAND|SALARY|BALANCED") String recommendationPriority) {
+
+    public ProfileRequest(String headline, BigDecimal yearsOfExperience,
+                          BigDecimal expectedSalaryMin, BigDecimal expectedSalaryMax,
+                          String preferredLocation, String workMode, String targetIndustry) {
+        this(headline, yearsOfExperience, expectedSalaryMin, expectedSalaryMax,
+                preferredLocation, workMode, targetIndustry, null, null);
+    }
 }
