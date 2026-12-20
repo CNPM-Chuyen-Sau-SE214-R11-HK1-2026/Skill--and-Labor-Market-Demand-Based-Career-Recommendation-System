@@ -14,6 +14,7 @@ const navigation: { label: string; items: NavigationItem[] }[] = [
     { to: '/admin/data-quality', label: 'Chất lượng dữ liệu', icon: 'catalog' },
   ] },
   { label: 'Vận hành hệ thống', items: [
+    { to: '/admin/moderation', label: 'Kiểm duyệt DN & Tin', icon: 'shield' },
     { to: '/admin/audit', label: 'Nhật ký hệ thống', icon: 'log' },
     { to: '/admin/settings', label: 'Cài đặt', icon: 'settings' },
   ] },
@@ -26,6 +27,7 @@ const iconPaths = {
   catalog: 'M4 5h16v14H4z M4 10h16 M9 10v9',
   chart: 'M3 3v18h18 M6 15l5-5 4 3 5-7',
   log: 'M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5',
+  shield: 'M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z M9 12l2 2 4-4',
   menu: 'M4 6h16 M4 12h16 M4 18h16',
   collapse: 'M15 5l-7 7 7 7',
   expand: 'M9 5l7 7-7 7',

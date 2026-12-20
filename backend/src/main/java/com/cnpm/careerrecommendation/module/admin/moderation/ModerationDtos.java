@@ -1,0 +1,70 @@
+package com.cnpm.careerrecommendation.module.admin.moderation;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.Instant;
+
+public final class ModerationDtos {
+    private ModerationDtos() {}
+
+    public record ModerationDecisionRequest(
+            @NotBlank(message = "Quyết định kiểm duyệt là bắt buộc.")
+            @Pattern(regexp = "APPROVE|REQUEST_CHANGES|REJECT|HIDE",
+                    message = "Quyết định phải là APPROVE, REQUEST_CHANGES, REJECT hoặc HIDE.")
+            String action,
+            @Size(max = 500, message = "Lý do tối đa 500 ký tự.")
+            String reason) {
+    }
+
+    public record CompanyModerationResponse(
+            Long id,
+            String name,
+            String taxCode,
+            String website,
+            String industry,
+            String location,
+            String description,
+            String contactEmail,
+            String moderationStatus,
+            String moderationReason,
+            Long moderatedById,
+            String moderatedByLabel,
+            Instant moderatedAt,
+            Instant createdAt) {
+    }
+
+    public record JobModerationResponse(
+            Long id,
+            Long companyId,
+            String companyName,
+            String companyStatus,
+            String title,
+            String location,
+            String workMode,
+            BigDecimal salaryMin,
+            BigDecimal salaryMax,
+            String description,
+            String requirements,
+            String moderationStatus,
+            String moderationReason,
+            Long moderatedById,
+            String moderatedByLabel,
+            Instant moderatedAt,
+            Instant createdAt) {
+    }
+
+    public record ModerationSummaryResponse(
+            long companiesPending,
+            long companiesApproved,
+            long companiesNeedsChanges,
+            long companiesRejected,
+            long companiesHidden,
+            long jobsPending,
+            long jobsApproved,
+            long jobsNeedsChanges,
+            long jobsRejected,
+            long jobsHidden) {
+    }
+}

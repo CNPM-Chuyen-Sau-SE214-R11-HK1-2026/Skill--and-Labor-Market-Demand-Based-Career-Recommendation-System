@@ -4,7 +4,9 @@ import { Alert } from '../../../components/common/Alert';
 import { Button } from '../../../components/common/Button';
 import { LoadingSpinner } from '../../../components/common/LoadingSpinner';
 import { useAuth } from '../../../hooks/useAuth';
+import { CvSkillExtractor } from '../components/CvSkillExtractor';
 import { ProfileEditForm } from '../components/ProfileEditForm';
+import { ProfileEntriesSection } from '../components/ProfileEntriesSection';
 import { SkillBadgeList } from '../components/SkillBadgeList';
 import { SkillModal } from '../components/SkillModal';
 import type { SkillModalTarget } from '../components/SkillModal';
@@ -345,6 +347,18 @@ export const ProfilePage: React.FC = () => {
           </div>
         </section>
       </div>
+
+      {/* UC-07: Education, Certifications, Experience, Projects & Achievements */}
+      <ProfileEntriesSection onNotify={showToast} />
+
+      {/* UC-10: In-memory CV Skill Extraction (UC-09 CV storage excluded) */}
+      <CvSkillExtractor
+        onSkillsSaved={async () => {
+          await reloadSkills();
+          await reloadProfile();
+        }}
+        onNotify={showToast}
+      />
 
       {/* Add / Edit Skill Modal */}
       <SkillModal
