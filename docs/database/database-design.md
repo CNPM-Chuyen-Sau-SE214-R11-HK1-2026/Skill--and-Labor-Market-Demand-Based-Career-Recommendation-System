@@ -360,11 +360,11 @@ không phụ thuộc việc đã khởi tạo `candidate_profiles`.
 `idx_saved_occupations_user_created(user_id, created_at DESC, id DESC)` hỗ trợ danh sách chính chủ mới nhất trước;
 `idx_saved_occupations_occupation(occupation_id)` hỗ trợ FK cascade. DDL dùng IF NOT EXISTS để chạy lại an toàn.
 
-### 3.12. Mở rộng `job_postings`, bảng `job_posting_skills` và `saved_jobs` (`V12` — UC-21..24)
+### 3.12. Mở rộng `job_postings`, bảng `job_posting_skills` và `saved_jobs` (`V16` — UC-21..24)
 
-Migration `V12__job_discovery_and_saved_jobs.sql` kế thừa `companies` và `job_postings` từ `V11` (không sửa đổi `V1–V11`):
+Migration `V16__job_discovery_and_saved_jobs.sql` kế thừa `companies` và `job_postings` từ `V11` (không sửa đổi `V1–V15`):
 
-> **Lưu ý phân bổ phiên bản Flyway giữa các PR đang mở:** PR `#42` hiện chứa `V12__verification_cv.sql` và `V13__cv_metadata.sql`, PR `#43` chứa `V12__candidate_profile_preferences.sql`, PR `#45` chứa `V12__job_discovery_and_saved_jobs.sql`. Phiên bản cuối cùng sẽ được đánh số tuần tự theo thứ tự merge thực tế (ví dụ nếu `#42 → #43 → #45` thì migration việc làm đổi thành `V15`).
+> **Phân bổ phiên bản Flyway:** Đã đổi tên từ `V12` sang `V16` sau khi PR `#42` merge `V12__verification_cv.sql`, `V13__cv_metadata.sql`, `V14__otp_rate_limits.sql` vào `main`, và để tránh xung đột với PR `#43` đang mở (`V15__candidate_profile_preferences.sql`).
 
 1. **Mở rộng `job_postings`:**
    * `occupation_id BIGINT REFERENCES occupations(id) ON DELETE SET NULL` — liên kết nghề chuẩn hóa (phục vụ lọc và FR-28).

@@ -42,6 +42,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
@@ -53,6 +54,7 @@ import org.springframework.test.context.TestPropertySource;
  * IDOR isolation, idempotent unsave, evidence-only job recommendations, and skill deletion guard.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @TestPropertySource(properties = "careerrec.activity.cleanup.enabled=false")
 class JobsPostgresIT {
 
@@ -93,6 +95,7 @@ class JobsPostgresIT {
         registry.add("spring.datasource.url", () -> required("AUTH_TEST_DATABASE_URL"));
         registry.add("spring.datasource.username", () -> required("AUTH_TEST_DATABASE_USER"));
         registry.add("spring.datasource.password", () -> required("AUTH_TEST_DATABASE_PASSWORD"));
+        registry.add("spring.datasource.hikari.maximum-pool-size", () -> "4");
         registry.add("security.jwt.secret", () -> "jobs-uc21-24-integration-test-secret-1234567890");
     }
 

@@ -23,7 +23,8 @@ AND (job.application_deadline IS NULL OR job.application_deadline >= today_VN)
 * **Mã lỗi:** `400 INVALID_PAGINATION`, `400 INVALID_JOB_FILTER`, `400 INVALID_SALARY_RANGE`.
 
 ### 2.2. `GET /api/v1/jobs/filters` — Tùy chọn bộ lọc (`UC-21`, Công khai)
-* Trả `{ companies, occupations, industries, locations, workModes, experienceLevels }` chỉ từ các tin đang hợp lệ theo `JobVisibilityPolicy.today()` (loại bỏ hoàn toàn giới hạn 100 nghề ở frontend).
+* Sử dụng 7 truy vấn JPQL `SELECT DISTINCT`/projection trực tiếp trên PostgreSQL (không tải toàn bộ entity tin tuyển dụng vào bộ nhớ).
+* Trả `{ occupations, companies, industries, locations, workModes, experienceLevels }` chỉ từ các tin đang hợp lệ theo `JobVisibilityPolicy.today()` (loại bỏ hoàn toàn giới hạn 100 nghề ở frontend); `workModes` và `experienceLevels` được chuẩn hóa theo danh sách hợp lệ và sắp xếp theo thứ tự chuẩn.
 
 ### 2.3. `GET /api/v1/jobs/{id}` — Chi tiết tin & doanh nghiệp (`UC-22`, Công khai)
 * Trả `JobDetailResponse` gồm thông tin đầy đủ (mô tả, yêu cầu, quyền lợi, hạn nộp, kỹ năng bắt buộc/tùy chọn) và `PublicCompanyDetailDto` (tuyệt đối không lộ `taxCode`, `contactEmail`, `moderation*`).
