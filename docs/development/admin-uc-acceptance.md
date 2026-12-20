@@ -83,7 +83,7 @@ Xem [DevLog xử lý review](../devlogs/2026-12-20-pr40-review-6429185662.md).
 
 | Ca sử dụng | Bằng chứng lượt cuối | Phần còn mở |
 |---|---|---|
-| UC-26 | PASS · PostgreSQL CRUD, kiểm tra khóa ngoại và bảo vệ ánh xạ đã xuất bản | Đối chiếu đủ ngữ nghĩa cho 10 nghề chưa khớp trực tiếp |
-| UC-27 | PASS · Kiểm thử API LMI và nhập lô nguyên tử bằng fixture | Hủy đồng bộ, CSV import, mở rộng phạm vi mẫu thật |
-| UC-30 | PASS · Bộ hồi quy frontend về KPI, lọc kỳ, thứ tự thời gian và CSV export | Nghiệm thu trực quan toàn dashboard trong bản demo sạch |
-| UC-31 | PASS · PostgreSQL về audit/RBAC và test nhãn frontend | Theo dõi các trạng thái hủy khi có hợp đồng hủy |
+| UC-26 | PASS · PostgreSQL CRUD, bảo vệ ánh xạ và thí điểm O*NET duyệt/xuất bản/hoàn tác 3 quan sát | Đối chiếu đủ ngữ nghĩa cho 10 nghề chưa khớp trực tiếp |
+| UC-27 | PASS · API LMI, nhập lô nguyên tử và thí điểm TechJobs HCMC có đối chiếu PostgreSQL | Hủy đồng bộ, CSV import, mở rộng phạm vi mẫu thật |
+| UC-30 | PASS · Bộ hồi quy KPI, lọc kỳ, thứ tự thời gian, CSV export và điểm mẫu được kiểm tra qua so sánh nghề | Nghiệm thu trực quan toàn dashboard trong bản demo sạch |
+| UC-31 | PASS · PostgreSQL về audit/RBAC, rollback audit khi lô lỗi và test nhãn frontend | Theo dõi các trạng thái hủy khi có hợp đồng hủy |
