@@ -279,11 +279,13 @@ function ComparisonTable({ items }: { items: CareerComparisonItem[] }) {
                     <div>
                       <dt>Cập nhật</dt>
                       <dd>{formatSnapshotDate(item.lmi.snapshotDate)}</dd>
-                      {item.lmi.marketEvidence && <>
+                    </div>
+                    {item.lmi.marketEvidence && (
+                      <div className={styles.marketEvidence}>
                         <dt>Nguồn và phạm vi</dt>
                         <dd>{marketEvidenceLabel(item.lmi.marketEvidence)}</dd>
-                      </>}
-                    </div>
+                      </div>
+                    )}
                   </dl>
                 ) : (
                   <>
