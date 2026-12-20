@@ -154,11 +154,11 @@ export const ProfileEntriesSection: React.FC<ProfileEntriesSectionProps> = ({ on
   };
 
   return (
-    <section className={styles.sectionCard} aria-labelledby="uc07-entries-heading">
+    <section className={styles.sectionCard} aria-labelledby="profile-entries-heading">
       <div className={styles.sectionHeader}>
         <div>
-          <h2 id="uc07-entries-heading" className={styles.sectionTitle}>
-            Học vấn, chứng chỉ, kinh nghiệm &amp; dự án (UC-07)
+          <h2 id="profile-entries-heading" className={styles.sectionTitle}>
+            Học vấn, chứng chỉ, kinh nghiệm &amp; dự án
           </h2>
           <p className={styles.sectionSubtitle}>
             Khai báo chi tiết quá trình học tập, chứng chỉ chuyên môn, kinh nghiệm làm việc, dự án và thành tựu.
