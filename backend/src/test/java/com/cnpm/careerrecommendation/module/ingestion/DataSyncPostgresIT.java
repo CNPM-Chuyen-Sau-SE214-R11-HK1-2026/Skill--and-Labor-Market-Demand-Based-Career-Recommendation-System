@@ -23,9 +23,11 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -58,6 +60,91 @@ class DataSyncPostgresIT {
         registry.add("spring.datasource.username", () -> System.getenv("AUTH_TEST_DATABASE_USER"));
         registry.add("spring.datasource.password", () -> System.getenv("AUTH_TEST_DATABASE_PASSWORD"));
         registry.add("security.jwt.secret", () -> "data-sync-integration-test-key-123456789");
+    }
+
+    @Test
+    void upgradesLegacyDataSyncV15AlongsideMainCandidateV15WithoutLosingEitherSchema() throws Exception {
+        String url = ciUrl();
+        String user = System.getenv("AUTH_TEST_DATABASE_USER"), password = System.getenv("AUTH_TEST_DATABASE_PASSWORD");
+        String schema = "sync_bridge_" + UUID.randomUUID().toString().replace("-", "");
+        Path legacyMigrations = Files.createTempDirectory("careerrec-legacy-v15-");
+        var migrationRoot = new ClassPathResource("db/migration").getFile().toPath();
+        try (var files = Files.list(migrationRoot)) {
+            files.filter(path -> path.getFileName().toString().matches("V(?:[1-9]|1[0-4])__.*\\.sql"))
+                    .forEach(path -> {
+                        try {
+                            Files.copy(path, legacyMigrations.resolve(path.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+                        } catch (IOException error) {
+                            throw new java.io.UncheckedIOException(error);
+                        }
+                    });
+        }
+        Files.copy(new ClassPathResource("migration-compat/V15__data_sync_lifecycle.sql").getInputStream(),
+                legacyMigrations.resolve("V15__data_sync_lifecycle.sql"), StandardCopyOption.REPLACE_EXISTING);
+
+        var oldFlyway = Flyway.configure().dataSource(url, user, password)
+                .locations("filesystem:" + legacyMigrations.toAbsolutePath().toString().replace('\\', '/'))
+                .schemas(schema).load();
+        try {
+            oldFlyway.migrate();
+            var source = new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password);
+            var candidateSchema = new JdbcTemplate(source);
+            candidateSchema.execute("ALTER TABLE candidate_profiles "
+                    + "ADD COLUMN IF NOT EXISTS salary_currency VARCHAR(3) NOT NULL DEFAULT 'VND', "
+                    + "ADD COLUMN IF NOT EXISTS salary_period VARCHAR(5) NOT NULL DEFAULT 'MONTH', "
+                    + "ADD COLUMN IF NOT EXISTS preferred_province_code VARCHAR(10)");
+            if (candidateSchema.queryForObject("select count(*) from pg_constraint "
+                    + "where conname='chk_candidate_profiles_salary_currency' and conrelid='candidate_profiles'::regclass",
+                    Integer.class) == 0)
+                candidateSchema.execute("ALTER TABLE candidate_profiles ADD CONSTRAINT "
+                        + "chk_candidate_profiles_salary_currency CHECK (salary_currency IN ('VND','USD'))");
+            if (candidateSchema.queryForObject("select count(*) from pg_constraint "
+                    + "where conname='chk_candidate_profiles_salary_period' and conrelid='candidate_profiles'::regclass",
+                    Integer.class) == 0)
+                candidateSchema.execute("ALTER TABLE candidate_profiles ADD CONSTRAINT "
+                        + "chk_candidate_profiles_salary_period CHECK (salary_period IN ('MONTH','YEAR'))");
+            candidateSchema.execute("CREATE INDEX IF NOT EXISTS idx_candidate_profiles_preferred_province_code "
+                    + "ON candidate_profiles(preferred_province_code)");
+            candidateSchema.execute("CREATE TABLE IF NOT EXISTS candidate_preferred_wards ("
+                    + "profile_id BIGINT NOT NULL REFERENCES candidate_profiles(id) ON DELETE CASCADE, "
+                    + "ward_code VARCHAR(10) NOT NULL, ward_name VARCHAR(150) NOT NULL, "
+                    + "PRIMARY KEY(profile_id, ward_code))");
+            candidateSchema.execute("CREATE INDEX IF NOT EXISTS idx_candidate_preferred_wards_ward_code "
+                    + "ON candidate_preferred_wards(ward_code)");
+            candidateSchema.execute("CREATE TABLE IF NOT EXISTS candidate_target_occupations ("
+                    + "profile_id BIGINT NOT NULL REFERENCES candidate_profiles(id) ON DELETE CASCADE, "
+                    + "occupation_id BIGINT NOT NULL REFERENCES occupations(id) ON DELETE CASCADE, "
+                    + "PRIMARY KEY(profile_id, occupation_id))");
+            candidateSchema.execute("CREATE INDEX IF NOT EXISTS idx_candidate_target_occupations_occupation_id "
+                    + "ON candidate_target_occupations(occupation_id)");
+
+            assertThat(candidateSchema.update("""
+                    delete from flyway_schema_history
+                    where version='15' and description='data sync lifecycle' and checksum=-1324002434
+                      and success=true and installed_rank=(select max(installed_rank) from flyway_schema_history)
+                    """)).isEqualTo(1);
+            var currentFlyway = Flyway.configure().dataSource(url, user, password).schemas(schema).load();
+            currentFlyway.migrate();
+            currentFlyway.validate();
+
+            var verification = new JdbcTemplate(source);
+            assertThat(verification.queryForObject("select count(*) from data_sync_schedule", Integer.class)).isZero();
+            assertThat(verification.queryForObject("select count(*) from information_schema.columns "
+                    + "where table_schema=? and table_name='candidate_profiles' and column_name='salary_currency'",
+                    Integer.class, schema)).isEqualTo(1);
+            assertThat(currentFlyway.info().current().getVersion().getVersion()).isEqualTo("16");
+            assertThat(currentFlyway.info().applied()).filteredOn(item -> item.getVersion() != null)
+                    .extracting(item -> item.getVersion().getVersion()).contains("15", "16");
+        } finally {
+            new JdbcTemplate(new DriverManagerDataSource(url, user, password))
+                    .execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+            try (var paths = Files.walk(legacyMigrations)) {
+                paths.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+                    try { Files.deleteIfExists(path); }
+                    catch (IOException error) { throw new java.io.UncheckedIOException(error); }
+                });
+            }
+        }
     }
 
     @Test
@@ -339,7 +426,7 @@ class DataSyncPostgresIT {
         assertThat(flyway.info().applied())
                 .filteredOn(migration -> migration.getVersion() != null)
                 .extracting(migration -> migration.getVersion().getVersion())
-                .contains("8", "9", "10", "11");
+                .contains("8", "9", "10", "11", "15", "16");
         flyway.validate();
         var source = new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password);
         var db = new JdbcTemplate(source);
@@ -365,7 +452,7 @@ class DataSyncPostgresIT {
     }
 
     @Test
-    void upgradesV7ThroughV15AndPreservesCatalogAndApprovedObservation() throws Exception {
+    void upgradesV7ThroughV16AndPreservesCatalogAndApprovedObservation() throws Exception {
         String url = ciUrl();
         String user = System.getenv("AUTH_TEST_DATABASE_USER"), password = System.getenv("AUTH_TEST_DATABASE_PASSWORD");
         String schema = "sync_" + UUID.randomUUID().toString().replace("-", "");
@@ -378,7 +465,7 @@ class DataSyncPostgresIT {
         assertThat(base.target("9").load().migrate().migrationsExecuted).isEqualTo(1);
         assertThat(base.target("10").load().migrate().migrationsExecuted).isEqualTo(1);
         long oldRun = db.queryForObject("""
-                insert into data_sync_runs(provider,status,requested_by) values('TEST','SUCCESS','QA trước V15')
+                insert into data_sync_runs(provider,status,requested_by) values('TEST','SUCCESS','QA trước V16')
                 returning id
                 """, Long.class);
         db.update("""
@@ -386,8 +473,8 @@ class DataSyncPostgresIT {
                 values(?,'TEST','OCCUPATION','https://example.invalid/taxonomy','pre-v15','1','APPROVED','{}')
                 """, oldRun);
         var lmiBeforeUpgrade = db.queryForList("select * from market_demand_indicators order by id");
-        var next = base.target("15").load();
-        assertThat(next.migrate().migrationsExecuted).isEqualTo(5);
+        var next = base.target("16").load();
+        assertThat(next.migrate().migrationsExecuted).isEqualTo(6);
         next.validate();
         assertThat(db.queryForList("select * from market_demand_indicators order by id")).isEqualTo(lmiBeforeUpgrade);
         assertThat(catalog(db)).isEqualTo(occupations);

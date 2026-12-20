@@ -28,7 +28,7 @@
 .input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .inputError {
@@ -37,7 +37,7 @@
 
 .inputError:focus {
   border-color: var(--color-error);
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+  box-shadow: 0 0 0 3px var(--color-error-ring);
 }
 
 .errorMessage {
@@ -51,8 +51,18 @@
   font-size: 0.8125rem;
   color: var(--color-text-muted);
 }
-.fieldRow, .passwordField { display: flex; }
-.passwordField { position: relative; }
+.fieldRow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.fieldRow input {
+  min-width: 0;
+  min-height: 44px;
+}
+
+.passwordField { display: flex; position: relative; }
 .passwordField .input { padding-inline-end: 48px; }
 .passwordToggle {
   position: absolute;

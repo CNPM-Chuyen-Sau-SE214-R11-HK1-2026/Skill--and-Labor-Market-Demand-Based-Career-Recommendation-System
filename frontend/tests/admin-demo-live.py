@@ -26,7 +26,7 @@ def main():
         page.get_by_role("button", name="Ẩn mật khẩu").press("Space")
         expect(password_field).to_have_value(password)
         page.locator('button[type="submit"]').click()
-        page.wait_for_url("**/dashboard")
+        page.wait_for_url("**/admin")
         for width in (1440, 1280, 768, 390):
             page.set_viewport_size({"width": width, "height": 950})
             page.goto(base + "/admin/data-sync")

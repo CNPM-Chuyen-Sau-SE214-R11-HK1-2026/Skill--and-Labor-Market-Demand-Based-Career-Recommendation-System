@@ -1,27 +1,30 @@
 .page { width: min(1160px, calc(100% - 2rem)); margin: 0 auto; padding: 1.25rem 0 3.5rem; overflow-wrap: anywhere; }
-.backLink { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; margin-bottom: .8rem; padding: .35rem .9rem; color: var(--occ-primary-hover); background: var(--occ-container); border-radius: 999px; font-weight: 600; }
+:global(.career-shell) .page { width: 100%; max-width: none; margin: 0; padding: 1.25rem clamp(1rem, 2.2vw, 2rem) 3.5rem; }
+.backLink { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; margin-bottom: .8rem; padding: .35rem .9rem; color: var(--occ-primary-ink); background: var(--occ-container); border: 1px solid var(--occ-outline); border-radius: 999px; font-weight: 600; }
 .backLink:hover { background: var(--occ-primary-container); text-decoration: none; }
 .backLink span { font-size: 1.2rem; }
 .content, .loading { display: grid; gap: 1rem; min-width: 0; }
 .mockNotice { justify-self: start; margin: 0; padding: .4rem .75rem; border-radius: 999px; background: var(--occ-secondary-container); color: var(--occ-ink); font-size: .84rem; }
-.hero { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: end; gap: 1.5rem; padding: clamp(1.3rem, 4.2vw, 3.3rem); border-radius: 28px; background: var(--occ-primary-container); color: var(--occ-ink); }
-.category { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .7rem; color: var(--occ-primary-hover); font-size: .82rem; font-weight: 600; }
-.category span { background: var(--occ-surface); padding: .24rem .65rem; border-radius: 999px; }
-.hero h1 { margin: 0; font-size: clamp(1.85rem, 4.5vw, 3.3rem); line-height: 1.12; letter-spacing: -.035em; font-weight: 600; }
-.salary { display: grid; gap: .35rem; padding: 1.1rem 1.2rem; border-radius: 20px; background: var(--occ-card); box-shadow: 0 2px 5px var(--occ-shadow); }
+.hero { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: end; gap: 1.5rem; padding: clamp(1.3rem, 4.2vw, 3.3rem); border-radius: 28px; background: var(--occ-primary-container); color: var(--occ-ink); border: 1px solid var(--occ-outline); }
+.category { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .7rem; color: var(--occ-primary-ink); font-size: .82rem; font-weight: 600; }
+.category span { background: var(--occ-card); color: var(--occ-primary-ink); padding: .24rem .65rem; border-radius: 999px; border: 1px solid var(--occ-outline); }
+.hero h1 { margin: 0; font-size: clamp(1.85rem, 4.5vw, 3.3rem); line-height: 1.12; letter-spacing: -.035em; font-weight: 600; color: var(--occ-ink); }
+.guestAction { display: inline-flex; align-items: center; min-height: 44px; margin-top: .85rem; padding: .45rem 1rem; border-radius: var(--radius-md); background: var(--occ-card); color: var(--occ-primary-ink); border: 1px solid var(--occ-outline); font-size: .9rem; font-weight: 600; text-decoration: none; }
+.guestAction:hover { background: var(--occ-tonal-surface); border-color: var(--occ-primary); text-decoration: none; }
+.salary { display: grid; gap: .35rem; padding: 1.1rem 1.2rem; border-radius: 20px; background: var(--occ-card); border: 1px solid var(--occ-outline); box-shadow: var(--shadow-sm); }
 .salary span { font-size: .85rem; color: var(--occ-muted); }
-.salary strong { font-size: clamp(1.1rem, 2vw, 1.35rem); color: var(--occ-primary-hover); }
+.salary strong { font-size: clamp(1.1rem, 2vw, 1.35rem); color: var(--occ-primary-ink); }
 .description, .skillCard { padding: clamp(1rem, 3vw, 1.65rem); min-width: 0; background: var(--occ-card); border-color: var(--occ-outline); border-radius: 24px; box-shadow: none; }
-.description h2, .skillCard h2 { margin: 0; font-size: 1.35rem; font-weight: 600; }
+.description h2, .skillCard h2 { margin: 0; font-size: 1.35rem; font-weight: 600; color: var(--occ-ink); }
 .description p { max-width: 85ch; margin: .55rem 0 0; white-space: pre-line; line-height: 1.7; color: var(--occ-muted); }
 .skillGroups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .9rem; margin-top: .9rem; }
 .skillGroup { min-width: 0; background: var(--occ-surface); padding: 1rem; border: 1px solid var(--occ-outline); border-radius: 16px; }
-.skillGroup h3 { display: inline-block; margin: 0 0 .2rem; padding: .28rem .65rem; border-radius: 999px; background: var(--occ-secondary-container); color: var(--occ-ink); font-size: .88rem; }
-.skillGroup:first-child h3 { background: var(--occ-primary-container); color: var(--occ-primary-hover); }
+.skillGroup h3 { display: inline-block; margin: 0 0 .2rem; padding: .28rem .65rem; border-radius: 999px; background: var(--occ-secondary-container); color: var(--occ-ink); border: 1px solid var(--occ-outline); font-size: .88rem; }
+.skillGroup:first-child h3 { background: var(--occ-primary-container); color: var(--occ-primary-ink); border-color: var(--color-info-border); }
 .skills { margin: 0; padding: 0; list-style: none; }
 .skills li { padding: .75rem .1rem; border-bottom: 1px solid var(--occ-outline); }
 .skills li:last-child { border: 0; padding-bottom: .2rem; }
-.skillInfo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; font-size: .9rem; }
+.skillInfo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; font-size: .9rem; color: var(--occ-ink); }
 .skillInfo span, .muted { color: var(--occ-muted); }
 .muted { margin: .5rem 0 0; font-size: .9rem; }
 .skills meter { width: 100%; height: .75rem; margin-top: .35rem; }
@@ -30,11 +33,11 @@
 .skills meter::-moz-meter-bar { background: var(--occ-secondary); }
 .coreSkill meter::-webkit-meter-optimum-value { background: var(--occ-primary); }
 .coreSkill meter::-moz-meter-bar { background: var(--occ-primary); }
-.state { padding: clamp(1.25rem, 5vw, 3rem); border: 1px solid var(--occ-outline); border-radius: 28px; background: var(--occ-container); }
-.state[role='alert'] { background: var(--occ-rose); color: var(--occ-rose-ink); }
+.state { padding: clamp(1.25rem, 5vw, 3rem); border: 1px solid var(--occ-outline); border-radius: 28px; background: var(--occ-container); color: var(--occ-ink); }
+.state[role='alert'] { background: var(--occ-rose); color: var(--occ-rose-ink); border-color: var(--color-error-border); }
 .state h1 { margin: 0 0 .45rem; font-size: clamp(1.4rem, 4vw, 1.8rem); }
-.state button { min-height: 44px; margin-top: .9rem; padding: .5rem 1rem; border: 0; border-radius: 999px; color: white; background: var(--occ-primary); font-weight: 600; cursor: pointer; }
-.state button:hover { background: var(--occ-primary-hover); }
+.state button { min-height: 44px; margin-top: .9rem; padding: .5rem 1rem; border: 0; border-radius: 999px; color: var(--occ-on-primary-fill); background: var(--occ-primary-fill); font-weight: 600; cursor: pointer; }
+.state button:hover { background: var(--occ-primary-fill-hover); }
 .skeleton { min-height: 10rem; border-radius: 24px; background: linear-gradient(105deg, var(--occ-container) 35%, var(--occ-card) 50%, var(--occ-container) 65%); background-size: 240% 100%; animation: loading 1.5s ease-in-out infinite; }
 .skeleton:last-child { min-height: 14rem; }
 @keyframes loading { from { background-position: 100% 0; } to { background-position: 0 0; } }

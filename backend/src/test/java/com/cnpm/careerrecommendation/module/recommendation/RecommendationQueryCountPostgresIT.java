@@ -52,7 +52,14 @@ import org.springframework.transaction.annotation.Transactional;
 class RecommendationQueryCountPostgresIT {
 
   private static final int FIXTURE_GROUPS = 5;
-  private static final long OPTIMIZED_STATEMENT_COUNT = 6;
+  // Deduplication checks the latest recommendation log under a PESSIMISTIC_WRITE lock on users(id):
+  // - 5 recommendation SELECT queries + 1 latest-log SELECT query = 6 JPQL queries per call
+  // - + 1 entityManager.find(User.class, userId, PESSIMISTIC_WRITE) SELECT ... FOR UPDATE statement
+  //   (entity lock load increments prepareStatementCount by +1 without incrementing queryExecutionCount)
+  // - sample 1 inserts 1 audit log (8 statements), sample 2 skips INSERT on matching fingerprint (7 statements).
+  private static final long OPTIMIZED_QUERY_COUNT = 6;
+  private static final long FIRST_RUN_STATEMENT_COUNT = 8;
+  private static final long DEDUPED_RUN_STATEMENT_COUNT = 7;
 
   @Autowired private EntityManager entityManager;
   @Autowired private EntityManagerFactory entityManagerFactory;
@@ -163,11 +170,20 @@ class RecommendationQueryCountPostgresIT {
       assertThat(result.stream().map(RecommendationResponse::groupName)
           .filter(java.util.Objects::nonNull).distinct().count())
           .isEqualTo(FIXTURE_GROUPS);
+      long expectedStatements =
+          sample == 1 ? FIRST_RUN_STATEMENT_COUNT : DEDUPED_RUN_STATEMENT_COUNT;
+      long expectedInserts = sample == 1 ? 1L : 0L;
       assertThat(statements)
-          .as("optimized SQL statements, including one audit INSERT; Phase 1 baseline was 11")
-          .isEqualTo(OPTIMIZED_STATEMENT_COUNT);
-      assertThat(queries).isEqualTo(5);
-      assertThat(inserts).isEqualTo(1);
+          .as(
+              "sample %d SQL statements (5 recommendation SELECTs + 1 user FOR UPDATE lock + 1 latest-log SELECT + %d audit INSERT)",
+              sample, expectedInserts)
+          .isEqualTo(expectedStatements);
+      assertThat(queries)
+          .as("5 recommendation SELECTs + 1 latest-log SELECT for F5 deduplication")
+          .isEqualTo(OPTIMIZED_QUERY_COUNT);
+      assertThat(inserts)
+          .as("sample 1 inserts audit log; sample 2 skips INSERT because snapshot matches")
+          .isEqualTo(expectedInserts);
       assertThat(groupFetches).isZero();
     }
   }
@@ -233,10 +249,10 @@ class RecommendationQueryCountPostgresIT {
       entityManager.persist(new OccupationSkill(occupation, known, BigDecimal.ONE, true));
       entityManager.persist(new OccupationSkill(occupation, missing, new BigDecimal("0.80"), true));
       if (i == 0) {
+        // Only an unrelated region exists (candidate prefers HCMC) and no NATIONAL snapshot:
+        // selector must not fall back to another region, so lmi is null and demandScore is neutral (50).
         entityManager.persist(new MarketDemandIndicator(occupation, "HANOI",
             new BigDecimal("60"), LocalDate.of(2026, 11, 1)));
-        expectedRegions.put(occupation.getId(), "HANOI");
-        expectedDemand.put(occupation.getId(), "60");
       } else if (i < 3) {
         entityManager.persist(new MarketDemandIndicator(occupation, "NATIONAL",
             new BigDecimal("90"), LocalDate.of(2026, 11, 1)));

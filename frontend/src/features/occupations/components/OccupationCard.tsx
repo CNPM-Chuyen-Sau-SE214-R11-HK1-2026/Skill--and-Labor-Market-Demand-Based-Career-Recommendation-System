@@ -1,14 +1,15 @@
 import { useAuth } from '../../../hooks/useAuth';
 import { SaveOccupationButton } from '../../profile/components/SaveOccupationButton';
 import { ComparisonChoice } from '../../recommendations/components/ComparisonSelection';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { ROLE_CANDIDATE } from '../../../routes/roleRouting';
 import type { OccupationSummary } from '../types/occupation.types';
-import { formatPercent, formatVndRange } from '../utils/formatters';
-
-const number = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+import { formatPercent, formatScore, formatVndRange } from '../../../utils/formatters';
 
 export function OccupationCard({ occupation }: { occupation: OccupationSummary }) {
-  const { user } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
+  const isCandidate = isAuthenticated && user?.role === ROLE_CANDIDATE;
   const { id, title, groupName, demandScore, growthRatePct, averageSalaryMin, averageSalaryMax } = occupation;
 
   return (
@@ -18,24 +19,14 @@ export function OccupationCard({ occupation }: { occupation: OccupationSummary }
           {groupName && <p className="occupation-card__group" style={{ marginBottom: '0.25rem' }}>{groupName}</p>}
           <h3><Link to={`/occupations/${id}`}>{title}</Link></h3>
         </div>
-        {user?.role === 'ROLE_CANDIDATE' && (
+        {isCandidate && (
           <SaveOccupationButton occupationId={id} occupationTitle={title} variant="icon" />
         )}
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
-        {demandScore !== null && <span className="occupation-demand">Nhu cầu {number.format(demandScore)}/100</span>}
+        {demandScore !== null && <span className="occupation-demand">Nhu cầu {formatScore(demandScore)}/100</span>}
         {growthRatePct !== null && (
-          <span
-            style={{
-              background: 'var(--color-success-bg, #ecfdf5)',
-              color: 'var(--color-success, #059669)',
-              borderRadius: '7px',
-              padding: '5px 8px',
-              fontSize: '0.8rem',
-              fontWeight: 650,
-              whiteSpace: 'nowrap',
-            }}
-          >
+          <span className="occupation-growth">
             {formatPercent(growthRatePct)}
           </span>
         )}
@@ -45,8 +36,12 @@ export function OccupationCard({ occupation }: { occupation: OccupationSummary }
         <strong>{formatVndRange(averageSalaryMin, averageSalaryMax)}</strong>
       </div>
       <div className="occupation-card__bottom">
-        {user?.role === 'ROLE_CANDIDATE' ? (
+        {isCandidate ? (
           <ComparisonChoice id={id} title={title} />
+        ) : !isAuthenticated ? (
+          <Link className="occupation-card__guest-action" to="/login" state={{ from: location }}>
+            Đăng nhập để lưu / so sánh
+          </Link>
         ) : (
           <span />
         )}

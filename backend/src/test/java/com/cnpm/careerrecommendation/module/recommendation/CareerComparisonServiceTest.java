@@ -126,6 +126,51 @@ class CareerComparisonServiceTest {
   }
 
   @Test
+  void normalizesPreferredProvinceCodeForMarketEvidenceAndHandlesFallbackOrMissingData() {
+    Occupation hcmcMatch = occupation(1L);
+    Occupation nationalFallback = occupation(2L);
+    Occupation noMarketData = occupation(3L);
+    List<Long> ids = List.of(1L, 2L, 3L);
+    Skill java = skill(1L, "Java");
+    CandidateProfile profile = new CandidateProfile();
+    profile.setPreferredProvinceCode("79");
+    profile.setPreferredLocation("Thành phố Hồ Chí Minh");
+
+    when(occupations.findByIdInWithGroup(ids))
+        .thenReturn(List.of(hcmcMatch, nationalFallback, noMarketData));
+    when(userSkills.findByUserId(7L))
+        .thenReturn(List.of(new UserSkill(null, java, "ADVANCED", BigDecimal.ONE)));
+    when(profiles.findByUserId(7L)).thenReturn(Optional.of(profile));
+    when(mappings.findByOccupationIdInWithSkills(ids))
+        .thenReturn(
+            List.of(
+                new OccupationSkill(hcmcMatch, java, BigDecimal.ONE, true),
+                new OccupationSkill(nationalFallback, java, BigDecimal.ONE, true),
+                new OccupationSkill(noMarketData, java, BigDecimal.ONE, true)));
+    when(indicators.findLatestSnapshotsByOccupationIds(ids))
+        .thenReturn(
+            List.of(
+                indicator(hcmcMatch, "HCMC", "85"),
+                indicator(hcmcMatch, "NATIONAL", "80"),
+                indicator(nationalFallback, "NATIONAL", "75")));
+
+    var result = service.compare(7L, "1,2,3");
+
+    assertThat(result).hasSize(3);
+    assertThat(result.get(0).lmi()).isNotNull();
+    assertThat(result.get(0).lmi().region()).isEqualTo("HCMC");
+    assertThat(result.get(0).lmi().marketEvidence().region()).isEqualTo("HCMC");
+    assertThat(result.get(0).lmi().marketEvidence().fallbackRegion()).isFalse();
+
+    assertThat(result.get(1).lmi()).isNotNull();
+    assertThat(result.get(1).lmi().region()).isEqualTo("NATIONAL");
+    assertThat(result.get(1).lmi().marketEvidence().region()).isEqualTo("NATIONAL");
+    assertThat(result.get(1).lmi().marketEvidence().fallbackRegion()).isTrue();
+
+    assertThat(result.get(2).lmi()).isNull();
+  }
+
+  @Test
   void supportsFourIdsAndLongUpperBound() {
     List<Long> ids = List.of(Long.MAX_VALUE, 2L, 3L, 4L);
     when(occupations.findByIdInWithGroup(ids)).thenReturn(ids.stream().map(this::occupation).toList());

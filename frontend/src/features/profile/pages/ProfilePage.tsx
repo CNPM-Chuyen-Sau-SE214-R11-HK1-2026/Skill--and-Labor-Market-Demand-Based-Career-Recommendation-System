@@ -65,26 +65,36 @@ export const ProfilePage: React.FC = () => {
 
   const skillsSectionRef = useRef<HTMLElement>(null);
   const skillInputRef = useRef<HTMLInputElement>(null);
+  const focusedSkillsVisitRef = useRef<string | null>(null);
 
   const existingSkillIds = useMemo(
     () => new Set<number>(skills.map((item) => item.skillId)),
     [skills]
   );
 
-  // Desktop behavior for /profile/skills: scroll to and focus the skills section
+  // /profile/skills: scroll skills section into view and focus the skill search input once enabled
   useEffect(() => {
-    if (activeTab !== 'skills') return;
-    if (window.innerWidth >= 1024) {
-      skillsSectionRef.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
-      const timer = window.setTimeout(() => {
-        skillInputRef.current?.focus();
-      }, 150);
-      return () => window.clearTimeout(timer);
+    if (activeTab !== 'skills') {
+      focusedSkillsVisitRef.current = null;
+      return;
     }
-  }, [activeTab]);
+
+    skillsSectionRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  }, [activeTab, location.key]);
+
+  useEffect(() => {
+    if (activeTab !== 'skills' || isSkillsLoading) return;
+    if (focusedSkillsVisitRef.current === location.key) return;
+    focusedSkillsVisitRef.current = location.key;
+
+    const timer = window.setTimeout(() => {
+      skillInputRef.current?.focus({ preventScroll: true });
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [activeTab, isSkillsLoading, location.key]);
 
   // Warn before closing/reloading browser tab when form has unsaved changes
   useEffect(() => {
@@ -222,14 +232,6 @@ export const ProfilePage: React.FC = () => {
               </div>
             )}
           </div>
-          <div className={styles.heroActions}>
-            <Button type="button" variant="outline" onClick={() => navigate('/profile/saved')}>
-              Nghề đã lưu
-            </Button>
-            <Button type="button" onClick={() => navigate('/recommendations')}>
-              Xem gợi ý nghề nghiệp
-            </Button>
-          </div>
         </div>
       </header>
 
@@ -304,10 +306,11 @@ export const ProfilePage: React.FC = () => {
 
         {/* Right Column: Skill Selector & Candidate Skills List */}
         <section
+          id="skills"
           ref={skillsSectionRef}
           aria-labelledby="skills-section-heading"
-          className={`${styles.card} ${
-            activeTab !== 'skills' ? styles.hiddenOnCompact : ''
+          className={`${styles.card} ${styles.skillsSection} ${
+            activeTab === 'skills' ? styles.cardHighlighted : styles.hiddenOnCompact
           }`}
         >
           <div className={styles.cardHeader}>
