@@ -23,6 +23,7 @@ function loadTs(relativePath, imports = {}) {
 
 const model = loadTs('../src/features/admin/model.ts');
 const preview = loadTs('../src/features/admin/lmiPreview.ts', { './model': model });
+const { lmiCsvToJson, lmiCsvTemplate } = loadTs('../src/features/admin/lmiCsv.ts');
 const validItem = (overrides = {}) => ({
   occupationCode: 'SOC-15-1252', region: 'HCMC', demandScore: 80, snapshotDate: '2026-11-01', ...overrides,
 });
@@ -45,6 +46,25 @@ test('changing input invalidates the validated preview and snapshot is immutable
   assert.equal(preview.isCurrentLmiPreview(`${source} `, snapshot), false);
   assert.equal(Object.isFrozen(snapshot.items), true);
   assert.equal(Object.isFrozen(snapshot.items[0]), true);
+});
+
+test('CSV chuyển qua pipeline xem trước, giữ số 0 và bỏ trống số liệu chưa có', () => {
+  const source = '\uFEFF' + lmiCsvTemplate + '"SOC-15-1252",HCMC,2026-11-01,80.25,-2.5,0,\r\n';
+  const [item] = preview.createLmiPreview(lmiCsvToJson(source)).items;
+  assert.equal(item.demandScore, 80.25);
+  assert.equal(item.growthRatePct, -2.5);
+  assert.equal(item.openJobPostingsCount, 0);
+  assert.equal(item.competitiveIndex, undefined);
+});
+
+test('CSV lỗi không tạo được lô xem trước', () => {
+  assert.throws(() => lmiCsvToJson(lmiCsvTemplate + '"chưa đóng'), /chưa đóng/);
+  assert.throws(() => lmiCsvToJson(lmiCsvTemplate + 'SOC-15-1252,HCMC'), /số cột/);
+  assert.throws(() => lmiCsvToJson(lmiCsvTemplate + 'SOC-15-1252,HCMC,2026-11-01,=2,,,'),
+    /phải là số/);
+  assert.throws(() => lmiCsvToJson('occupationCode,region,snapshotDate,region\n'), /Tiêu đề/);
+  assert.throws(() => lmiCsvToJson(lmiCsvTemplate + 'SOC-15-1252,HCMC,2026-11-01,80,,,\n'.repeat(501)),
+    /500 bản ghi/);
 });
 
 test('LMI import presents one four-step flow and closes obsolete confirmation when leaving import', () => {

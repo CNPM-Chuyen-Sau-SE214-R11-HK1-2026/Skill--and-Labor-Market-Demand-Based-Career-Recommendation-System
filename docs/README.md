@@ -110,7 +110,7 @@ Hệ thống tuân thủ nghiêm ngặt **nguyên tắc chống bịa đặt (An
 * **Kiến trúc hệ thống:** [`docs/architecture/system-architecture.md`](./architecture/system-architecture.md)
 * **Cơ sở dữ liệu:** [`docs/database/database-design.md`](./database/database-design.md)
 * **Hợp đồng REST API (MVP):** [`docs/api/api-contract.md`](./api/api-contract.md)
-* **Đồng bộ dữ liệu nguồn trong Admin:** [Đặc tả API](./api/admin-data-sync.md), [hướng dẫn vận hành](./development/data-sync.md)
+* **Đồng bộ dữ liệu nguồn trong Admin:** [Đặc tả API](./api/admin-data-sync.md), [hướng dẫn vận hành](./development/data-sync.md), [chuyển tiếp database demo từ V15 sang V16](./development/migration-v16-demo-transition.md)
 * **Kế hoạch phát triển Tuần 2–5:** [`docs/planning/week-2-5-backlog.md`](./planning/week-2-5-backlog.md)
 * **Quy trình Git & PR Checklist:** [`docs/development/git-workflow.md`](./development/git-workflow.md)
 * **Quy chuẩn lập trình:** [`docs/development/coding-conventions.md`](./development/coding-conventions.md)

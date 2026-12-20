@@ -17,6 +17,10 @@ type Props = {
     onPage(page: number): void;
     onRetry(): void;
     onSelect(item: Option): void;
+    placeholder?: string;
+    listLabel?: string;
+    loadingText?: string;
+    emptyText?: string;
 };
 
 export function AdminCombobox(props: Props) {
@@ -54,7 +58,7 @@ export function AdminCombobox(props: Props) {
             aria-activedescendant={active ? id + '-' + active.id : undefined}
             aria-describedby={props.showSelection !== false ? id + '-selection' : undefined}
             title={!open ? props.selectedLabel : undefined}
-            value={draft ?? (open ? props.query : props.selectedLabel)} placeholder="Nhập tên hoặc mã nghề"
+            value={draft ?? (open ? props.query : props.selectedLabel)} placeholder={props.placeholder ?? 'Nhập tên hoặc mã nghề'}
             onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
             onCompositionStart={event => { composing.current = true; setDraft(event.currentTarget.value); }}
             onCompositionEnd={event => {
@@ -85,8 +89,8 @@ export function AdminCombobox(props: Props) {
             }} />
         {props.showSelection !== false && <small id={id + '-selection'} title={props.selectedLabel}>{props.selectedLabel ? `Đang xem: ${props.selectedLabel}` : 'Chưa chọn nghề'}</small>}
         {open && <div className={styles.comboPopup}>
-            {props.loading ? <p role="status">Đang tìm nghề…</p> : props.error ? <p role="alert">Không tải được danh sách nghề. {props.error}</p> : !items.length && <p role="status">Không tìm thấy nghề phù hợp.</p>}
-            <ul id={id + '-list'} role="listbox" aria-label="Kết quả nghề nghiệp" aria-busy={props.loading}>
+            {props.loading ? <p role="status">{props.loadingText ?? 'Đang tìm nghề…'}</p> : props.error ? <p role="alert">Không tải được danh sách. {props.error}</p> : !items.length && <p role="status">{props.emptyText ?? 'Không tìm thấy kết quả phù hợp.'}</p>}
+            <ul id={id + '-list'} role="listbox" aria-label={props.listLabel ?? 'Kết quả nghề nghiệp'} aria-busy={props.loading}>
                 {items.map((item, i) => <li key={item.id} id={id + '-' + item.id} role="option"
                     aria-selected={props.selectedId === item.id} data-highlighted={i === index}
                     onMouseDown={event => event.preventDefault()} onClick={() => choose(item)}>{item.label}</li>)}

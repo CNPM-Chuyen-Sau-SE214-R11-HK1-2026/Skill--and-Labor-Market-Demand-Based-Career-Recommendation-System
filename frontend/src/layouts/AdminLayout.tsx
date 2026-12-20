@@ -191,10 +191,9 @@ function AdminWorkspace() {
               <div><strong>{accountName}</strong><small>{roleLabel}</small></div>
             </div>
             <nav aria-label="Tài khoản cá nhân">
-              <Link to="/admin/settings#ho-so">Thông tin tài khoản</Link>
-              <Link to="/admin/settings">Cài đặt cá nhân</Link>
+              <Link to="/admin/settings"><AdminIcon name="settings" />Cài đặt tài khoản</Link>
             </nav>
-            <button type="button" onClick={logout}>Đăng xuất</button>
+            <button type="button" onClick={logout}><AdminIcon name="logout" />Đăng xuất</button>
           </>}
         </div>}
       </header>

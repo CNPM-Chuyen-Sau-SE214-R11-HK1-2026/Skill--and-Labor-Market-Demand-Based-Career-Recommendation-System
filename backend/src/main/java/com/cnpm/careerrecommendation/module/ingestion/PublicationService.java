@@ -422,6 +422,19 @@ class PublicationService {
         return ids.size();
     }
 
+    @Transactional
+    int bulkReject(List<Long> ids, AuthenticatedUser actor, DataSyncService sync) {
+        List<Long> ordered = validIds(ids);
+        for (long id : ordered) {
+            if (!sync.review(id, false, null, null, actor.email())) {
+                throw conflict("Chỉ từ chối theo lô các quan sát đang chờ. Toàn bộ lô được giữ nguyên.");
+            }
+            audit.record(actor.userId(), actor.email(), "DATA_SYNC_OBSERVATION_REJECTED",
+                    "DATA_SYNC_OBSERVATION", id, "Từ chối quan sát trong lô");
+        }
+        return ordered.size();
+    }
+
     private static Plan result(long id, Map<String, Object> row, JsonNode payload, String outcome,
                                String reason, String target, BigDecimal value) {
         return new Plan(new Item(id, (String) row.get("provider"), (String) row.get("kind"), (String) row.get("external_id"),
