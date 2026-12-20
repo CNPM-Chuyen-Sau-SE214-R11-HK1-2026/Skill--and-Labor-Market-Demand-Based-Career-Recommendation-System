@@ -1,9 +1,9 @@
 -- =============================================================================
--- Migration: V12__job_discovery_and_saved_jobs.sql
+-- Migration: V16__job_discovery_and_saved_jobs.sql
 -- Description: Schema extensions for UC-21 (job search/filter), UC-22 (job &
 --              company detail), UC-23 (job recommendations), and UC-24 (saved jobs).
 --              Builds on companies and job_postings introduced in V11.
--- Note: Open PR #42/#43 also propose V12 migrations; renumber on rebase if needed.
+-- Note: Renumbered to V16 after PR #42 merged V12–V14 and open PR #43 claimed V15.
 -- =============================================================================
 
 -- 1. Extend job_postings with occupation link, experience level, benefits, deadline, and lifecycle status
