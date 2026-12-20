@@ -17,7 +17,11 @@ function loadTsModule(relativePath) {
   vm.runInNewContext(compiled, {
     module: moduleObj,
     exports: exported,
+    URL,
     URLSearchParams,
+    AbortController,
+    Set,
+    Promise,
     require: () => {
       throw new Error(`Unexpected import from ${relativePath}`);
     },
@@ -26,6 +30,44 @@ function loadTsModule(relativePath) {
 }
 
 const jobHelpers = loadTsModule('src/features/jobs/utils/jobHelpers.ts');
+const { createSavedJobsController } = loadTsModule(
+  'src/features/jobs/context/savedJobsController.ts'
+);
+
+function createDeferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+function flushMicrotasks() {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
+function makeSavedItem(jobId, available = true) {
+  return available
+    ? {
+        jobId,
+        available: true,
+        title: `Job ${jobId}`,
+        companyName: `Company ${jobId}`,
+        location: 'TP. Hồ Chí Minh',
+        workMode: 'REMOTE',
+        experienceLevel: 'MID',
+        salaryMin: 20000000,
+        salaryMax: 35000000,
+        applicationDeadline: '2027-06-30',
+        demo: false,
+      }
+    : {
+        jobId,
+        available: false,
+      };
+}
 
 function walkFiles(dir) {
   const entries = readdirSync(dir);
@@ -139,4 +181,209 @@ test('SavedJobsPage revalidates on mount and JobListPage avoids hardcoded size=1
   );
   assert.doesNotMatch(jobListPage, /size:\s*100/);
   assert.match(jobListPage, /options\?\.occupations/);
+});
+
+test('RC-04: inspectJobSearchParams normalizes invalid page/IDs and blocks inverted salary', () => {
+  const hugePage = jobHelpers.inspectJobSearchParams(
+    new URLSearchParams('page=999999999999999999999&occupationId=abc&companyId=0&workMode=SPACE&experienceLevel=CEO')
+  );
+  assert.equal(hugePage.filters.page, 0);
+  assert.equal(hugePage.filters.occupationId, undefined);
+  assert.equal(hugePage.filters.companyId, undefined);
+  assert.equal(hugePage.filters.workMode, undefined);
+  assert.equal(hugePage.filters.experienceLevel, undefined);
+  assert.equal(hugePage.warnings.length, 5);
+  assert.equal(hugePage.salaryError, null);
+
+  const invertedSalary = jobHelpers.inspectJobSearchParams(
+    new URLSearchParams('salaryMin=30000000&salaryMax=10000000')
+  );
+  assert.ok(invertedSalary.salaryError);
+  assert.equal(invertedSalary.filters.salaryMin, undefined);
+  assert.equal(invertedSalary.filters.salaryMax, undefined);
+
+  const negativeSalary = jobHelpers.inspectJobSearchParams(
+    new URLSearchParams('salaryMin=-5000000')
+  );
+  assert.ok(negativeSalary.salaryError);
+  assert.equal(negativeSalary.filters.salaryMin, undefined);
+
+  const fr28 = jobHelpers.inspectJobSearchParams(new URLSearchParams('occupationId=42'));
+  assert.equal(fr28.filters.occupationId, 42);
+  assert.equal(fr28.warnings.length, 0);
+  assert.equal(fr28.salaryError, null);
+});
+
+test('Zelrious #1 & #2: toSafeHttpUrl blocks dangerous schemes and JobScoreBreakdown renders notes', () => {
+  assert.equal(jobHelpers.toSafeHttpUrl('https://example.com/career'), 'https://example.com/career');
+  assert.equal(jobHelpers.toSafeHttpUrl('http://example.com'), 'http://example.com/');
+  assert.equal(jobHelpers.toSafeHttpUrl('javascript:alert(1)'), null);
+  assert.equal(jobHelpers.toSafeHttpUrl('data:text/html,<script>alert(1)</script>'), null);
+  assert.equal(jobHelpers.toSafeHttpUrl('/relative/path'), null);
+  assert.equal(jobHelpers.toSafeHttpUrl('   '), null);
+  assert.equal(jobHelpers.toSafeHttpUrl(null), null);
+
+  const breakdownSource = readFileSync(
+    path.join(__dirname, '..', 'src/features/jobs/components/JobScoreBreakdown.tsx'),
+    'utf8'
+  );
+  assert.match(breakdownSource, /unmatchedOrMissingNotes/);
+});
+
+test('RC-01: toggle and remove catch API failures without rejecting or faking success', async () => {
+  const snapshots = [];
+  let shouldFailSave = true;
+  let shouldFailRemove = true;
+  const controller = createSavedJobsController({
+    getSavedJobs: async () => [makeSavedItem(10)],
+    saveJob: async (id) => {
+      if (shouldFailSave) throw new Error('Tin vừa bị ẩn');
+      return makeSavedItem(id);
+    },
+    removeSavedJob: async () => {
+      if (shouldFailRemove) throw new Error('Mất kết nối máy chủ');
+    },
+    extractErrorMessage: (cause, fallback) => (cause instanceof Error ? cause.message : fallback),
+    isAborted: () => false,
+    onChange: (snap) => snapshots.push(snap),
+  });
+
+  controller.setEnabled(true);
+  await flushMicrotasks();
+  assert.equal(controller.getSnapshot().items.length, 1);
+  assert.equal(controller.getSnapshot().error, null);
+
+  const saveOk = await controller.toggle(20);
+  assert.equal(saveOk, false);
+  assert.equal(controller.getSnapshot().actionError, 'Tin vừa bị ẩn');
+  assert.equal(controller.getSnapshot().actionErrorJobId, 20);
+  assert.equal(controller.getSnapshot().error, null);
+  assert.equal(controller.getSnapshot().items.length, 1);
+  assert.equal(controller.getSnapshot().pendingIds.size, 0);
+
+  const removeOk = await controller.remove(10);
+  assert.equal(removeOk, false);
+  assert.equal(controller.getSnapshot().actionError, 'Mất kết nối máy chủ');
+  assert.equal(controller.getSnapshot().actionErrorJobId, 10);
+  assert.equal(controller.getSnapshot().items.length, 1);
+  assert.equal(controller.getSnapshot().pendingIds.size, 0);
+
+  // Retry succeeds after backend/network recovers and preserves unrelated items.
+  shouldFailSave = false;
+  assert.equal(await controller.toggle(20), true);
+  assert.equal(controller.getSnapshot().actionError, null);
+  assert.deepEqual(
+    Array.from(controller.getSnapshot().items, (item) => item.jobId),
+    [20, 10]
+  );
+
+  shouldFailRemove = false;
+  assert.equal(await controller.remove(10), true);
+  assert.deepEqual(
+    Array.from(controller.getSnapshot().items, (item) => item.jobId),
+    [20]
+  );
+  controller.dispose();
+});
+
+test('RC-02: GET failure blocks toggle safely until reload succeeds', async () => {
+  let failGet = true;
+  let saveCalls = 0;
+  const controller = createSavedJobsController({
+    getSavedJobs: async () => {
+      if (failGet) throw new Error('API lỗi 500');
+      return [makeSavedItem(7)];
+    },
+    saveJob: async (id) => {
+      saveCalls += 1;
+      return makeSavedItem(id);
+    },
+    removeSavedJob: async () => {},
+    extractErrorMessage: (cause, fallback) => (cause instanceof Error ? cause.message : fallback),
+    isAborted: () => false,
+    onChange: () => {},
+  });
+
+  controller.setEnabled(true);
+  await flushMicrotasks();
+  assert.equal(controller.getSnapshot().error, 'API lỗi 500');
+  assert.equal(controller.getSnapshot().hasLoaded, false);
+  assert.equal(controller.isSaved(7), false);
+  assert.equal(await controller.toggle(8), false);
+  assert.equal(saveCalls, 0);
+
+  failGet = false;
+  controller.reload();
+  await flushMicrotasks();
+  assert.equal(controller.getSnapshot().error, null);
+  assert.equal(controller.getSnapshot().hasLoaded, true);
+  assert.equal(controller.isSaved(7), true);
+  assert.equal(await controller.toggle(8), true);
+  assert.equal(saveCalls, 1);
+  controller.dispose();
+});
+
+test('RC-03: reload during mutation is queued, stale GET never overwrites, sessions isolate', async () => {
+  const removeDeferred = createDeferred();
+  const staleGetDeferred = createDeferred();
+  let getCount = 0;
+
+  const controller = createSavedJobsController({
+    getSavedJobs: async () => {
+      getCount += 1;
+      if (getCount === 1) return [makeSavedItem(1)];
+      if (getCount === 2) return staleGetDeferred.promise;
+      return [makeSavedItem(2, false)];
+    },
+    saveJob: async (id) => makeSavedItem(id, true),
+    removeSavedJob: async () => removeDeferred.promise,
+    extractErrorMessage: (cause, fallback) => (cause instanceof Error ? cause.message : fallback),
+    isAborted: () => false,
+    onChange: () => {},
+  });
+
+  // Initial load settles -> loadVersion = 1.
+  controller.setEnabled(true);
+  await flushMicrotasks();
+  assert.equal(controller.getSnapshot().loadVersion, 1);
+  assert.deepEqual(
+    Array.from(controller.getSnapshot().items, (item) => item.jobId),
+    [1]
+  );
+
+  // Start a GET (#2) that stays in flight while a mutation (remove) starts.
+  controller.reload();
+  assert.equal(getCount, 2);
+
+  const removePromise = controller.remove(1);
+  // Queue a reload while mutation is in flight.
+  controller.reload();
+  assert.equal(controller.getSnapshot().isRevalidating, true);
+  assert.equal(getCount, 2);
+
+  // Resolve the stale GET (#2) with old data; must be ignored.
+  staleGetDeferred.resolve([makeSavedItem(99)]);
+  await flushMicrotasks();
+  assert.deepEqual(
+    Array.from(controller.getSnapshot().items, (item) => item.jobId),
+    [1]
+  );
+
+  // Finish mutation -> queued revalidation (#3) runs automatically and redacts hidden job 2.
+  removeDeferred.resolve();
+  assert.equal(await removePromise, true);
+  await flushMicrotasks();
+  assert.equal(getCount, 3);
+  assert.equal(controller.getSnapshot().isRevalidating, false);
+  assert.equal(controller.getSnapshot().loadVersion, 2);
+  assert.equal(controller.getSnapshot().items.length, 1);
+  assert.equal(controller.getSnapshot().items[0].jobId, 2);
+  assert.equal(controller.getSnapshot().items[0].available, false);
+
+  // Switching session clears all state cleanly.
+  controller.setEnabled(false);
+  assert.equal(controller.getSnapshot().items.length, 0);
+  assert.equal(controller.getSnapshot().hasLoaded, false);
+  assert.equal(controller.getSnapshot().loadVersion, 0);
+  controller.dispose();
 });
