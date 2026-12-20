@@ -4,14 +4,22 @@ import com.cnpm.careerrecommendation.common.entity.Role;
 import com.cnpm.careerrecommendation.common.entity.User;
 import com.cnpm.careerrecommendation.common.repository.UserRepository;
 import com.cnpm.careerrecommendation.common.security.JwtTokenProvider;
+import com.cnpm.careerrecommendation.entity.CandidateProfile;
+import com.cnpm.careerrecommendation.entity.MarketDemandIndicator;
 import com.cnpm.careerrecommendation.entity.Occupation;
+import com.cnpm.careerrecommendation.entity.OccupationGroup;
+import com.cnpm.careerrecommendation.repository.CandidateProfileRepository;
+import com.cnpm.careerrecommendation.repository.MarketDemandIndicatorRepository;
+import com.cnpm.careerrecommendation.repository.OccupationGroupRepository;
 import com.cnpm.careerrecommendation.repository.OccupationRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executors;
@@ -37,6 +45,9 @@ class SavedOccupationPostgresIT {
     @LocalServerPort int port;
     @Autowired UserRepository users;
     @Autowired OccupationRepository occupations;
+    @Autowired OccupationGroupRepository occupationGroups;
+    @Autowired CandidateProfileRepository profiles;
+    @Autowired MarketDemandIndicatorRepository indicators;
     @Autowired JwtTokenProvider tokens;
     @Autowired ObjectMapper mapper;
     @Autowired JdbcTemplate jdbc;
@@ -271,6 +282,40 @@ class SavedOccupationPostgresIT {
         a = null;
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM saved_occupations WHERE user_id = ?",
                 Long.class, userId)).isZero();
+    }
+
+    @Test
+    void returnsGroupNameAndDemandRegionMatchingPreferredLocation() throws Exception {
+        // F6: saved occupations include occupation group name and select demand indicator by preferred location.
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        OccupationGroup group = occupationGroups.saveAndFlush(
+                new OccupationGroup("SAVED-GRP-" + suffix, "Kỹ thuật Phần mềm " + suffix, "IT fixture"));
+        Occupation grouped = occupations.saveAndFlush(
+                new Occupation("saved-grp-" + suffix, "Grouped Engineer", "Công nghệ Thông tin", group));
+        CandidateProfile profile = new CandidateProfile(a);
+        profile.setPreferredLocation(" hcmc ");
+        profiles.saveAndFlush(profile);
+        indicators.saveAndFlush(new MarketDemandIndicator(
+                grouped, "HANOI", new BigDecimal("79.00"), LocalDate.of(2026, 11, 2)));
+        indicators.saveAndFlush(new MarketDemandIndicator(
+                grouped, "NATIONAL", new BigDecimal("80.00"), LocalDate.of(2026, 11, 1)));
+        indicators.saveAndFlush(new MarketDemandIndicator(
+                grouped, "HCMC", new BigDecimal("82.50"), LocalDate.of(2026, 11, 1)));
+
+        try {
+            JsonNode created = send("POST", path(grouped), a, 200);
+            assertThat(created.path("groupName").asText()).isEqualTo(group.getName());
+            assertThat(created.path("industry").asText()).isEqualTo("Công nghệ Thông tin");
+            assertThat(created.path("demandRegion").asText()).isEqualTo("HCMC");
+            assertThat(created.path("demandScore").decimalValue()).isEqualByComparingTo("82.50");
+
+            JsonNode list = send("GET", PATH, a, 200);
+            assertThat(list).hasSize(1);
+            assertThat(list.get(0)).isEqualTo(created);
+        } finally {
+            occupations.deleteById(grouped.getId());
+            occupationGroups.deleteById(group.getId());
+        }
     }
 
     private String path(Occupation occupation) {

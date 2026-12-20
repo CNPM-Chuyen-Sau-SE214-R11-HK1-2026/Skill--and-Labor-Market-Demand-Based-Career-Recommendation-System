@@ -10,6 +10,7 @@ import com.cnpm.careerrecommendation.common.security.SecurityErrorHandler;
 import com.cnpm.careerrecommendation.config.CorsProperties;
 import com.cnpm.careerrecommendation.config.SecurityConfig;
 import com.cnpm.careerrecommendation.module.taxonomy.controller.TaxonomyController;
+import com.cnpm.careerrecommendation.module.taxonomy.dto.IndustryOccupationsResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationDetailResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationLmiHistoryPoint;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationSummaryResponse;
@@ -221,5 +222,25 @@ class TaxonomyControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"))
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/occupations/industries returns 200 OK publicly with distinct industries and occupations")
+    void listIndustries_PublicAccessOk() throws Exception {
+        IndustryOccupationsResponse item = new IndustryOccupationsResponse(
+                "Công nghệ Thông tin",
+                List.of(new IndustryOccupationsResponse.IndustryOccupationOption(
+                        101L, "Backend Engineer", "Kỹ thuật Phần mềm"))
+        );
+        when(taxonomyService.getIndustriesWithOccupations()).thenReturn(List.of(item));
+
+        mockMvc.perform(get("/api/v1/occupations/industries")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$[0].industry").value("Công nghệ Thông tin"))
+                .andExpect(jsonPath("$[0].occupations[0].id").value(101))
+                .andExpect(jsonPath("$[0].occupations[0].title").value("Backend Engineer"))
+                .andExpect(jsonPath("$[0].occupations[0].groupName").value("Kỹ thuật Phần mềm"));
     }
 }

@@ -20,6 +20,7 @@ public class AdminAuditEvent {
         this.actorId = actorId; this.actorLabel = actorLabel; this.actionCode = actionCode;
         this.targetType = targetType; this.targetId = targetId; this.summary = summary;
     }
+    void setOutcome(String outcome) { this.outcome = outcome; }
     @PrePersist void stamp() { if (occurredAt == null) occurredAt = Instant.now(); }
     public Long getId() { return id; } public Instant getOccurredAt() { return occurredAt; }
     public Long getActorId() { return actorId; } public String getActorLabel() { return actorLabel; }

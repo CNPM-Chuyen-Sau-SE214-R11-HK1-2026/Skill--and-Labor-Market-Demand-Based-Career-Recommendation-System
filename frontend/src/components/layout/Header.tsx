@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../context/ThemeContext';
+import { homePathForRole, ROLE_ADMIN } from '../../routes/roleRouting';
 import styles from './Header.module.css';
 
 export function Header({ workspace }: { workspace?: ReactNode }) {
@@ -28,12 +29,14 @@ export function Header({ workspace }: { workspace?: ReactNode }) {
     document.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
   }, [panel]);
-  const admin = user?.role === 'ROLE_ADMIN';
+  const admin = user?.role === ROLE_ADMIN;
+  const isLoginPage = pathname === '/login' || pathname.startsWith('/login/');
+  const isRegisterPage = pathname === '/register' || pathname.startsWith('/register/');
   const links = [
     ['/', 'Trang chủ', pathname === '/'],
     ['/occupations', 'Khám phá nghề', pathname.startsWith('/occupations')],
     ['/jobs', 'Việc làm', pathname.startsWith('/jobs')],
-    [admin ? '/admin' : '/dashboard', admin ? 'Quản trị' : 'Không gian ứng viên', /^\/(dashboard|profile|recommendations|admin)(\/|$)/.test(pathname)],
+    [homePathForRole(user?.role), admin ? 'Quản trị' : 'Không gian ứng viên', /^\/(dashboard|profile|recommendations|admin)(\/|$)/.test(pathname)],
   ] as const;
   const globalLinks = links.map(([to,label,current]) =>
     <Link key={to} to={to} aria-current={current ? 'page' : undefined}>{label}</Link>);
@@ -78,11 +81,11 @@ export function Header({ workspace }: { workspace?: ReactNode }) {
           onClick={event => toggle('account', event.currentTarget)}>
           {accountIcon}<span>Tài khoản</span>
         </button>
-      ) : (
+      ) : !isLoginPage ? (
         <Link className={styles.account} to="/login" aria-label="Đăng nhập">
           {accountIcon}<span>Đăng nhập</span>
         </Link>
-      )}
+      ) : null}
       <button className={styles.menuButton} aria-label="Menu" aria-expanded={panel==='menu'} aria-controls="career-menu" onClick={e=>toggle('menu',e.currentTarget)}>
         <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
@@ -99,7 +102,7 @@ export function Header({ workspace }: { workspace?: ReactNode }) {
       e.preventDefault(); const q=query.trim(); navigate('/occupations'+(q?'?q='+encodeURIComponent(q):'')); setPanel(null);
     }}><label htmlFor="career-global-query">Tìm kiếm nghề nghiệp</label><div className={styles.searchRow}><input ref={search} id="career-global-query" value={query} placeholder="Tên nghề bạn quan tâm…" onChange={e=>setQuery(e.target.value)}/><button>Tìm</button></div></form>}
     {panel==='menu' && <div className={styles.panel} id="career-menu"><nav aria-label="Menu thu gọn">{globalLinks}
-      {!isAuthenticated && <Link to="/register">Đăng ký</Link>}</nav>{workspace}
+      {!isAuthenticated && !isRegisterPage && <Link to="/register">Đăng ký</Link>}</nav>{workspace}
       {isAuthenticated && <button className={styles.logout} onClick={signOut}>Đăng xuất</button>}</div>}
   </header>;
 }

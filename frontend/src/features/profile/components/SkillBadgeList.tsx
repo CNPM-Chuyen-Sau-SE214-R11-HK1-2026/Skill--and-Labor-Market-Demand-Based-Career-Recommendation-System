@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { CandidateSkill, ProficiencyLevel } from '../types/profile.types';
+import { formatScore } from '../../../utils/formatters';
+import { getProficiencyLabel } from '../../../utils/labels';
 import styles from './SkillBadgeList.module.css';
 
 export interface SkillBadgeListProps {
@@ -8,13 +10,6 @@ export interface SkillBadgeListProps {
   onEdit: (skill: CandidateSkill) => void;
   onDelete: (skill: CandidateSkill) => Promise<void>;
 }
-
-const LEVEL_LABELS: Record<ProficiencyLevel, string> = {
-  BEGINNER: 'Beginner',
-  INTERMEDIATE: 'Intermediate',
-  ADVANCED: 'Advanced',
-  EXPERT: 'Expert',
-};
 
 const LEVEL_CLASS_MAP: Record<ProficiencyLevel, string> = {
   BEGINNER: styles.levelBeginner,
@@ -88,10 +83,10 @@ export const SkillBadgeList: React.FC<SkillBadgeListProps> = ({
                             LEVEL_CLASS_MAP[skill.proficiencyLevel]
                           }`}
                         >
-                          {LEVEL_LABELS[skill.proficiencyLevel]}
+                          {getProficiencyLabel(skill.proficiencyLevel)}
                         </span>
                         <span className={styles.yearsBadge}>
-                          {skill.yearsExperience} năm
+                          {formatScore(skill.yearsExperience)} năm
                         </span>
                       </div>
                     </div>

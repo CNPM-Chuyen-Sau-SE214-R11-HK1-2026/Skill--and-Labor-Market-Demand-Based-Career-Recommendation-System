@@ -2,7 +2,9 @@ package com.cnpm.careerrecommendation.entity;
 
 import com.cnpm.careerrecommendation.common.entity.User;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -17,6 +19,8 @@ import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * Entity representing candidate profile, preferences, and career goals.
@@ -34,6 +38,10 @@ public class CandidateProfile {
     public static final String WORK_MODE_REMOTE = "REMOTE";
     public static final String WORK_MODE_HYBRID = "HYBRID";
     public static final String WORK_MODE_ONSITE = "ONSITE";
+    public static final String SALARY_CURRENCY_VND = "VND";
+    public static final String SALARY_CURRENCY_USD = "USD";
+    public static final String SALARY_PERIOD_MONTH = "MONTH";
+    public static final String SALARY_PERIOD_YEAR = "YEAR";
     public static final String PRIORITY_BALANCED = "BALANCED";
     public static final String PRIORITY_SKILL_MATCH = "SKILL_MATCH";
     public static final String PRIORITY_MARKET_DEMAND = "MARKET_DEMAND";
@@ -63,6 +71,9 @@ public class CandidateProfile {
     @Column(name = "preferred_location", length = 100)
     private String preferredLocation;
 
+    @Column(name = "preferred_province_code", length = 10)
+    private String preferredProvinceCode;
+
     @Column(name = "preferred_work_mode", nullable = false, length = 30)
     private String preferredWorkMode = WORK_MODE_HYBRID;
 
@@ -71,6 +82,27 @@ public class CandidateProfile {
 
     @Column(name = "expected_salary_max", precision = 12, scale = 2)
     private BigDecimal expectedSalaryMax;
+
+    @Column(name = "salary_currency", nullable = false, length = 3)
+    private String salaryCurrency = SALARY_CURRENCY_VND;
+
+    @Column(name = "salary_period", nullable = false, length = 5)
+    private String salaryPeriod = SALARY_PERIOD_MONTH;
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+        name = "candidate_preferred_wards",
+        joinColumns = @JoinColumn(name = "profile_id")
+    )
+    private Set<PreferredWard> preferredWards = new LinkedHashSet<>();
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+        name = "candidate_target_occupations",
+        joinColumns = @JoinColumn(name = "profile_id")
+    )
+    @Column(name = "occupation_id", nullable = false)
+    private Set<Long> targetOccupationIds = new LinkedHashSet<>();
 
     @Column(name = "resume_url", length = 500)
     private String resumeUrl;
@@ -94,6 +126,8 @@ public class CandidateProfile {
         this.user = user;
         this.yearsOfExperience = BigDecimal.ZERO;
         this.preferredWorkMode = WORK_MODE_HYBRID;
+        this.salaryCurrency = SALARY_CURRENCY_VND;
+        this.salaryPeriod = SALARY_PERIOD_MONTH;
     }
 
     @PrePersist
@@ -110,6 +144,12 @@ public class CandidateProfile {
         }
         if (this.preferredWorkMode == null) {
             this.preferredWorkMode = WORK_MODE_HYBRID;
+        }
+        if (this.salaryCurrency == null) {
+            this.salaryCurrency = SALARY_CURRENCY_VND;
+        }
+        if (this.salaryPeriod == null) {
+            this.salaryPeriod = SALARY_PERIOD_MONTH;
         }
         if (this.recommendationPriority == null) {
             this.recommendationPriority = PRIORITY_BALANCED;
@@ -177,6 +217,14 @@ public class CandidateProfile {
         this.preferredLocation = preferredLocation;
     }
 
+    public String getPreferredProvinceCode() {
+        return preferredProvinceCode;
+    }
+
+    public void setPreferredProvinceCode(String preferredProvinceCode) {
+        this.preferredProvinceCode = preferredProvinceCode;
+    }
+
     public String getPreferredWorkMode() {
         return preferredWorkMode;
     }
@@ -199,6 +247,38 @@ public class CandidateProfile {
 
     public void setExpectedSalaryMax(BigDecimal expectedSalaryMax) {
         this.expectedSalaryMax = expectedSalaryMax;
+    }
+
+    public String getSalaryCurrency() {
+        return salaryCurrency;
+    }
+
+    public void setSalaryCurrency(String salaryCurrency) {
+        this.salaryCurrency = salaryCurrency;
+    }
+
+    public String getSalaryPeriod() {
+        return salaryPeriod;
+    }
+
+    public void setSalaryPeriod(String salaryPeriod) {
+        this.salaryPeriod = salaryPeriod;
+    }
+
+    public Set<PreferredWard> getPreferredWards() {
+        return preferredWards;
+    }
+
+    public void setPreferredWards(Set<PreferredWard> preferredWards) {
+        this.preferredWards = preferredWards == null ? new LinkedHashSet<>() : new LinkedHashSet<>(preferredWards);
+    }
+
+    public Set<Long> getTargetOccupationIds() {
+        return targetOccupationIds;
+    }
+
+    public void setTargetOccupationIds(Set<Long> targetOccupationIds) {
+        this.targetOccupationIds = targetOccupationIds == null ? new LinkedHashSet<>() : new LinkedHashSet<>(targetOccupationIds);
     }
 
     public String getResumeUrl() {

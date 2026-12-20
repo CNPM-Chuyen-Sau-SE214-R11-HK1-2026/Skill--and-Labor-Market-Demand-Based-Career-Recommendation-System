@@ -1,25 +1,18 @@
 import { useAuth } from '../../../hooks/useAuth';
 import { SaveOccupationButton } from '../../profile/components/SaveOccupationButton';
 import { ComparisonChoice } from '../../recommendations/components/ComparisonSelection';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { Card } from '../../../components/common/Card';
+import { ROLE_CANDIDATE } from '../../../routes/roleRouting';
 import { LmiChart } from '../components/LmiChart';
 import { useOccupationDetail } from '../hooks/useOccupationDetail';
 import type { OccupationDetail, OccupationSkill } from '../types/occupation.types';
+import { formatRatioPercent, formatVndRange } from '../../../utils/formatters';
 import '../occupationTheme.css';
 import styles from './OccupationDetailPage.module.css';
 
-const percent = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 1 });
-
 function salaryLabel({ min, max, currency }: OccupationDetail['salaryRange']) {
-  const money = new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: currency?.trim() || 'VND',
-    maximumFractionDigits: 0,
-  });
-  if (min === null) return max === null ? 'Chưa cập nhật' : `Đến ${money.format(max)}`;
-  if (max === null) return `Từ ${money.format(min)}`;
-  return `${money.format(min)} – ${money.format(max)}`;
+  return formatVndRange(min, max, currency);
 }
 
 function SkillGroup({ title, skills, core = false }: {
@@ -36,10 +29,10 @@ function SkillGroup({ title, skills, core = false }: {
             <li className={core ? styles.coreSkill : undefined} key={skill.skillId}>
               <div className={styles.skillInfo}>
                 <strong>{skill.skillName}</strong>
-                <span>{skill.weight === null ? 'Chưa có trọng số' : percent.format(skill.weight)}</span>
+                <span>{skill.weight === null ? 'Chưa đánh giá' : formatRatioPercent(skill.weight)}</span>
               </div>
               {skill.weight !== null && (
-                <meter min={0} max={1} value={skill.weight} aria-label={`Trọng số ${skill.skillName}`} />
+                <meter min={0} max={1} value={skill.weight} aria-label={`Mức liên quan ${skill.skillName}`} />
               )}
             </li>
           ))}
@@ -50,7 +43,9 @@ function SkillGroup({ title, skills, core = false }: {
 }
 
 function DetailContent({ id }: { id: number | null }) {
-  const { user } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
+  const isCandidate = isAuthenticated && user?.role === ROLE_CANDIDATE;
   const { state, retry } = useOccupationDetail(id);
 
   if (state.status === 'loading') {
@@ -99,11 +94,17 @@ function DetailContent({ id }: { id: number | null }) {
           <h1>{data.title}</h1>
           <div className="career-actions">
             <Link to={`/jobs?occupationId=${data.id}`}>Xem việc làm liên quan</Link>
-            {user?.role === 'ROLE_CANDIDATE' && <>
-              <SaveOccupationButton occupationId={data.id} occupationTitle={data.title} />
-              <ComparisonChoice id={data.id} title={data.title} />
-              <Link to={`/recommendations/${data.id}/skill-gap`}>Phân tích kỹ năng</Link>
-            </>}
+            {isCandidate ? (
+              <>
+                <SaveOccupationButton occupationId={data.id} occupationTitle={data.title} />
+                <ComparisonChoice id={data.id} title={data.title} />
+                <Link to={`/recommendations/${data.id}/skill-gap`}>Phân tích kỹ năng</Link>
+              </>
+            ) : !isAuthenticated ? (
+              <Link className={styles.guestAction} to="/login" state={{ from: location }}>
+                Đăng nhập để lưu / so sánh
+              </Link>
+            ) : null}
           </div>
         </div>
         <div className={styles.salary}>

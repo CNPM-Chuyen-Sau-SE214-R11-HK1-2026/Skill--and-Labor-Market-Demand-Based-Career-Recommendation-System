@@ -15,8 +15,17 @@ public class AdminAuditService {
     public AdminAuditService(AdminAuditRepository repository) { this.repository = repository; }
     @Transactional
     public void record(Long actorId, String actorLabel, String action, String type, Object id, String summary) {
-        repository.saveAndFlush(new AdminAuditEvent(actorId, safe(actorLabel, 150), safe(action, 60), safe(type, 40),
-                id == null ? null : safe(String.valueOf(id), 80), safe(summary, 500)));
+        recordOutcome(actorId, actorLabel, action, type, id, summary, Outcome.SUCCESS);
+    }
+    public enum Outcome { SUCCESS, FAILED, REJECTED, CANCELLED }
+
+    @Transactional
+    public void recordOutcome(Long actorId, String actorLabel, String action, String type, Object id,
+                              String summary, Outcome outcome) {
+        var event = new AdminAuditEvent(actorId, safe(actorLabel, 150), safe(action, 60), safe(type, 40),
+                id == null ? null : safe(String.valueOf(id), 80), safe(summary, 500));
+        event.setOutcome(outcome.name());
+        repository.saveAndFlush(event);
     }
     @Transactional(readOnly = true)
     public PageResponse<AdminAuditEvent> search(String action, String actor, String targetType, String targetId,
@@ -25,9 +34,15 @@ public class AdminAuditService {
                 || (from != null && to != null && !from.isBefore(to))
                 || tooLong(action, 60) || tooLong(actor, 150) || tooLong(targetType, 40) || tooLong(targetId, 80))
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", "Bộ lọc nhật ký hoặc phân trang không hợp lệ");
-        if (outcome != null && !outcome.isBlank() && !"SUCCESS".equalsIgnoreCase(outcome.trim()))
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", "Kết quả nhật ký không hợp lệ");
-        return PageResponse.from(repository.search(blank(action), blank(actor), blank(targetType), blank(targetId), from, to,
+        String result = blank(outcome);
+        if (result != null) {
+            try {
+                result = Outcome.valueOf(result.toUpperCase(java.util.Locale.ROOT)).name();
+            } catch (IllegalArgumentException e) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", "Kết quả nhật ký không hợp lệ");
+            }
+        }
+        return PageResponse.from(repository.search(blank(action), blank(actor), blank(targetType), blank(targetId), from, to, result,
                 PageRequest.of(page, size, Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.desc("id")))));
     }
     private static boolean tooLong(String value, int limit) { return value != null && value.strip().length() > limit; }

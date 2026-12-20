@@ -4,16 +4,17 @@ import { getOccupationLmiHistory } from '../services/occupationService';
 import type { OccupationMarketPoint } from '../types/occupation.types';
 import { marketEvidenceLabel } from '../../../types/marketEvidence';
 import { getApiErrorMessage } from '../utils/apiError';
-import { formatPercent } from '../utils/formatters';
+import { formatMetric, formatPercent } from '../../../utils/formatters';
+import { formatRegionLabel } from '../../../utils/labels';
 import styles from './LmiChart.module.css';
 
 type Metric = 'demandScore' | 'openJobPostingsCount';
-const numberFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+const DEFAULT_REGION_CODE = 'NATIONAL';
 const labels: Record<Metric, string> = {
   demandScore: 'Điểm nhu cầu (0–100)',
   openJobPostingsCount: 'Số lượng tuyển dụng',
 };
-const formatValue = (value: number | null) => value === null ? '—' : numberFormat.format(value);
+const formatValue = (value: number | null) => formatMetric(value, '—');
 
 function MarketBars({ points, metric, maximum }: {
   points: OccupationMarketPoint[];
@@ -23,7 +24,7 @@ function MarketBars({ points, metric, maximum }: {
   return (
     <figure className={styles.figure}>
       <figcaption>{labels[metric]}
-        {metric === 'openJobPostingsCount' && <small> (0–{numberFormat.format(maximum)})</small>}
+        {metric === 'openJobPostingsCount' && <small> (0–{formatMetric(maximum, '0')})</small>}
       </figcaption>
       <ul className={styles.bars} tabIndex={0} aria-label={labels[metric]}>
         {points.map(point => {
@@ -53,7 +54,7 @@ function Series({ history }: { history: OccupationMarketPoint[] }) {
   const [view, setView] = useState<'chart' | 'table'>('chart');
   const [selectedRegion, setSelectedRegion] = useState('');
   const regions = [...new Set(history.map(point => point.region))].sort();
-  const region = selectedRegion || (regions.includes('NATIONAL') ? 'NATIONAL' : regions[0]);
+  const region = selectedRegion || (regions.includes(DEFAULT_REGION_CODE) ? DEFAULT_REGION_CODE : regions[0]);
   const points = history.filter(point => point.region === region)
     .sort((a, b) => a.snapshotDate.localeCompare(b.snapshotDate));
   const metrics = (Object.keys(labels) as Metric[]).filter(
@@ -71,7 +72,7 @@ function Series({ history }: { history: OccupationMarketPoint[] }) {
         <div className={styles.region}>
           <label htmlFor={regionId}>Khu vực</label>
           <select id={regionId} value={region} onChange={event => setSelectedRegion(event.target.value)}>
-            {regions.map(name => <option key={name} value={name}>{name}</option>)}
+            {regions.map(name => <option key={name} value={name}>{formatRegionLabel(name)}</option>)}
           </select>
         </div>
         <div className={styles.segmented} role="group" aria-label="Cách hiển thị dữ liệu LMI">
@@ -90,7 +91,7 @@ function Series({ history }: { history: OccupationMarketPoint[] }) {
         ) : <p className={styles.note}>Khu vực này chưa có điểm nhu cầu hoặc số lượng tuyển dụng.</p>
       ) : (
         <div className={styles.tableArea}>
-          <table aria-label={`Số liệu LMI — ${region}`}>
+          <table aria-label={`Số liệu LMI — ${formatRegionLabel(region)}`}>
             <thead><tr>
               <th scope="col">Ngày thống kê</th>
               <th scope="col">{labels.demandScore}</th>

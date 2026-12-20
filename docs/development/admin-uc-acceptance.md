@@ -1,4 +1,8 @@
-# Ma trận nghiệm thu Admin · UC-26, UC-27, UC-30, UC-31
+# Ma trận nghiệm thu Admin · UC-26, UC-27, UC-29, UC-30
+
+Theo đặc tả 30 ca sử dụng, báo cáo chuyển sang UC-29 và audit chuyển sang UC-30.
+Các mã nằm trong tiêu đề, bằng chứng và trích dẫn PR lịch sử bên dưới vẫn phản ánh
+đặc tả tại thời điểm kiểm thử. UC-25 và UC-28 chỉ được kiểm tra tích hợp.
 
 - **Phụ trách** · Đoàn Việt Khang
 - **Nhánh** · `feat/admin-uc-completion`, bắt đầu từ `f8b1766` của PR #38. Mốc `main` nghiệm thu cuối là `2da9a01`, đã chứa PR #38 và PR #39.
@@ -79,3 +83,41 @@ Kết quả bên dưới thuộc bộ sửa review 6429185662. Các ca ghi dữ 
 | UI-02 | Dùng biểu tượng đồng bộ của hệ SVG hiện có. | PASS |
 
 Xem [DevLog xử lý review](../devlogs/2026-12-20-pr40-review-6429185662.md).
+## Nghiệm thu cập nhật ngày 20-12-2026
+
+| Ca sử dụng | Bằng chứng lượt cuối | Phần còn mở |
+|---|---|---|
+| UC-26 | PASS · PostgreSQL CRUD, bảo vệ ánh xạ và thí điểm O*NET duyệt/xuất bản/hoàn tác 3 quan sát | Đối chiếu đủ ngữ nghĩa cho 10 nghề chưa khớp trực tiếp |
+| UC-27 | PASS · API LMI, nhập lô nguyên tử và thí điểm TechJobs HCMC có đối chiếu PostgreSQL | Hủy đồng bộ, CSV import, mở rộng phạm vi mẫu thật |
+| UC-30 | PASS · Bộ hồi quy KPI, lọc kỳ, thứ tự thời gian, CSV export và điểm mẫu được kiểm tra qua so sánh nghề | Nghiệm thu trực quan toàn dashboard trong bản demo sạch |
+| UC-31 | PASS · PostgreSQL về audit/RBAC, rollback audit khi lô lỗi và test nhãn frontend | Theo dõi các trạng thái hủy khi có hợp đồng hủy |
+
+## Đối chiếu phiên demo theo đặc tả 30 ca
+
+### Checklist đóng PR #51
+
+| Khu vực | Bằng chứng triển khai hoặc nghiệm thu | Khoảng trống cần xác minh riêng |
+|---|---|---|
+| UC-25 tài khoản | Chromium trên QA kiểm tra tìm kiếm, lọc vai trò, xác nhận khóa/mở, đăng nhập và phân quyền phía máy chủ; SQL đối chiếu trạng thái và audit | Chưa có màn chi tiết riêng trong baseline; thông tin hiện hiển thị trong bảng |
+| UC-26 danh mục | CRUD, gán kỹ năng và ràng buộc tham chiếu có ca QA; đối chiếu 12 mã và chốt 3 nghề | Chín nghề chưa có ánh xạ tương đương rõ ràng |
+| UC-27 LMI | Nhập, preview, atomic upsert, TechJobs thật và rollback có ca QA; Chromium hủy lượt TechJobs tại điểm chờ ghi, giữ 0 quan sát, chạy lại ghi 1; cron lưu qua tải lại và có đối chiếu SQL | Chưa chạy ca chờ tới giờ cron rồi khởi động lại tiến trình trong lúc đến hạn |
+| UC-28 tham số | Công thức mặc định 60/30/10 được giữ; kịch bản gợi ý/so sánh có sẵn | Không tìm thấy màn hình hoặc API ghi cấu hình tham số riêng trong baseline đã kiểm tra |
+| UC-29 báo cáo | Lọc, kỳ, biểu đồ, CSV và xử lý trạng thái có ca QA; đã đối chiếu mẫu HCMC tại demo; các route Admin đã kiểm tra tràn ngang tại bốn kích thước | Đối chiếu mọi chỉ số, mọi bộ lọc và chế độ xếp hạng |
+| UC-30 nhật ký | V15 phân biệt thành công, hủy, từ chối và lỗi đồng bộ/xuất bản; test SQL, API và lọc trạng thái | Rà soát vòng đời thất bại của những thao tác ngoài đồng bộ/xuất bản |
+| Chất lượng dữ liệu | Giữ route và liên kết danh mục | Ca chỉnh dữ liệu rồi xác minh KPI thay đổi |
+| Cài đặt | Kiểm tra đăng nhập, hiện mật khẩu, liên kết cài đặt và đăng xuất. Sửa thao tác lưu tùy chọn rời rạc khi người dùng tải lại ngay | Phạm vi cài đặt là tùy chọn trình duyệt; chưa có thay đổi hồ sơ Admin trong màn hình này |
+| Kiểm duyệt mở rộng | Giữ route và nghiệp vụ của thành viên khác | Kiểm thử thay đổi trạng thái trong QA với từng loại đối tượng |
+
+UC-27 đã có biểu mẫu thêm từng dòng vào lô cùng với CSV và JSON. Lô vẫn phải
+xác thực và xác nhận trước khi ghi. Bảng xem trước tra cứu tên và mã nghề sau
+khi máy chủ xác thực. Nếu tra cứu nhãn lỗi, hệ thống hiển thị mã có sẵn hoặc
+thông báo thiếu nhãn, đồng thời giữ kết quả xác thực.
+
+| Ca | Bằng chứng mới | Phần chưa nghiệm thu |
+|---|---|---|
+| UC-25 | PASS · Đăng nhập và phân quyền Admin trên demo. Bảo toàn API tài khoản. | NOT RUN · Mọi thao tác quản lý tài khoản qua trình duyệt |
+| UC-26 | PASS · CRUD và bảo vệ tham chiếu trên QA, giữ 4 quan sát O*NET được xuất bản trên demo. | BLOCKED · 10 ánh xạ nghề cần đối chiếu thêm |
+| UC-27 | PASS · Nhập CSV qua preview và xác nhận trên PostgreSQL QA, lịch sử nhập, mẫu TechJobs thật đã xuất bản vào demo. | NOT RUN · Hủy chạy, lịch chỉnh qua UI và nhập một dòng độc lập |
+| UC-28 | PASS · Kịch bản QA kiểm tra so sánh và các kết quả gợi ý đã lưu sau công bố và hoàn tác mẫu fixture. | NOT RUN · Toàn bộ tích hợp qua giao diện |
+| UC-29 | PASS · Chờ tải, lỗi, giá trị rỗng và 0; lọc, biểu đồ, CSV và đối chiếu PostgreSQL trên QA. | NOT RUN · Mọi chỉ số với lô giữ trong demo |
+| UC-30 | PASS · Truy vết nhập lô và xuất bản, lọc audit và RBAC trên QA. | NOT RUN · Audit hủy và toàn bộ thất bại giao dịch |

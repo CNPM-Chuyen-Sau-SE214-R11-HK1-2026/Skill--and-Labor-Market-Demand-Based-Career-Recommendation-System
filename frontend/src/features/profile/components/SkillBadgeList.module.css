@@ -62,7 +62,7 @@
 }
 
 .skillTag:hover {
-  border-color: #cbd5e1;
+  border-color: var(--color-border-strong);
   box-shadow: var(--shadow-sm);
 }
 
@@ -95,23 +95,23 @@
 }
 
 .levelBeginner {
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
 }
 
 .levelIntermediate {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
 }
 
 .levelAdvanced {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: var(--color-accent-bg);
+  color: var(--color-accent-text);
 }
 
 .levelExpert {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
 }
 
 .yearsBadge {
@@ -144,7 +144,7 @@
 }
 
 .iconBtn:hover:not(:disabled) {
-  background: rgba(37, 99, 235, 0.1);
+  background: var(--color-primary-light);
   color: var(--color-primary);
 }
 
@@ -176,11 +176,11 @@
 
 .confirmDeleteBtn {
   background: var(--color-error);
-  color: #ffffff;
+  color: var(--color-on-danger);
 }
 
 .confirmDeleteBtn:hover:not(:disabled) {
-  background: #dc2626;
+  background: var(--color-error-hover);
 }
 
 .cancelDeleteBtn {

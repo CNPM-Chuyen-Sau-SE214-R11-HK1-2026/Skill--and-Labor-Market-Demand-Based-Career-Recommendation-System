@@ -3,11 +3,15 @@ package com.cnpm.careerrecommendation.module.recommendation;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.cnpm.careerrecommendation.common.entity.Skill;
+import com.cnpm.careerrecommendation.config.CurrencyProperties;
 import com.cnpm.careerrecommendation.entity.*;
+import com.cnpm.careerrecommendation.module.lmi.service.MarketDemandSelectionPolicy;
 import com.cnpm.careerrecommendation.module.recommendation.service.RecommendationEngine;
+import com.cnpm.careerrecommendation.module.recommendation.service.SalaryNormalizer;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -112,7 +116,78 @@ class RecommendationEngineTest {
   }
 
   @Test
-  @DisplayName("Demand selection falls back from location to national to latest")
+  @DisplayName("Salary normalization converts USD and YEAR expectations into monthly VND using configured rate")
+  void salaryCurrencyAndPeriodNormalization() {
+    CurrencyProperties props = new CurrencyProperties();
+    props.setUsdToVnd(new BigDecimal("25000"));
+    RecommendationEngine customEngine = new RecommendationEngine(new SalaryNormalizer(props));
+
+    Occupation o = new Occupation("SOC-1", "Backend", "Công nghệ Thông tin", null);
+    o.setId(10L);
+    o.setEntrySalaryAvg(new BigDecimal("15000000"));
+    o.setMidSalaryAvg(new BigDecimal("35000000"));
+
+    // $1,000/month * 25,000 = 25,000,000 VND/month -> overlaps [15M, 35M] -> 100
+    CandidateProfile usdMonth = new CandidateProfile();
+    usdMonth.setExpectedSalaryMin(new BigDecimal("1000"));
+    usdMonth.setExpectedSalaryMax(new BigDecimal("1200"));
+    usdMonth.setSalaryCurrency(CandidateProfile.SALARY_CURRENCY_USD);
+    usdMonth.setSalaryPeriod(CandidateProfile.SALARY_PERIOD_MONTH);
+    assertEquals(100, customEngine.preferenceMatch(o, usdMonth));
+
+    // 240M-360M VND/year / 12 = 20M-30M VND/month -> overlaps [15M, 35M] -> 100
+    CandidateProfile vndYear = new CandidateProfile();
+    vndYear.setExpectedSalaryMin(new BigDecimal("240000000"));
+    vndYear.setExpectedSalaryMax(new BigDecimal("360000000"));
+    vndYear.setSalaryCurrency(CandidateProfile.SALARY_CURRENCY_VND);
+    vndYear.setSalaryPeriod(CandidateProfile.SALARY_PERIOD_YEAR);
+    assertEquals(100, customEngine.preferenceMatch(o, vndYear));
+
+    // $12,000/year * 25,000 / 12 = 25M VND/month -> overlaps [15M, 35M] -> 100
+    CandidateProfile usdYear = new CandidateProfile();
+    usdYear.setExpectedSalaryMin(new BigDecimal("12000"));
+    usdYear.setSalaryCurrency(CandidateProfile.SALARY_CURRENCY_USD);
+    usdYear.setSalaryPeriod(CandidateProfile.SALARY_PERIOD_YEAR);
+    assertEquals(100, customEngine.preferenceMatch(o, usdYear));
+
+    // $5,000/month * 25,000 = 125M VND/month -> far above 35M -> 0
+    CandidateProfile tooHigh = new CandidateProfile();
+    tooHigh.setExpectedSalaryMin(new BigDecimal("5000"));
+    tooHigh.setSalaryCurrency(CandidateProfile.SALARY_CURRENCY_USD);
+    tooHigh.setSalaryPeriod(CandidateProfile.SALARY_PERIOD_MONTH);
+    assertEquals(0, customEngine.preferenceMatch(o, tooHigh));
+  }
+
+  @Test
+  @DisplayName("Target occupation preference scores 100 for selected occupations, 0 otherwise, and averages with active criteria")
+  void targetOccupationPreferenceCriterion() {
+    Occupation matched = new Occupation("SOC-1", "Backend", "Công nghệ Thông tin", null);
+    matched.setId(1L);
+    matched.setEntrySalaryAvg(new BigDecimal("15000000"));
+    matched.setMidSalaryAvg(new BigDecimal("35000000"));
+
+    Occupation unmatched = new Occupation("SOC-2", "Frontend", "Công nghệ Thông tin", null);
+    unmatched.setId(2L);
+    unmatched.setEntrySalaryAvg(new BigDecimal("15000000"));
+    unmatched.setMidSalaryAvg(new BigDecimal("35000000"));
+
+    CandidateProfile onlyTargets = new CandidateProfile();
+    onlyTargets.setTargetOccupationIds(Set.of(1L, 3L));
+    assertEquals(100, engine.preferenceMatch(matched, onlyTargets));
+    assertEquals(0, engine.preferenceMatch(unmatched, onlyTargets));
+
+    // Industry (100) + TargetOccupation (0 for unmatched) + Salary (100) -> 200 / 3 = 66.666...
+    CandidateProfile combined = new CandidateProfile();
+    combined.setTargetIndustry("Công nghệ Thông tin");
+    combined.setTargetOccupationIds(Set.of(1L));
+    combined.setExpectedSalaryMin(new BigDecimal("20000000"));
+    combined.setExpectedSalaryMax(new BigDecimal("30000000"));
+    assertEquals(100, engine.preferenceMatch(matched, combined), 0.001);
+    assertEquals(200.0 / 3.0, engine.preferenceMatch(unmatched, combined), 0.001);
+  }
+
+  @Test
+  @DisplayName("Demand selection falls back from preferred region to NATIONAL and never to an unrelated region")
   void demandFallback() {
     Occupation o = new Occupation("X", "X", null, null);
     var local = mdi(o, "HANOI", 80);
@@ -124,10 +199,30 @@ class RecommendationEngineTest {
     p.setPreferredLocation("missing");
     assertEquals("NATIONAL", engine.selectIndicator(p, List.of(other, national)).getRegion());
     assertEquals("NATIONAL", engine.selectIndicator(null, List.of(other, national)).getRegion());
-    assertEquals("OTHER", engine.selectIndicator(null, List.of(other)).getRegion());
+    p.setPreferredLocation("DANANG");
+    assertNull(engine.selectIndicator(p, List.of(local)));
+    assertNull(engine.selectIndicator(null, List.of(other)));
   }
 
   @Test
+  @DisplayName("Missing preferred region and NATIONAL demand uses NEUTRAL_SCORE and null indicator")
+  void missingRegionalAndNationalDemandUsesNeutralScoreAndNullIndicator() {
+    Occupation o = new Occupation("X", "X", null, null);
+    var hanoiOnly = mdi(o, "HANOI", 85);
+
+    CandidateProfile danangProfile = new CandidateProfile();
+    danangProfile.setPreferredLocation("DANANG");
+    var danangScore = engine.score(o, List.of(), List.of(), danangProfile, List.of(hanoiOnly));
+    assertEquals(50.0, danangScore.demandScore());
+    assertNull(danangScore.indicator());
+
+    var noLocationScore = engine.score(o, List.of(), List.of(), null, List.of(hanoiOnly));
+    assertEquals(50.0, noLocationScore.demandScore());
+    assertNull(noLocationScore.indicator());
+  }
+
+  @Test
+  @DisplayName("Shared selection policy toggles fresh sampled demand and always ignores stale samples")
   void sampledDemandRequiresFlagAndExactRegionAndYieldsToManualRegionalData() {
     var occupation = new Occupation("X", "X", null, null);
     var sampled = mdi(occupation, "TECHJOBS_HCMC", 80);
@@ -138,17 +233,35 @@ class RecommendationEngineTest {
     var regional = mdi(occupation, "HCMC", 70);
     var profile = new CandidateProfile();
     profile.setPreferredLocation("HCMC");
-    var pilot = new RecommendationEngine();
-    assertEquals(national, pilot.selectIndicator(profile, List.of(sampled, national)));
-    org.springframework.test.util.ReflectionTestUtils.setField(pilot, "sampledDemandEnabled", true);
-    assertEquals(sampled, pilot.selectIndicator(profile, List.of(sampled, national)));
+
+    var disabledEngine = new RecommendationEngine(new MarketDemandSelectionPolicy(false));
+    var enabledEngine = new RecommendationEngine(new MarketDemandSelectionPolicy(true));
+
+    assertEquals(national, disabledEngine.selectIndicator(profile, List.of(sampled, national)));
+    assertEquals(
+        60.0,
+        disabledEngine.score(occupation, List.of(), List.of(), profile, List.of(sampled, national))
+            .demandScore());
+
+    assertEquals(sampled, enabledEngine.selectIndicator(profile, List.of(sampled, national)));
+    assertEquals(
+        80.0,
+        enabledEngine.score(occupation, List.of(), List.of(), profile, List.of(sampled, national))
+            .demandScore());
+
     sampled.setSnapshotDate(today.minusDays(3));
-    assertEquals(national, pilot.selectIndicator(profile, List.of(sampled, national)));
+    assertEquals(national, enabledEngine.selectIndicator(profile, List.of(sampled, national)));
+    var staleOnlyScore =
+        enabledEngine.score(occupation, List.of(), List.of(), profile, List.of(sampled));
+    assertEquals(50.0, staleOnlyScore.demandScore());
+    assertNull(staleOnlyScore.indicator());
+
     sampled.setSnapshotDate(today);
-    assertEquals(regional, pilot.selectIndicator(profile, List.of(sampled, national, regional)));
+    assertEquals(
+        regional, enabledEngine.selectIndicator(profile, List.of(sampled, national, regional)));
     profile.setPreferredLocation("HANOI");
-    assertEquals(national, pilot.selectIndicator(profile, List.of(sampled, national)));
-    assertNull(pilot.selectIndicator(null, List.of(sampled)));
+    assertEquals(national, enabledEngine.selectIndicator(profile, List.of(sampled, national)));
+    assertNull(enabledEngine.selectIndicator(null, List.of(sampled)));
   }
 
   @Test

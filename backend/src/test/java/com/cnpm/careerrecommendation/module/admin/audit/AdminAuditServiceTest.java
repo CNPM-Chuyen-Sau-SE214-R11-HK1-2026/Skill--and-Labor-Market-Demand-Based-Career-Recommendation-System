@@ -30,9 +30,9 @@ class AdminAuditServiceTest {
     }
     @Test void searchIsNewestFirstAndRejectsInvalidRangeOrPagination() {
         AdminAuditService service=new AdminAuditService(repository);
-        when(repository.search(any(),any(),any(),any(),any(),any(),any())).thenReturn(new PageImpl<>(List.of(),PageRequest.of(0,10),0));
+        when(repository.search(any(),any(),any(),any(),any(),any(),any(),any())).thenReturn(new PageImpl<>(List.of(),PageRequest.of(0,10),0));
         service.search(null,null," OCCUPATION_SKILL "," 8:9 ",null,null,"SUCCESS",0,10);
-        verify(repository).search(null,null,"OCCUPATION_SKILL","8:9",null,null,PageRequest.of(0,10,org.springframework.data.domain.Sort.by(
+        verify(repository).search(null,null,"OCCUPATION_SKILL","8:9",null,null,"SUCCESS",PageRequest.of(0,10,org.springframework.data.domain.Sort.by(
                 org.springframework.data.domain.Sort.Order.desc("occurredAt"),org.springframework.data.domain.Sort.Order.desc("id"))));
         assertThrows(ApiException.class,()->service.search(null,null,null,null,Instant.EPOCH,Instant.EPOCH,"SUCCESS",0,10));
         assertThrows(ApiException.class,()->service.search(null,null,null,null,null,null,"FAILURE",0,10));

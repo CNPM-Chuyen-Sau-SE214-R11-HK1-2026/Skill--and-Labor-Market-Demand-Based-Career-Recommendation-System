@@ -18,17 +18,17 @@
 }
 
 .primary {
-  background-color: var(--color-primary);
-  color: #ffffff;
+  background-color: var(--color-primary-fill);
+  color: var(--color-on-primary-fill);
 }
 
 .primary:hover:not(:disabled) {
-  background-color: var(--color-primary-hover);
+  background-color: var(--color-primary-fill-hover);
 }
 
 .secondary {
   background-color: var(--color-secondary);
-  color: #ffffff;
+  color: var(--color-on-secondary);
 }
 
 .secondary:hover:not(:disabled) {
@@ -47,7 +47,7 @@
 
 .danger {
   background-color: var(--color-error);
-  color: #ffffff;
+  color: var(--color-on-danger);
 }
 
 .spinner {

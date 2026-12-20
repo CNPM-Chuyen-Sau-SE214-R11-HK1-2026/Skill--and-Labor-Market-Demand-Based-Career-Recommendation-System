@@ -51,7 +51,7 @@
   justify-content: center;
   font-size: 0.8rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .success .icon {
@@ -63,7 +63,8 @@
 }
 
 .info .icon {
-  background-color: var(--color-primary);
+  background-color: var(--color-primary-fill);
+  color: var(--color-on-primary-fill);
 }
 
 .message {
@@ -90,7 +91,7 @@
 
 .closeBtn:hover {
   color: var(--color-text-main);
-  background: rgba(15, 23, 42, 0.06);
+  background: var(--color-hover-subtle);
 }
 
 @keyframes toastSlideIn {

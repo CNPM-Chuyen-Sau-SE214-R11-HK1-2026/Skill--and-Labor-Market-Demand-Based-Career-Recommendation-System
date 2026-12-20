@@ -7,19 +7,23 @@ import type { CareerRecommendationItem } from '../types/recommendation.types';
 import { ScoreBar } from './ScoreBar';
 import { SaveOccupationButton } from '../../profile/components/SaveOccupationButton';
 import { localizeRecommendationExplanation } from '../utils/localizeRecommendationText';
+import { formatPercent, formatScore } from '../../../utils/formatters';
 import { marketEvidenceLabel } from '../../../types/marketEvidence';
 import styles from './RecommendationCard.module.css';
+
+function formatMarketGrowth(value: string): string {
+  const trimmed = value.trim();
+  const match = trimmed.match(/^([+-]?\d+(?:[.,]\d+)?)\s*%?$/);
+  if (!match) {
+    return value;
+  }
+  const parsed = Number(match[1].replace(',', '.'));
+  return Number.isFinite(parsed) ? formatPercent(parsed) : value;
+}
 
 export interface RecommendationCardProps {
   item: CareerRecommendationItem;
   displayRank: number;
-}
-
-function formatScore(score: number): string {
-  if (!Number.isFinite(score)) {
-    return '0';
-  }
-  return Number.isInteger(score) ? String(score) : score.toFixed(1);
 }
 
 export const RecommendationCard: React.FC<RecommendationCardProps> = ({
@@ -34,7 +38,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
   const hasSkillsSummary =
     typeof item.matchedSkillsCount === 'number' &&
     typeof item.totalRequiredSkillsCount === 'number';
-  const localizedExplanation = localizeRecommendationExplanation(item.explanation);
+  const localizedExplanation = localizeRecommendationExplanation(item.explanation, formatScore);
 
   return (
     <Card as="article" className={styles.card}>
@@ -60,7 +64,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
       <div className={styles.highlightsRow}>
         {item.marketGrowth && (
           <Badge tone="success" className={styles.growthBadge}>
-            Thị trường: {item.marketGrowth}
+            Thị trường: {formatMarketGrowth(item.marketGrowth)}
           </Badge>
         )}
         {hasSkillsSummary && (
@@ -97,14 +101,6 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
       {item.marketEvidence && <p className={styles.explanation}>{marketEvidenceLabel(item.marketEvidence)}</p>}
 
       <div className={styles.footer}>
-        {item.scoreBreakdown.formula ? (
-          <span className={styles.formulaText}>
-            Công thức: {item.scoreBreakdown.formula}
-          </span>
-        ) : (
-          <span />
-        )}
-
         <SaveOccupationButton occupationId={item.occupationId} occupationTitle={item.occupationTitle} />
         <ComparisonChoice id={item.occupationId} title={item.occupationTitle} />
         <Link

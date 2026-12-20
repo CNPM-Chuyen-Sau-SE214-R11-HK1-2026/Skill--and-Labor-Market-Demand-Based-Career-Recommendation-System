@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Spring Data JPA Repository for {@link RecommendationLog} entity.
@@ -19,6 +20,8 @@ public interface RecommendationLogRepository extends JpaRepository<Recommendatio
     List<RecommendationLog> findByUserId(Long userId);
 
     List<RecommendationLog> findByUserIdOrderByRecommendationDateDesc(Long userId);
+
+    Optional<RecommendationLog> findFirstByUserIdOrderByRecommendationDateDescIdDesc(Long userId);
 
     @Query(
         value = """

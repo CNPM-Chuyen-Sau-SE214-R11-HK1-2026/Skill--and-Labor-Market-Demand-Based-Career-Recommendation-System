@@ -14,6 +14,8 @@
 
 .input {
   width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
   padding: var(--spacing-sm) var(--spacing-md);
   font-size: 0.95rem;
   border: 1px solid var(--color-border);
@@ -26,7 +28,7 @@
 .input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .inputError {
@@ -35,7 +37,7 @@
 
 .inputError:focus {
   border-color: var(--color-error);
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+  box-shadow: 0 0 0 3px var(--color-error-ring);
 }
 
 .errorMessage {
@@ -49,6 +51,34 @@
   font-size: 0.8125rem;
   color: var(--color-text-muted);
 }
-.fieldRow { display:flex;align-items:stretch;gap:8px; }
-.fieldRow input { min-width:0;min-height:44px; }
-.fieldRow button { cursor:pointer;min-width:54px;background:white;color:var(--color-primary);border:1px solid var(--color-border);border-radius:var(--radius-md); }
+.fieldRow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.fieldRow input {
+  min-width: 0;
+  min-height: 44px;
+}
+
+.passwordField { display: flex; position: relative; }
+.passwordField .input { padding-inline-end: 48px; }
+.passwordToggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.passwordToggle:hover { color: var(--color-primary); }
+.passwordToggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -3px; }
+.passwordToggle:disabled { cursor: default; opacity: .55; }
+.passwordToggle svg { width: 20px; height: 20px; }

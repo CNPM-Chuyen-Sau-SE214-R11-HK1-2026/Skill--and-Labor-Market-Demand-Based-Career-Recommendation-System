@@ -23,9 +23,11 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -61,6 +63,91 @@ class DataSyncPostgresIT {
     }
 
     @Test
+    void upgradesLegacyDataSyncV15AlongsideMainCandidateV15WithoutLosingEitherSchema() throws Exception {
+        String url = ciUrl();
+        String user = System.getenv("AUTH_TEST_DATABASE_USER"), password = System.getenv("AUTH_TEST_DATABASE_PASSWORD");
+        String schema = "sync_bridge_" + UUID.randomUUID().toString().replace("-", "");
+        Path legacyMigrations = Files.createTempDirectory("careerrec-legacy-v15-");
+        var migrationRoot = new ClassPathResource("db/migration").getFile().toPath();
+        try (var files = Files.list(migrationRoot)) {
+            files.filter(path -> path.getFileName().toString().matches("V(?:[1-9]|1[0-4])__.*\\.sql"))
+                    .forEach(path -> {
+                        try {
+                            Files.copy(path, legacyMigrations.resolve(path.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+                        } catch (IOException error) {
+                            throw new java.io.UncheckedIOException(error);
+                        }
+                    });
+        }
+        Files.copy(new ClassPathResource("migration-compat/V15__data_sync_lifecycle.sql").getInputStream(),
+                legacyMigrations.resolve("V15__data_sync_lifecycle.sql"), StandardCopyOption.REPLACE_EXISTING);
+
+        var oldFlyway = Flyway.configure().dataSource(url, user, password)
+                .locations("filesystem:" + legacyMigrations.toAbsolutePath().toString().replace('\\', '/'))
+                .schemas(schema).load();
+        try {
+            oldFlyway.migrate();
+            var source = new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password);
+            var candidateSchema = new JdbcTemplate(source);
+            candidateSchema.execute("ALTER TABLE candidate_profiles "
+                    + "ADD COLUMN IF NOT EXISTS salary_currency VARCHAR(3) NOT NULL DEFAULT 'VND', "
+                    + "ADD COLUMN IF NOT EXISTS salary_period VARCHAR(5) NOT NULL DEFAULT 'MONTH', "
+                    + "ADD COLUMN IF NOT EXISTS preferred_province_code VARCHAR(10)");
+            if (candidateSchema.queryForObject("select count(*) from pg_constraint "
+                    + "where conname='chk_candidate_profiles_salary_currency' and conrelid='candidate_profiles'::regclass",
+                    Integer.class) == 0)
+                candidateSchema.execute("ALTER TABLE candidate_profiles ADD CONSTRAINT "
+                        + "chk_candidate_profiles_salary_currency CHECK (salary_currency IN ('VND','USD'))");
+            if (candidateSchema.queryForObject("select count(*) from pg_constraint "
+                    + "where conname='chk_candidate_profiles_salary_period' and conrelid='candidate_profiles'::regclass",
+                    Integer.class) == 0)
+                candidateSchema.execute("ALTER TABLE candidate_profiles ADD CONSTRAINT "
+                        + "chk_candidate_profiles_salary_period CHECK (salary_period IN ('MONTH','YEAR'))");
+            candidateSchema.execute("CREATE INDEX IF NOT EXISTS idx_candidate_profiles_preferred_province_code "
+                    + "ON candidate_profiles(preferred_province_code)");
+            candidateSchema.execute("CREATE TABLE IF NOT EXISTS candidate_preferred_wards ("
+                    + "profile_id BIGINT NOT NULL REFERENCES candidate_profiles(id) ON DELETE CASCADE, "
+                    + "ward_code VARCHAR(10) NOT NULL, ward_name VARCHAR(150) NOT NULL, "
+                    + "PRIMARY KEY(profile_id, ward_code))");
+            candidateSchema.execute("CREATE INDEX IF NOT EXISTS idx_candidate_preferred_wards_ward_code "
+                    + "ON candidate_preferred_wards(ward_code)");
+            candidateSchema.execute("CREATE TABLE IF NOT EXISTS candidate_target_occupations ("
+                    + "profile_id BIGINT NOT NULL REFERENCES candidate_profiles(id) ON DELETE CASCADE, "
+                    + "occupation_id BIGINT NOT NULL REFERENCES occupations(id) ON DELETE CASCADE, "
+                    + "PRIMARY KEY(profile_id, occupation_id))");
+            candidateSchema.execute("CREATE INDEX IF NOT EXISTS idx_candidate_target_occupations_occupation_id "
+                    + "ON candidate_target_occupations(occupation_id)");
+
+            assertThat(candidateSchema.update("""
+                    delete from flyway_schema_history
+                    where version='15' and description='data sync lifecycle' and checksum=-1324002434
+                      and success=true and installed_rank=(select max(installed_rank) from flyway_schema_history)
+                    """)).isEqualTo(1);
+            var currentFlyway = Flyway.configure().dataSource(url, user, password).schemas(schema).load();
+            currentFlyway.migrate();
+            currentFlyway.validate();
+
+            var verification = new JdbcTemplate(source);
+            assertThat(verification.queryForObject("select count(*) from data_sync_schedule", Integer.class)).isZero();
+            assertThat(verification.queryForObject("select count(*) from information_schema.columns "
+                    + "where table_schema=? and table_name='candidate_profiles' and column_name='salary_currency'",
+                    Integer.class, schema)).isEqualTo(1);
+            assertThat(currentFlyway.info().current().getVersion().getVersion()).isEqualTo("16");
+            assertThat(currentFlyway.info().applied()).filteredOn(item -> item.getVersion() != null)
+                    .extracting(item -> item.getVersion().getVersion()).contains("15", "16");
+        } finally {
+            new JdbcTemplate(new DriverManagerDataSource(url, user, password))
+                    .execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+            try (var paths = Files.walk(legacyMigrations)) {
+                paths.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+                    try { Files.deleteIfExists(path); }
+                    catch (IOException error) { throw new java.io.UncheckedIOException(error); }
+                });
+            }
+        }
+    }
+
+    @Test
     void recordsAuthenticatedManualSyncWithoutProviderSecrets() throws Exception {
         User admin = qaAdmin();
         var actor = new AuthenticatedUser(admin.getId(), admin.getEmail(), Role.ROLE_ADMIN);
@@ -88,6 +175,70 @@ class DataSyncPostgresIT {
             });
         } finally {
             service.stop();
+        }
+    }
+
+    @Test
+    void cancelsRunViaAdminApiWithoutIngestingAndCanRerun() throws Exception {
+        User admin = qaAdmin();
+        User candidate = users.save(new User(UUID.randomUUID() + "@test.invalid", "unused-test-hash",
+                "Ứng viên kiểm thử", Role.ROLE_CANDIDATE));
+        var actor = new AuthenticatedUser(admin.getId(), admin.getEmail(), Role.ROLE_ADMIN);
+        var observation = new SyncProvider.Observation("OCCUPATION", URI.create("https://example.invalid/taxonomy"),
+                UUID.randomUUID().toString(), "1", null, null, null, Map.of("title", "Nghề kiểm thử"));
+        var started = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var service = new DataSyncService(db, transaction, json, List.of(new Fixture(observation, started, release)),
+                true, "-", audit);
+        try {
+            assertThat(service.submit("TEST", actor)).isTrue();
+            assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(service.submit("TEST", actor)).isFalse();
+            long id = db.queryForObject("select id from data_sync_runs where requested_by=?", Long.class, admin.getEmail());
+            String url = "/api/v1/admin/data-sync/runs/" + id + "/cancel";
+            assertThat(mappingRequest("POST", url, null, null).get().statusCode()).isEqualTo(401);
+            assertThat(mappingRequest("POST", url, null, candidate).get().statusCode()).isEqualTo(403);
+            assertThat(mappingRequest("POST", url, null, admin).get().statusCode()).isEqualTo(202);
+            assertThat(mappingRequest("POST", url, null, admin).get().statusCode()).isEqualTo(409);
+            release.countDown();
+            await(service);
+            assertThat(db.queryForObject("select status from data_sync_runs where id=?", String.class, id))
+                    .isEqualTo("CANCELLED");
+            assertThat(db.queryForObject("select count(*) from data_sync_observations where run_id=?", Long.class, id))
+                    .isZero();
+            assertThat(audit.search("DATA_SYNC_CANCELLED", admin.getEmail(), "DATA_SYNC_RUN", Long.toString(id),
+                    null, null, "CANCELLED", 0, 10).content()).hasSize(1);
+            assertThat(audit.search("DATA_SYNC_CANCEL_REQUESTED", admin.getEmail(), "DATA_SYNC_RUN", Long.toString(id),
+                    null, null, "REJECTED", 0, 10).content()).hasSize(1);
+            assertThat(service.submit("TEST", actor)).isTrue();
+            await(service);
+            assertThat(db.queryForObject("select status from data_sync_runs where requested_by=? order by id desc limit 1",
+                    String.class, admin.getEmail())).isEqualTo("SUCCESS");
+        } finally {
+            release.countDown();
+            service.stop();
+        }
+    }
+
+    @Test
+    void scheduleRejectsInvalidCronAndPersistsEnabledOrDisabled() throws Exception {
+        User admin = qaAdmin();
+        String url = "/api/v1/admin/data-sync/schedule";
+        assertThat(mappingRequest("POST", url, "{\"enabled\":true,\"expression\":\"* * * * * *\"}", admin)
+                .get().statusCode()).isEqualTo(400);
+        assertThat(mappingRequest("POST", url, "{\"enabled\":true,\"expression\":\"0 0 3 * * *\"}", admin)
+                .get().statusCode()).isEqualTo(200);
+        try {
+            var stored = db.queryForMap("select enabled, expression, next_run from data_sync_schedule where id=1");
+            assertThat(stored).containsEntry("enabled", true).containsEntry("expression", "0 0 3 * * *");
+            assertThat(((java.sql.Timestamp) stored.get("next_run")).toInstant()
+                    .atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).getHour()).isEqualTo(3);
+            assertThat(mappingRequest("POST", url, "{\"enabled\":false,\"expression\":\"0 0 3 * * *\"}", admin)
+                    .get().statusCode()).isEqualTo(200);
+            assertThat(db.queryForMap("select enabled, next_run from data_sync_schedule where id=1"))
+                    .containsEntry("enabled", false).containsEntry("next_run", null);
+        } finally {
+            db.update("delete from data_sync_schedule where id=1");
         }
     }
 
@@ -152,6 +303,81 @@ class DataSyncPostgresIT {
         publication.rollback(aliasPublication, actor);
     }
 
+    @Test
+    void filtersObservationsAcrossPagesWithStableCursorAndAdminRbac() throws Exception {
+        User admin = qaAdmin();
+        User candidate = users.save(new User("sync-" + UUID.randomUUID() + "@test.invalid", "unused-test-hash",
+                "Ứng viên kiểm thử", Role.ROLE_CANDIDATE));
+        Long run = db.queryForObject("insert into data_sync_runs(provider,status,requested_by) values('ONET','SUCCESS',?) returning id",
+                Long.class, admin.getEmail());
+        String keyword = "QA-" + UUID.randomUUID();
+        String payload = json.writeValueAsString(Map.of("title", "Nhà phân tích " + keyword));
+        long old = db.queryForObject("""
+                insert into data_sync_observations(run_id,provider,kind,source_url,external_id,source_version,payload,status)
+                values(?,'ONET','OCCUPATION','https://example.invalid/qa',?,'1',cast(? as jsonb),'PENDING') returning id
+                """, Long.class, run, keyword + "-old", payload);
+        db.update("""
+                insert into data_sync_observations(run_id,provider,kind,source_url,external_id,source_version,payload,status)
+                select ?,'ONET','OCCUPATION','https://example.invalid/qa',? || n, '1','{}'::jsonb,'PENDING'
+                from generate_series(1,50) as n
+                """, run, keyword + "-current-");
+        db.update("""
+                insert into data_sync_observations(run_id,provider,kind,source_url,external_id,source_version,payload,status)
+                values (?,'ONET','SKILL','https://example.invalid/qa',?,'1',cast(? as jsonb),'PENDING'),
+                       (?,'ONET','OCCUPATION','https://example.invalid/qa',?,'1',cast(? as jsonb),'REJECTED'),
+                       (?,'TECHJOBS','OCCUPATION','https://example.invalid/qa',?,'1',cast(? as jsonb),'PENDING')
+                """, run, keyword + "-skill", payload, run, keyword + "-rejected", payload, run, keyword + "-other", payload);
+
+        String endpoint = "/api/v1/admin/data-sync/observations/page";
+        assertThat(mappingRequest("GET", endpoint, null, null).get().statusCode()).isEqualTo(401);
+        assertThat(mappingRequest("GET", endpoint, null, candidate).get().statusCode()).isEqualTo(403);
+        assertThat(mappingRequest("GET", endpoint + "?kind=bad", null, admin).get().statusCode()).isEqualTo(400);
+
+        String filters = endpoint + "?provider=ONET&kind=OCCUPATION&status=PENDING&q=" + keyword;
+        var first = json.readTree(mappingRequest("GET", filters, null, admin).get().body());
+        assertThat(first.path("items")).hasSize(50);
+        long cursor = first.path("nextBefore").asLong();
+        assertThat(cursor).isEqualTo(first.path("items").get(49).path("id").asLong()).isGreaterThan(old);
+        var next = json.readTree(mappingRequest("GET", filters + "&before=" + cursor, null, admin).get().body());
+        assertThat(next.path("items")).hasSize(1);
+        assertThat(next.path("items").get(0).path("id").asLong()).isEqualTo(old);
+        assertThat(next.path("nextBefore").isNull()).isTrue();
+
+        var exactly50 = json.readTree(mappingRequest("GET", filters + "-current-", null, admin).get().body());
+        assertThat(exactly50.path("items")).hasSize(50);
+        assertThat(exactly50.path("nextBefore").isNull()).isTrue();
+        String title = java.net.URLEncoder.encode("nHÀ PHÂN TÍCH " + keyword, java.nio.charset.StandardCharsets.UTF_8);
+        var byTitle = json.readTree(mappingRequest("GET", endpoint +
+                "?provider=ONET&kind=OCCUPATION&status=PENDING&q=" + title, null, admin).get().body());
+        assertThat(byTitle.path("items")).hasSize(1);
+        assertThat(byTitle.path("items").get(0).path("source_name").asText()).isEqualTo("Nhà phân tích " + keyword);
+        var legacy = mappingRequest("GET", "/api/v1/admin/data-sync/observations", null, admin).get();
+        assertThat(json.readTree(legacy.body()).isArray()).isTrue();
+        String summaryEndpoint = "/api/v1/admin/data-sync/observations/summary";
+        assertThat(mappingRequest("GET", summaryEndpoint, null, null).get().statusCode()).isEqualTo(401);
+        assertThat(mappingRequest("GET", summaryEndpoint, null, candidate).get().statusCode()).isEqualTo(403);
+        var summary = json.readTree(mappingRequest("GET", summaryEndpoint, null, admin).get().body());
+        assertThat(summary.path("total").asLong()).isGreaterThanOrEqualTo(54);
+        assertThat(summary.path("pending").asLong()).isGreaterThanOrEqualTo(53);
+        assertThat(summary.path("rejected").asLong()).isGreaterThanOrEqualTo(1);
+
+        String reject = "/api/v1/admin/data-sync/observations/bulk-reject";
+        String valid = json.writeValueAsString(Map.of("ids", List.of(old)));
+        String mixed = json.writeValueAsString(Map.of("ids", List.of(old, Long.MAX_VALUE)));
+        assertThat(mappingRequest("POST", reject, valid, null).get().statusCode()).isEqualTo(401);
+        assertThat(mappingRequest("POST", reject, valid, candidate).get().statusCode()).isEqualTo(403);
+        assertThat(mappingRequest("POST", reject, mixed, admin).get().statusCode()).isEqualTo(409);
+        assertThat(db.queryForObject("select status from data_sync_observations where id=?", String.class, old))
+                .isEqualTo("PENDING");
+        String auditCount = "select count(*) from admin_audit_events where action_code='DATA_SYNC_OBSERVATION_REJECTED'"
+                + " and target_id=? and actor_id=?";
+        assertThat(db.queryForObject(auditCount, Long.class, Long.toString(old), admin.getId())).isZero();
+        var rejected = mappingRequest("POST", reject, valid, admin).get();
+        assertThat(rejected.statusCode()).isEqualTo(200);
+        assertThat(json.readTree(rejected.body()).path("rejected").asInt()).isEqualTo(1);
+        assertThat(db.queryForObject(auditCount, Long.class, Long.toString(old), admin.getId())).isEqualTo(1L);
+    }
+
     private User qaAdmin() {
         return users.save(new User("sync-" + UUID.randomUUID() + "@test.invalid", "unused-test-hash",
                 "Admin kiểm thử", Role.ROLE_ADMIN));
@@ -183,11 +409,10 @@ class DataSyncPostgresIT {
     private CompletableFuture<HttpResponse<String>> mappingRequest(String method, String path, String body, User admin) {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .timeout(Duration.ofSeconds(10))
-                .header("Authorization", "Bearer " + tokens.generateToken(admin))
                 .header("Content-Type", "application/json")
-                .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body))
-                .build();
-        return HttpClient.newHttpClient().sendAsync(request, HttpResponse.BodyHandlers.ofString());
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+        if (admin != null) request.header("Authorization", "Bearer " + tokens.generateToken(admin));
+        return HttpClient.newHttpClient().sendAsync(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     @Test
@@ -201,7 +426,7 @@ class DataSyncPostgresIT {
         assertThat(flyway.info().applied())
                 .filteredOn(migration -> migration.getVersion() != null)
                 .extracting(migration -> migration.getVersion().getVersion())
-                .contains("8", "9", "10", "11");
+                .contains("8", "9", "10", "11", "15", "16");
         flyway.validate();
         var source = new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password);
         var db = new JdbcTemplate(source);
@@ -227,7 +452,7 @@ class DataSyncPostgresIT {
     }
 
     @Test
-    void upgradesV7ThroughV11AndPreservesCatalogAndApprovedObservation() throws Exception {
+    void upgradesV7ThroughV16AndPreservesCatalogAndApprovedObservation() throws Exception {
         String url = ciUrl();
         String user = System.getenv("AUTH_TEST_DATABASE_USER"), password = System.getenv("AUTH_TEST_DATABASE_PASSWORD");
         String schema = "sync_" + UUID.randomUUID().toString().replace("-", "");
@@ -239,6 +464,22 @@ class DataSyncPostgresIT {
         assertThat(base.target("8").load().migrate().migrationsExecuted).isEqualTo(1);
         assertThat(base.target("9").load().migrate().migrationsExecuted).isEqualTo(1);
         assertThat(base.target("10").load().migrate().migrationsExecuted).isEqualTo(1);
+        long oldRun = db.queryForObject("""
+                insert into data_sync_runs(provider,status,requested_by) values('TEST','SUCCESS','QA trước V16')
+                returning id
+                """, Long.class);
+        db.update("""
+                insert into data_sync_observations(run_id,provider,kind,source_url,external_id,source_version,status,payload)
+                values(?,'TEST','OCCUPATION','https://example.invalid/taxonomy','pre-v15','1','APPROVED','{}')
+                """, oldRun);
+        var lmiBeforeUpgrade = db.queryForList("select * from market_demand_indicators order by id");
+        var next = base.target("16").load();
+        assertThat(next.migrate().migrationsExecuted).isEqualTo(6);
+        next.validate();
+        assertThat(db.queryForList("select * from market_demand_indicators order by id")).isEqualTo(lmiBeforeUpgrade);
+        assertThat(catalog(db)).isEqualTo(occupations);
+        assertThat(db.queryForObject("select status from data_sync_observations where run_id=?", String.class, oldRun))
+                .isEqualTo("APPROVED");
         var good = new SyncProvider.Observation("OCCUPATION", URI.create("https://example.invalid/taxonomy"),
                 "11-1011.00", "1", null, null, null, Map.of("title", "Fixture"));
         var started = new CountDownLatch(1);
@@ -251,7 +492,8 @@ class DataSyncPostgresIT {
             disabled.scheduled();
             assertThat(disabled.submit("TEST", "Kiểm thử")).isFalse();
             assertThat(disabled.overview().nextRun()).isNull();
-            assertThat(disabled.overview().runs()).isEmpty();
+            assertThat(disabled.overview().runs()).singleElement()
+                    .satisfies(row -> assertThat(row.get("id")).isEqualTo(oldRun));
             assertThat(service.overview().nextRun()).isAfter(java.time.Instant.now());
             assertThat(service.submit("TEST", "Kiểm thử")).isTrue();
             assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
@@ -276,13 +518,8 @@ class DataSyncPostgresIT {
             assertThat(service.overview().runs().get(0)).containsEntry("status", "FAILED");
             assertThat(service.observations("PENDING", Long.MAX_VALUE)).isEmpty();
             var approved = service.observations("APPROVED", Long.MAX_VALUE);
-            assertThat(approved).hasSize(1);
-            var lmi = db.queryForList("select * from market_demand_indicators order by id");
-            var next = base.target("11").load();
-            assertThat(next.migrate().migrationsExecuted).isEqualTo(1);
-            next.validate();
-            assertThat(service.observations("APPROVED", Long.MAX_VALUE)).isEqualTo(approved);
-            assertThat(db.queryForList("select * from market_demand_indicators order by id")).isEqualTo(lmi);
+            assertThat(approved).hasSize(2);
+            assertThat(db.queryForList("select * from market_demand_indicators order by id")).isEqualTo(lmiBeforeUpgrade);
             assertThat(catalog(db)).isEqualTo(occupations);
         } finally { service.stop(); disabled.stop(); }
     }
