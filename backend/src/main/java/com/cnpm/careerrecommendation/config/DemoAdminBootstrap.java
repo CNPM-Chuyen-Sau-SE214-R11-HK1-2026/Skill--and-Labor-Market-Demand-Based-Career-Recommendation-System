@@ -48,7 +48,7 @@ class DemoAdminBootstrap implements ApplicationRunner {
                     on conflict do nothing
                     """, EMAIL, passwords.encode(password), "Quản trị viên demo");
         }
-        if (users.findByEmailIgnoreCase(EMAIL).filter(user -> user.isActive()
+        if (users.findByEmailIgnoreCase(EMAIL).filter(user -> user.isActive() && user.isVerified()
                 && user.getRole() == User.ROLE_ADMIN
                 && passwords.matches(password, user.getPasswordHash())).isEmpty()) {
             throw new IllegalStateException("Tài khoản admin.demo@example.com đang xung đột. "

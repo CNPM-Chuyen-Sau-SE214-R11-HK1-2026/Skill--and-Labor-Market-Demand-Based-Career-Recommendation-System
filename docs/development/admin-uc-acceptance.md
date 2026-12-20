@@ -1,4 +1,8 @@
-# Ma trận nghiệm thu Admin · UC-26, UC-27, UC-30, UC-31
+# Ma trận nghiệm thu Admin · UC-26, UC-27, UC-29, UC-30
+
+Theo đặc tả 30 ca sử dụng, báo cáo chuyển sang UC-29 và audit chuyển sang UC-30.
+Các mã nằm trong tiêu đề, bằng chứng và trích dẫn PR lịch sử bên dưới vẫn phản ánh
+đặc tả tại thời điểm kiểm thử. UC-25 và UC-28 chỉ được kiểm tra tích hợp.
 
 - **Phụ trách** · Đoàn Việt Khang
 - **Nhánh** · `feat/admin-uc-completion`, bắt đầu từ `f8b1766` của PR #38. Mốc `main` nghiệm thu cuối là `2da9a01`, đã chứa PR #38 và PR #39.

@@ -77,3 +77,16 @@ python frontend/tests/admin-publication-live.py <onet-30-3-zip> <local-log-path>
 Đặt `PGPASSWORD` của PostgreSQL kiểm thử trong phiên terminal. Bỏ `--techjobs` để
 dùng fixture LMI khi nguồn ngoài không khả dụng. Script tạo một DB thử nghiệm riêng.
 Khi thí điểm thủ công, hoàn tác từ lịch sử xuất bản theo thứ tự mới nhất trước.
+
+### Giữ dữ liệu đã xuất bản trong demo
+
+Khởi động Compose demo với `-VerifiedData` hoặc `-TechJobs` theo README. Script
+`scripts/publish-demo-onet.py` chỉ ghi vào dự án `careerrec-local-demo` sau khi đối
+chiếu project, profile, cổng, DB và SHA-256 gói. Lô nhỏ chỉ chứa hai nghề có mã
+và nghĩa khớp trực tiếp. Lượt chạy thứ hai đối chiếu nội dung và ánh xạ đang có.
+Mâu thuẫn, dữ liệu bị từ chối và preview không hợp lệ làm dừng lượt xử lý.
+
+Khi thêm `--techjobs`, script gọi bộ thu hiện có và chỉ công bố quan sát đủ dữ
+liệu thuộc phạm vi thí điểm đã cấu hình. Chỉ số đã công bố còn trong DB khi
+nguồn lỗi. Ứng dụng tiếp tục áp dụng quy tắc suy giảm theo tuổi quan sát.
+Dùng DB QA khác khi thử hoàn tác.

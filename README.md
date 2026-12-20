@@ -304,3 +304,23 @@ Profile `local-demo` yêu cầu cấu hình độc lập và đúng tên DB demo
 production sử dụng Compose chuẩn và không truyền cấu hình thông tin đăng nhập demo.
 Xem [hướng dẫn dữ liệu nguồn](docs/development/data-sync.md) để thẩm định và xuất bản
 một lô có bằng chứng trước khi trình diễn.
+
+### Nạp lô dữ liệu đã đối chiếu
+
+Tải gói [O*NET 30.3 chính thức](https://www.onetcenter.org/dl_files/database/db_30_3_text.zip).
+Chạy trên dự án Compose demo mặc định:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-demo.ps1 -Build -TechJobs
+python scripts/publish-demo-onet.py .\db_30_3_text.zip --techjobs
+```
+
+Script hỏi mật khẩu Admin demo, kiểm tra SHA-256, nhập lô đã đối chiếu và sử dụng
+API duyệt/xem trước/xuất bản. Dữ liệu xuất bản được giữ trong volume demo. Chạy lại
+giữ nguyên ID và các lượt đã xuất bản của ngày hiện tại. Có thể chạy `-VerifiedData`
+và bỏ `--techjobs` nếu chỉ cần O*NET. TechJobs là mẫu tin tuyển dụng HCMC trong bảy
+ngày với mốc tham chiếu thí điểm. Khi nguồn không đủ dữ liệu, script giữ các lượt
+đã công bố và báo lỗi.
+
+Theo đặc tả 30 ca sử dụng, phạm vi Admin bàn giao là **UC-26 Danh mục**,
+**UC-27 LMI**, **UC-29 Báo cáo** và **UC-30 Audit**.
