@@ -7,7 +7,11 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.cnpm.careerrecommendation.common.entity.CompanyEntity;
+import com.cnpm.careerrecommendation.common.entity.JobPostingEntity;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
+import com.cnpm.careerrecommendation.common.repository.CompanyRepository;
+import com.cnpm.careerrecommendation.common.repository.JobPostingRepository;
 import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService;
 import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.ModerationDecisionRequest;
 import java.util.Optional;
