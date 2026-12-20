@@ -235,6 +235,8 @@ try {
         fullName = 'W3 Test Candidate'
     }
     Assert-Status 'Register candidate' $register 201
+    python -B -c "import runpy, sys; runpy.run_path(sys.argv[1])['verify_test_email'](sys.argv[2])" (Join-Path $PSScriptRoot 'test-week4-e2e.py') $email
+    if ($LASTEXITCODE -ne 0) { throw 'Temporary user email verification failed' }
 
     $login = Invoke-Api 'POST' '/api/v1/auth/login' @{
         email = $email
@@ -316,6 +318,8 @@ try {
     }
 
     Assert-Status 'Register temporary admin identity' $adminRegister 201
+    python -B -c "import runpy, sys; runpy.run_path(sys.argv[1])['verify_test_email'](sys.argv[2])" (Join-Path $PSScriptRoot 'test-week4-e2e.py') $adminEmail
+    if ($LASTEXITCODE -ne 0) { throw 'Temporary user email verification failed' }
 
     $promotedId = Invoke-DbSql (
         "UPDATE users SET role = 'ROLE_ADMIN' " +

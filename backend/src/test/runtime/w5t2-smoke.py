@@ -27,6 +27,7 @@ def main():
                 "email": email, "password": password, "fullName": "W5-T2 smoke"})
             check("Register candidate " + suffix, status == 201)
             users.append(email)
+            e2e.verify_test_email(email)
         tokens = []
         for email in users:
             status, result = api("POST", "/api/v1/auth/login", payload={"email": email, "password": password})

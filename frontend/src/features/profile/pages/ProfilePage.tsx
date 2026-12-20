@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useLocation, useNavigate } from 'react-router-dom';
+import CvPanel from '../components/CvPanel';
 import { Alert } from '../../../components/common/Alert';
 import { Button } from '../../../components/common/Button';
 import { LoadingSpinner } from '../../../components/common/LoadingSpinner';
@@ -300,6 +301,7 @@ export const ProfilePage: React.FC = () => {
               onSubmit={handleProfileSave}
             />
           )}
+          <CvPanel />
         </section>
 
         {/* Right Column: Skill Selector & Candidate Skills List */}

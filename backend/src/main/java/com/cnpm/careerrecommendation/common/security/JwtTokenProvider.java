@@ -34,7 +34,7 @@ public class JwtTokenProvider {
 
     public String generateToken(User user) {
         Instant now = Instant.now();
-        return Jwts.builder().subject(user.getEmail())
+        return Jwts.builder().subject(user.getEmail()).claim("ver", user.getSessionVersion())
                 .claim("userId", user.getId()).claim("role", user.getRole().name())
                 .issuedAt(Date.from(now)).expiration(Date.from(now.plusMillis(expirationMs)))
                 .signWith(key, Jwts.SIG.HS256).compact();
@@ -61,7 +61,7 @@ public class JwtTokenProvider {
         } catch (IllegalArgumentException | NullPointerException ex) {
             throw new MalformedJwtException("Invalid role claim");
         }
-        return new AuthenticatedUser(((Number) rawId).longValue(), claims.getSubject(), role);
+        return new AuthenticatedUser(((Number) rawId).longValue(), claims.getSubject(), role, claims.get("ver", Integer.class) == null ? 0 : claims.get("ver", Integer.class));
     }
 
     public long getExpiresInSeconds() { return expirationMs / 1000; }

@@ -55,7 +55,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             User user = users.findById(identity.userId())
                     .orElseThrow(() -> new BadCredentialsException("Invalid user"));
             // Database is authoritative: disabling or changing a role invalidates old tokens immediately.
-            if (!user.isActive() || !user.getEmail().equals(identity.email()) || user.getRole() != identity.role()) {
+            if (!user.isVerified() || user.getSessionVersion()!=identity.version() || !user.isActive() || !user.getEmail().equals(identity.email()) || user.getRole() != identity.role()) {
                 throw new BadCredentialsException("Stale identity");
             }
             var authentication = new UsernamePasswordAuthenticationToken(identity, null,

@@ -175,6 +175,7 @@ def register_candidate(email, password):
         and data["id"] > 0
     )
 
+    w4.verify_test_email(email)
     login = expect(
         "Login temporary W5 candidate",
         api(

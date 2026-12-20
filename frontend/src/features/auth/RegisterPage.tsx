@@ -67,10 +67,7 @@ export const RegisterPage: React.FC = () => {
         phone: phone.trim() || undefined,
       });
 
-      setSuccessMessage('Đăng ký tài khoản thành công! Đang chuyển đến trang đăng nhập...');
-      redirectTimerRef.current = window.setTimeout(() => {
-        navigate('/login', { state: location.state });
-      }, 1500);
+      navigate('/verify', { replace: true, state: { email: email.trim() } });
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         const errorData = err.response?.data as ApiErrorResponse | undefined;
