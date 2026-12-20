@@ -9,6 +9,7 @@ import { DashboardPage } from '../pages/candidate/DashboardPage';
 import { NotFoundPage } from './NotFoundPage';
 import { RouteErrorPage } from './GlobalErrorBoundary';
 import { ProtectedRoute } from './ProtectedRoute';
+import { ROLE_ADMIN, ROLE_CANDIDATE } from './roleRouting';
 import { ActivityObserver } from '../features/admin/activityObserver';
 import type { UserRole } from '../types/auth';
 
@@ -91,7 +92,7 @@ export const router = createBrowserRouter([
           {
             path: 'dashboard',
             element: (
-              <ProtectedRoute roles={['ROLE_CANDIDATE', 'ROLE_ADMIN']}>
+              <ProtectedRoute roles={[ROLE_CANDIDATE]} redirectOnRoleMismatch>
                 <DashboardPage />
               </ProtectedRoute>
             ),
@@ -103,7 +104,7 @@ export const router = createBrowserRouter([
       {
         path: 'admin',
         element: (
-          <ProtectedRoute roles={['ROLE_ADMIN']}>
+          <ProtectedRoute roles={[ROLE_ADMIN]}>
             <AdminLayout />
           </ProtectedRoute>
         ),

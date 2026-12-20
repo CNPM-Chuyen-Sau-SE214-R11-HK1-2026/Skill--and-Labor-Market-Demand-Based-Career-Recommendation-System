@@ -1,15 +1,18 @@
 package com.cnpm.careerrecommendation.module.recommendation.service;
 
 import com.cnpm.careerrecommendation.common.dto.PageResponse;
+import com.cnpm.careerrecommendation.common.entity.User;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.common.exception.ResourceNotFoundException;
-import com.cnpm.careerrecommendation.common.repository.UserRepository;
 import com.cnpm.careerrecommendation.entity.*;
+import com.cnpm.careerrecommendation.module.lmi.dto.MarketEvidence;
 import com.cnpm.careerrecommendation.module.recommendation.dto.*;
 import com.cnpm.careerrecommendation.repository.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -29,6 +32,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class RecommendationServiceImpl implements RecommendationService {
   private static final Logger LOG = LoggerFactory.getLogger(RecommendationServiceImpl.class);
   private static final String FORMULA = "0.6 * SkillMatch + 0.3 * DemandScore + 0.1 * PrefMatch";
+  private static final String SNAPSHOT_FIELD_LIMIT = "limit";
+  private static final String SNAPSHOT_FIELD_USER_SKILL_IDS = "userSkillIds";
+  private static final String SNAPSHOT_FIELD_TOP_RECOMMENDATIONS = "topRecommendations";
+  private static final String SNAPSHOT_FIELD_RANK = "rank";
+  private static final String SNAPSHOT_FIELD_OCCUPATION_ID = "occupationId";
+  private static final String SNAPSHOT_FIELD_FINAL_SCORE = "finalScore";
+  private static final String SNAPSHOT_FIELD_FINGERPRINT = "fingerprint";
   private static final int MAX_HISTORY_PAGE_SIZE = 100;
   private static final Sort HISTORY_SORT =
       Sort.by(Sort.Order.desc("recommendationDate"), Sort.Order.desc("id"));
@@ -39,8 +49,9 @@ public class RecommendationServiceImpl implements RecommendationService {
   private final OccupationSkillRepository occupationSkills;
   private final MarketDemandIndicatorRepository indicators;
   private final RecommendationLogRepository logs;
-  private final UserRepository users;
+  private final EntityManager entityManager;
   private final ObjectMapper mapper;
+  private final RecommendationSnapshotFingerprint fingerprintCalculator;
 
   public RecommendationServiceImpl(
       RecommendationEngine engine,
@@ -50,7 +61,7 @@ public class RecommendationServiceImpl implements RecommendationService {
       OccupationSkillRepository occupationSkills,
       MarketDemandIndicatorRepository indicators,
       RecommendationLogRepository logs,
-      UserRepository users,
+      EntityManager entityManager,
       ObjectMapper mapper) {
     this.engine = engine;
     this.userSkills = userSkills;
@@ -59,8 +70,9 @@ public class RecommendationServiceImpl implements RecommendationService {
     this.occupationSkills = occupationSkills;
     this.indicators = indicators;
     this.logs = logs;
-    this.users = users;
+    this.entityManager = entityManager;
     this.mapper = mapper;
+    this.fingerprintCalculator = new RecommendationSnapshotFingerprint(mapper);
   }
 
   @Override
@@ -147,38 +159,54 @@ public class RecommendationServiceImpl implements RecommendationService {
                   + " and "
                   + RecommendationEngine.round1(score.preferenceMatchPct())
                   + ".",
-              com.cnpm.careerrecommendation.module.lmi.dto.MarketEvidence.describe(score.indicator(),
-                  profile == null ? null : profile.getPreferredLocation())));
+              MarketEvidence.describe(score.indicator(), profile)));
     }
-    if (recordHistory && !ranked.isEmpty()) saveLog(userId, limit, mine, ranked);
+    if (recordHistory && !ranked.isEmpty()) saveLog(userId, limit, mine, profile, ranked);
     return result;
   }
 
   private void saveLog(
-      Long userId, int limit, List<UserSkill> mine, List<RecommendationEngine.Ranked> ranked) {
+      Long userId,
+      int limit,
+      List<UserSkill> mine,
+      CandidateProfile profile,
+      List<RecommendationEngine.Ranked> ranked) {
+    // Serialize history deduplication per user within the active write transaction.
+    User owner = entityManager.find(User.class, userId, LockModeType.PESSIMISTIC_WRITE);
+    if (owner == null) {
+      throw new ApiException(HttpStatus.UNAUTHORIZED, null, "Tài khoản không còn tồn tại.");
+    }
+    String fingerprint = fingerprintCalculator.compute(limit, mine, profile, ranked);
+    Optional<RecommendationLog> latestLog =
+        logs.findFirstByUserIdOrderByRecommendationDateDescIdDesc(userId);
+    if (latestLog.isPresent() && isSameSnapshot(latestLog.get(), fingerprint)) {
+      return;
+    }
     var first = ranked.get(0);
     int matched = (int) matchedRequiredSkills(mine, first.skills());
     int requiredCount = requiredSkills(first.skills()).size();
     Map<String, Object> snapshot = new LinkedHashMap<>();
-    snapshot.put("limit", limit);
-    snapshot.put("userSkillIds", mine.stream().map(s -> s.getSkill().getId()).toList());
+    snapshot.put(SNAPSHOT_FIELD_LIMIT, limit);
     snapshot.put(
-        "topRecommendations",
-        ranked.stream()
-            .map(
-                r ->
-                    Map.of(
-                        "rank",
-                        ranked.indexOf(r) + 1,
-                        "occupationId",
-                        r.occupation().getId(),
-                        "finalScore",
-                        RecommendationEngine.round1(r.score().finalScore())))
-            .toList());
+        SNAPSHOT_FIELD_USER_SKILL_IDS, mine.stream().map(s -> s.getSkill().getId()).toList());
+    List<Map<String, Object>> topRecommendations = new ArrayList<>(ranked.size());
+    for (int i = 0; i < ranked.size(); i++) {
+      var r = ranked.get(i);
+      topRecommendations.add(
+          Map.of(
+              SNAPSHOT_FIELD_RANK,
+              i + 1,
+              SNAPSHOT_FIELD_OCCUPATION_ID,
+              r.occupation().getId(),
+              SNAPSHOT_FIELD_FINAL_SCORE,
+              RecommendationEngine.round1(r.score().finalScore())));
+    }
+    snapshot.put(SNAPSHOT_FIELD_TOP_RECOMMENDATIONS, topRecommendations);
+    snapshot.put(SNAPSHOT_FIELD_FINGERPRINT, fingerprint);
     try {
-      logs.save(
+      logs.saveAndFlush(
           new RecommendationLog(
-              users.getReferenceById(userId),
+              owner,
               first.occupation(),
               BigDecimal.valueOf(RecommendationEngine.clamp(first.score().finalScore()))
                   .setScale(2, RoundingMode.HALF_UP),
@@ -187,6 +215,18 @@ public class RecommendationServiceImpl implements RecommendationService {
     } catch (JsonProcessingException e) {
       throw new IllegalStateException("Could not serialize recommendation audit snapshot", e);
     }
+  }
+
+  private boolean isSameSnapshot(RecommendationLog latestLog, String currentFingerprint) {
+    JsonNode previous = parseSnapshot(latestLog.getId(), latestLog.getInputSnapshotJson());
+    if (previous == null || !previous.isObject()) {
+      return false;
+    }
+    JsonNode fingerprintNode = previous.get(SNAPSHOT_FIELD_FINGERPRINT);
+    if (fingerprintNode == null || !fingerprintNode.isTextual()) {
+      return false;
+    }
+    return currentFingerprint.equals(fingerprintNode.asText());
   }
 
   @Override

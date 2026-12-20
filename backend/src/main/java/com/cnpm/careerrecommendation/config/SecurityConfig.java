@@ -78,8 +78,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/code", "/api/v1/auth/confirm").permitAll()
                         .requestMatchers("/api/v1/activity/heartbeat").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/activity/admin-summary").hasRole("ADMIN")
-                        // Public taxonomy GETs
-                        .requestMatchers(HttpMethod.GET, "/api/v1/occupations/**", "/api/v1/skills").permitAll()
+                        // Public taxonomy and location GETs
+                        .requestMatchers(HttpMethod.GET, "/api/v1/occupations/**", "/api/v1/skills", "/api/v1/locations/**").permitAll()
                         // Candidate-only job recommendation MUST precede public GET /api/v1/jobs/*
                         .requestMatchers(HttpMethod.GET, "/api/v1/jobs/recommended").hasRole("CANDIDATE")
                         // Public job discovery, filter options, and single-segment job detail (malformed IDs reach controller -> 400)

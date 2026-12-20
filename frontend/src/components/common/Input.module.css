@@ -26,7 +26,7 @@
 .input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .inputError {
@@ -35,7 +35,7 @@
 
 .inputError:focus {
   border-color: var(--color-error);
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+  box-shadow: 0 0 0 3px var(--color-error-ring);
 }
 
 .errorMessage {
@@ -49,6 +49,38 @@
   font-size: 0.8125rem;
   color: var(--color-text-muted);
 }
-.fieldRow { display:flex;align-items:stretch;gap:8px; }
-.fieldRow input { min-width:0;min-height:44px; }
-.fieldRow button { cursor:pointer;min-width:54px;background:white;color:var(--color-primary);border:1px solid var(--color-border);border-radius:var(--radius-md); }
+
+.fieldRow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.fieldRow input {
+  min-width: 0;
+  min-height: 44px;
+}
+
+.fieldRow button {
+  cursor: pointer;
+  min-width: 56px;
+  padding: 0 var(--spacing-sm);
+  background: var(--color-bg-alt);
+  color: var(--color-text-main);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.fieldRow button:hover:not(:disabled) {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.fieldRow button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

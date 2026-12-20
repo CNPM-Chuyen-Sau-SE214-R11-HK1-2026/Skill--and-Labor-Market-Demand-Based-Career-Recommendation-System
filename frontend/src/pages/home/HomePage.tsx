@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import {
+  ADMIN_HOME_PATH,
+  CANDIDATE_HOME_PATH,
+  ROLE_ADMIN,
+  ROLE_CANDIDATE,
+} from '../../routes/roleRouting';
 import { getOccupationGroups, getOccupations } from '../../features/occupations/services/occupationService';
 import type { OccupationGroupOption, OccupationSummary } from '../../features/occupations/types/occupation.types';
 import { SaveOccupationButton } from '../../features/profile/components/SaveOccupationButton';
@@ -8,31 +14,22 @@ import { ComparisonChoice } from '../../features/recommendations/components/Comp
 import { useCandidateProfile } from '../../features/profile/hooks/useCandidateProfile';
 import { useCandidateSkills } from '../../features/profile/hooks/useCandidateSkills';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { formatPercent, formatScore, formatVndRange } from '../../utils/formatters';
+import { formatWorkModeLabel, getProficiencyLabel } from '../../utils/labels';
+import {
+  filterWheelRows,
+  getSafeWheelIndex,
+  getWheelDisplayIndices,
+  INITIAL_TAXONOMY_WHEEL_STATE,
+  resolveTaxonomyWheelTargetPath,
+  selectTaxonomyWheelIndex,
+  stepTaxonomyWheel,
+  switchTaxonomyWheelMode,
+  updateTaxonomyWheelInput,
+  type TaxonomyWheelState,
+  type WheelRow,
+} from './taxonomyWheel';
 import styles from './HomePage.module.css';
-
-const currencyFormatter = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
-
-function formatSalaryRange(min: number | null, max: number | null): string {
-  if (min === null && max === null) return 'Chưa có mức lương';
-  if (min !== null && max !== null) {
-    return `${currencyFormatter.format(min / 1_000_000)}–${currencyFormatter.format(max / 1_000_000)} triệu VND`;
-  }
-  const single = min ?? max ?? 0;
-  return `${currencyFormatter.format(single / 1_000_000)} triệu VND`;
-}
-
-function formatWorkMode(mode: string | null | undefined): string {
-  switch (mode) {
-    case 'ONSITE':
-      return 'Tại văn phòng';
-    case 'HYBRID':
-      return 'Hybrid';
-    case 'REMOTE':
-      return 'Làm việc từ xa';
-    default:
-      return 'Chưa chọn';
-  }
-}
 
 function CandidateProfilePreview({ fullName }: { fullName: string }) {
   const profileState = useCandidateProfile();
@@ -40,10 +37,11 @@ function CandidateProfilePreview({ fullName }: { fullName: string }) {
   return <ProfilePreview fullName={fullName} profileState={profileState} skillState={skillState} />;
 }
 
-function ProfilePreview({ fullName, profileState, skillState }: {
+function ProfilePreview({ fullName, profileState, skillState, isAdmin = false }: {
   fullName?: string;
   profileState?: ReturnType<typeof useCandidateProfile>;
   skillState?: ReturnType<typeof useCandidateSkills>;
+  isAdmin?: boolean;
 }) {
   const isCandidate = !!profileState;
   const profile = profileState?.profile;
@@ -52,7 +50,7 @@ function ProfilePreview({ fullName, profileState, skillState }: {
   const skillsReady = skillState && !skillState.isLoading && !skillState.error;
   const profileSummary = !profileReady ? null : profileState.isNewProfile
     ? 'Bạn chưa tạo hồ sơ cá nhân.'
-    : `${profile?.headline || 'Chưa cập nhật tiêu đề'} · ${profile?.yearsOfExperience ?? 0} năm kinh nghiệm`;
+    : `${profile?.headline || 'Chưa cập nhật tiêu đề'} · ${formatScore(profile?.yearsOfExperience ?? 0)} năm kinh nghiệm`;
   return (
     <article className={styles.cvCard} aria-label="Tóm tắt không gian hồ sơ ứng viên">
       <div className={styles.cvHead}>
@@ -89,14 +87,14 @@ function ProfilePreview({ fullName, profileState, skillState }: {
           </div>
           <div>
             <dt>Hình thức làm việc</dt>
-            <dd>{isCandidate ? formatWorkMode(profile?.workMode) : 'Hybrid'}</dd>
+            <dd>{isCandidate ? formatWorkModeLabel(profile?.workMode) : 'Linh hoạt (Hybrid)'}</dd>
           </div>
           <div>
             <dt>Mức lương kỳ vọng</dt>
             <dd>
               {isCandidate
-                ? formatSalaryRange(profile?.expectedSalaryMin ?? null, profile?.expectedSalaryMax ?? null)
-                : '15–25 triệu VND'}
+                ? formatVndRange(profile?.expectedSalaryMin ?? null, profile?.expectedSalaryMax ?? null, 'VND', 'Chưa có mức lương')
+                : '15–25 triệu ₫'}
             </dd>
           </div>
           <div>
@@ -123,7 +121,7 @@ function ProfilePreview({ fullName, profileState, skillState }: {
               skills.length > 0 ? (
                 skills.slice(0, 6).map((s) => (
                   <span key={s.skillId} className={styles.cvChip}>
-                    {s.skillName} · {s.proficiencyLevel}
+                    {s.skillName} · {getProficiencyLabel(s.proficiencyLevel)}
                   </span>
                 ))
               ) : (
@@ -142,9 +140,13 @@ function ProfilePreview({ fullName, profileState, skillState }: {
       </div>
 
       <div className={styles.cvFoot}>
-        <Link to={isCandidate ? '/recommendations' : '/login'}>
-          {isCandidate ? 'Xem gợi ý phù hợp →' : 'Đăng nhập để trải nghiệm →'}
-        </Link>
+        {isCandidate ? (
+          <Link to="/recommendations">Xem gợi ý phù hợp →</Link>
+        ) : isAdmin ? (
+          <Link to={ADMIN_HOME_PATH}>Vào trang quản trị →</Link>
+        ) : (
+          <Link to="/login">Đăng nhập để trải nghiệm →</Link>
+        )}
       </div>
     </article>
   );
@@ -152,8 +154,10 @@ function ProfilePreview({ fullName, profileState, skillState }: {
 
 export const HomePage: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
-  const isCandidate = isAuthenticated && user?.role === 'ROLE_CANDIDATE';
+  const isCandidate = isAuthenticated && user?.role === ROLE_CANDIDATE;
+  const isAdmin = isAuthenticated && user?.role === ROLE_ADMIN;
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [query, setQuery] = useState('');
   const [selectedGroupId, setSelectedGroupId] = useState('');
@@ -163,9 +167,8 @@ export const HomePage: React.FC = () => {
   const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
-  const [wheelMode, setWheelMode] = useState<'groups' | 'occupations'>('groups');
-  const [wheelIndex, setWheelIndex] = useState(0);
-  const [roleLookup, setRoleLookup] = useState('');
+  const [wheelState, setWheelState] = useState<TaxonomyWheelState>(INITIAL_TAXONOMY_WHEEL_STATE);
+  const { mode: wheelMode, activeIndex: wheelIndex, inputValue: roleLookup, filterQuery } = wheelState;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -195,7 +198,7 @@ export const HomePage: React.FC = () => {
 
   const featuredOccupations = useMemo(() => occupations.slice(0, 4), [occupations]);
 
-  const wheelRows = useMemo(() => {
+  const allWheelRows = useMemo<WheelRow[]>(() => {
     if (wheelMode === 'groups') {
       return groups.map((g) => ({ id: g.id, label: g.name, sub: 'Nhóm nghề nghiệp' }));
     }
@@ -206,11 +209,20 @@ export const HomePage: React.FC = () => {
     }));
   }, [wheelMode, groups, occupations]);
 
-  const safeWheelIndex = wheelRows.length > 0 ? ((wheelIndex % wheelRows.length) + wheelRows.length) % wheelRows.length : 0;
+  const wheelRows = useMemo(
+    () => filterWheelRows(allWheelRows, filterQuery),
+    [allWheelRows, filterQuery]
+  );
+
+  const safeWheelIndex = getSafeWheelIndex(wheelIndex, wheelRows.length);
+  const activeWheelRow = wheelRows[safeWheelIndex];
+  const wheelDisplayIndices = useMemo(
+    () => getWheelDisplayIndices(safeWheelIndex, wheelRows.length),
+    [safeWheelIndex, wheelRows.length]
+  );
 
   const turnWheel = (delta: number) => {
-    if (wheelRows.length === 0) return;
-    setWheelIndex((prev) => (prev + delta + wheelRows.length) % wheelRows.length);
+    setWheelState((prev) => stepTaxonomyWheel(prev, allWheelRows, delta));
   };
 
   const handleHeroSearch = (event: React.FormEvent) => {
@@ -223,27 +235,12 @@ export const HomePage: React.FC = () => {
   };
 
   const handleWheelGo = () => {
-    if (wheelRows.length === 0) {
-      navigate('/occupations');
-      return;
-    }
-    const active = wheelRows[safeWheelIndex];
-    if (wheelMode === 'groups') {
-      navigate(`/occupations?groupId=${active.id}`);
-    } else {
-      navigate(`/occupations/${active.id}`);
-    }
+    if (!activeWheelRow) return;
+    navigate(resolveTaxonomyWheelTargetPath(wheelMode, activeWheelRow));
   };
 
   const handleLookupChange = (value: string) => {
-    setRoleLookup(value);
-    const matchedIdx = occupations.findIndex(
-      (o) => o.title.toLowerCase() === value.trim().toLowerCase()
-    );
-    if (matchedIdx >= 0) {
-      setWheelMode('occupations');
-      setWheelIndex(matchedIdx);
-    }
+    setWheelState((prev) => updateTaxonomyWheelInput(prev, allWheelRows, value));
   };
 
   return (
@@ -306,8 +303,12 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className={styles.heroActions}>
-              {isAuthenticated ? (
-                <Link to={user?.role === 'ROLE_ADMIN' ? '/admin' : '/dashboard'} className={styles.primaryLink}>
+              {isAdmin ? (
+                <Link to={ADMIN_HOME_PATH} className={styles.primaryLink}>
+                  Vào trang quản trị →
+                </Link>
+              ) : isCandidate ? (
+                <Link to={CANDIDATE_HOME_PATH} className={styles.primaryLink}>
                   Vào bảng điều khiển ({user?.fullName}) →
                 </Link>
               ) : (
@@ -384,24 +385,26 @@ export const HomePage: React.FC = () => {
                   </div>
                   <div className={styles.occTags}>
                     <span className={`${styles.tag} ${styles.tagBlue}`}>
-                      {occ.demandScore !== null ? `Nhu cầu ${occ.demandScore}/100` : 'Chưa có điểm nhu cầu'}
+                      {occ.demandScore !== null ? `Nhu cầu ${formatScore(occ.demandScore)}/100` : 'Chưa có điểm nhu cầu'}
                     </span>
                     {occ.growthRatePct !== null && (
                       <span className={`${styles.tag} ${styles.tagGreen}`}>
-                        {occ.growthRatePct >= 0 ? `+${occ.growthRatePct}%` : `${occ.growthRatePct}%`}
+                        {formatPercent(occ.growthRatePct)}
                       </span>
                     )}
                     <span className={styles.tag}>
-                      {formatSalaryRange(occ.averageSalaryMin, occ.averageSalaryMax)}
+                      {formatVndRange(occ.averageSalaryMin, occ.averageSalaryMax, 'VND', 'Chưa có mức lương')}
                     </span>
                   </div>
                   <div className={styles.occFoot}>
                     {isCandidate ? (
                       <ComparisonChoice id={occ.id} title={occ.title} />
-                    ) : (
-                      <Link to="/login" className={styles.softLink}>
+                    ) : !isAuthenticated ? (
+                      <Link to="/login" state={{ from: location }} className={styles.softLink}>
                         Đăng nhập để lưu / so sánh
                       </Link>
+                    ) : (
+                      <span />
                     )}
                     <div className={styles.occLinks}>
                       {isCandidate && <Link to={`/recommendations/${occ.id}/skill-gap`}>Xem Skill Gap</Link>}
@@ -416,18 +419,18 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Interactive Taxonomy Wheel */}
-      {wheelRows.length > 0 && (
+      {allWheelRows.length > 0 && (
         <section className={`${styles.section} ${styles.sectionAlt}`}>
           <div className={`${styles.wrap} ${styles.taxonomyGrid}`}>
             <div>
               <span className={styles.eyebrow}>KHÁM PHÁ THEO TAXONOMY</span>
-              <h2 style={{ fontSize: 'clamp(1.6rem, 3vw, 2.3rem)', lineHeight: 1.2, margin: '10px 0 12px' }}>
+              <h2 className={styles.taxonomyTitle}>
                 Chọn một hướng đi.
                 <br />
                 Tra cứu kỹ năng chuẩn hóa.
               </h2>
               <p className={styles.lead}>
-                Dùng con lăn chuột, phím mũi tên lên/xuống hoặc nhập nhanh tên nghề để xem trực tiếp trên danh mục thật.
+                Dùng phím mũi tên lên/xuống hoặc nhập nhanh tên nghề để lọc và xem trực tiếp trên danh mục thật.
               </p>
 
               <div className={styles.modeBar} role="tablist" aria-label="Chế độ duyệt danh mục">
@@ -435,10 +438,7 @@ export const HomePage: React.FC = () => {
                   type="button"
                   role="tab"
                   aria-selected={wheelMode === 'groups'}
-                  onClick={() => {
-                    setWheelMode('groups');
-                    setWheelIndex(0);
-                  }}
+                  onClick={() => setWheelState(switchTaxonomyWheelMode('groups'))}
                 >
                   Nhóm nghề nghiệp
                 </button>
@@ -446,50 +446,90 @@ export const HomePage: React.FC = () => {
                   type="button"
                   role="tab"
                   aria-selected={wheelMode === 'occupations'}
-                  onClick={() => {
-                    setWheelMode('occupations');
-                    setWheelIndex(0);
-                  }}
+                  onClick={() => setWheelState(switchTaxonomyWheelMode('occupations'))}
                 >
                   Nghề nghiệp cụ thể
                 </button>
               </div>
 
-              <div>
+              <div className={styles.wheelControlRow}>
                 <input
                   className={styles.roleInput}
-                  list="home-role-options"
+                  type="text"
                   value={roleLookup}
                   onChange={(e) => handleLookupChange(e.target.value)}
-                  placeholder="Tìm nhanh nghề nghiệp..."
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      turnWheel(-1);
+                    } else if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      turnWheel(1);
+                    } else if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleWheelGo();
+                    }
+                  }}
+                  placeholder={
+                    wheelMode === 'groups'
+                      ? 'Tìm nhanh nhóm nghề...'
+                      : 'Tìm nhanh nghề nghiệp...'
+                  }
                   aria-label="Tìm nhanh nghề nghiệp"
                 />
-                <datalist id="home-role-options">
-                  {occupations.map((o) => (
-                    <option key={o.id} value={o.title} />
-                  ))}
-                </datalist>
+                <div className={styles.wheelNavGroup} role="group" aria-label="Chuyển mục danh mục">
+                  <button
+                    type="button"
+                    className={styles.wheelNavBtn}
+                    onClick={() => turnWheel(-1)}
+                    disabled={wheelRows.length === 0}
+                    aria-label="Mục phía trên"
+                    title="Mục phía trên"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 19V5M5 12l7-7 7 7" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.wheelNavBtn}
+                    onClick={() => turnWheel(1)}
+                    disabled={wheelRows.length === 0}
+                    aria-label="Mục phía dưới"
+                    title="Mục phía dưới"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 5v14M19 12l-7 7-7-7" />
+                    </svg>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className={styles.wheelGoBtn}
+                  onClick={handleWheelGo}
+                  disabled={!activeWheelRow}
+                  aria-label={
+                    activeWheelRow
+                      ? `Xem ${activeWheelRow.label}`
+                      : 'Không có mục nào để xem'
+                  }
+                  title={
+                    activeWheelRow
+                      ? `Xem ${activeWheelRow.label}`
+                      : 'Không tìm thấy mục phù hợp'
+                  }
+                >
+                  Xem
+                </button>
               </div>
 
               <p className={styles.roleCount}>
-                {wheelMode === 'groups'
-                  ? `${groups.length} nhóm nghề nghiệp · ${occupations.length}+ nghề nổi bật`
-                  : `${safeWheelIndex + 1} / ${wheelRows.length} · ${wheelRows[safeWheelIndex]?.sub ?? ''}`}
+                {wheelRows.length === 0
+                  ? 'Không tìm thấy mục phù hợp với từ khóa vừa nhập.'
+                  : wheelMode === 'groups'
+                    ? `${safeWheelIndex + 1} / ${wheelRows.length} nhóm nghề · ${occupations.length}+ nghề nổi bật`
+                    : `${safeWheelIndex + 1} / ${wheelRows.length} · ${activeWheelRow?.sub ?? ''}`}
               </p>
-
-              <div className={styles.wheelActions}>
-                <button type="button" className={styles.wheelDeepBtn} onClick={handleWheelGo}>
-                  {wheelMode === 'groups'
-                    ? `Xem nhóm ${wheelRows[safeWheelIndex]?.label ?? ''}`
-                    : `Xem chi tiết ${wheelRows[safeWheelIndex]?.label ?? ''}`}
-                </button>
-                <button type="button" className={styles.wheelNavBtn} onClick={() => turnWheel(-1)} aria-label="Mục phía trên">
-                  ↑
-                </button>
-                <button type="button" className={styles.wheelNavBtn} onClick={() => turnWheel(1)} aria-label="Mục phía dưới">
-                  ↓
-                </button>
-              </div>
             </div>
 
             <div
@@ -502,27 +542,33 @@ export const HomePage: React.FC = () => {
                   e.preventDefault();
                   turnWheel(e.key === 'ArrowDown' ? 1 : -1);
                 } else if (e.key === 'Enter') {
+                  e.preventDefault();
                   handleWheelGo();
                 }
               }}
             >
-              {[-1, 0, 1].map((offset) => {
-                const idx = (safeWheelIndex + offset + wheelRows.length) % wheelRows.length;
-                const row = wheelRows[idx];
-                if (!row) return null;
-                return (
-                  <button
-                    key={`${wheelMode}-${row.id}-${offset}`}
-                    type="button"
-                    role="option"
-                    aria-selected={offset === 0}
-                    className={`${styles.wheelItem} ${offset === 0 ? styles.wheelSelected : styles.wheelAdjacent}`}
-                    onClick={() => setWheelIndex(idx)}
-                  >
-                    {row.label}
-                  </button>
-                );
-              })}
+              {wheelDisplayIndices.length === 0 ? (
+                <p className={styles.wheelEmpty}>Không tìm thấy mục phù hợp</p>
+              ) : (
+                wheelDisplayIndices.map(({ index: idx, isSelected }) => {
+                  const row = wheelRows[idx];
+                  if (!row) return null;
+                  return (
+                    <button
+                      key={`${wheelMode}-${row.id}-${isSelected ? 'sel' : idx}`}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      className={`${styles.wheelItem} ${isSelected ? styles.wheelSelected : styles.wheelAdjacent}`}
+                      onClick={() =>
+                        setWheelState((prev) => selectTaxonomyWheelIndex(prev, allWheelRows, idx))
+                      }
+                    >
+                      {row.label}
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>
         </section>
@@ -543,12 +589,22 @@ export const HomePage: React.FC = () => {
                 Chuẩn hóa kỹ năng cá nhân theo từ điển ESCO/O*NET, thiết lập mức lương kỳ vọng, khu vực và hình thức làm việc để làm nền tảng sinh gợi ý Top 10 và chẩn đoán Skill Gap chính xác.
               </p>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                <Link to={isCandidate ? '/profile' : '/register'} className={styles.primaryLink}>
-                  {isCandidate ? 'Mở không gian hồ sơ & CV →' : 'Tạo hồ sơ ngay →'}
-                </Link>
-                {isCandidate && (
-                  <Link to="/profile/skills" className={styles.softLink}>
-                    Cập nhật kỹ năng
+                {isAdmin ? (
+                  <Link to={ADMIN_HOME_PATH} className={styles.primaryLink}>
+                    Vào trang quản trị →
+                  </Link>
+                ) : isCandidate ? (
+                  <>
+                    <Link to="/profile" className={styles.primaryLink}>
+                      Mở hồ sơ &amp; kỹ năng →
+                    </Link>
+                    <Link to="/profile/skills" className={styles.softLink}>
+                      Cập nhật kỹ năng
+                    </Link>
+                  </>
+                ) : (
+                  <Link to="/register" className={styles.primaryLink}>
+                    Tạo hồ sơ ngay →
                   </Link>
                 )}
               </div>
@@ -557,7 +613,7 @@ export const HomePage: React.FC = () => {
             {isCandidate && user ? (
               <CandidateProfilePreview key={user.id} fullName={user.fullName} />
             ) : (
-              <ProfilePreview />
+              <ProfilePreview isAdmin={isAdmin} />
             )}
           </div>
         </div>

@@ -10,6 +10,7 @@ import com.cnpm.careerrecommendation.entity.MarketDemandIndicator;
 import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.entity.OccupationGroup;
 import com.cnpm.careerrecommendation.entity.OccupationSkill;
+import com.cnpm.careerrecommendation.module.taxonomy.dto.IndustryOccupationsResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationDetailResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationLmiHistoryPoint;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationSummaryResponse;
@@ -325,5 +326,32 @@ class TaxonomyServiceTest {
                 .thenReturn(List.of("HCMC", "NATIONAL"));
         assertEquals(List.of("HCMC", "NATIONAL"), taxonomyService.getLmiRegions(101L));
         verify(marketDemandIndicatorRepository).findDistinctRegionsByOccupationId(101L);
+    }
+
+    @Test
+    @DisplayName("getIndustriesWithOccupations groups occupations by trimmed industry, skips blanks, and sorts deterministically")
+    void getIndustriesWithOccupations_GroupsAndSorts() {
+        OccupationGroup swe = new OccupationGroup("GRP-SWE", "Kỹ thuật Phần mềm", null);
+        Occupation o1 = new Occupation("SOC-1", "Frontend Engineer", "  Công nghệ Thông tin ", swe);
+        o1.setId(2L);
+        Occupation o2 = new Occupation("SOC-2", "Backend Engineer", "Công nghệ Thông tin", swe);
+        o2.setId(1L);
+        Occupation o3 = new Occupation("SOC-3", "Accountant", "Tài chính", null);
+        o3.setId(3L);
+        Occupation blankIndustry = new Occupation("SOC-4", "Unknown", "   ", null);
+        blankIndustry.setId(4L);
+
+        when(occupationRepository.findAllWithGroup()).thenReturn(List.of(o1, o2, o3, blankIndustry));
+
+        List<IndustryOccupationsResponse> result = taxonomyService.getIndustriesWithOccupations();
+
+        assertEquals(2, result.size());
+        assertEquals("Công nghệ Thông tin", result.get(0).industry());
+        assertEquals(2, result.get(0).occupations().size());
+        assertEquals("Backend Engineer", result.get(0).occupations().get(0).title());
+        assertEquals("Kỹ thuật Phần mềm", result.get(0).occupations().get(0).groupName());
+        assertEquals("Frontend Engineer", result.get(0).occupations().get(1).title());
+        assertEquals("Tài chính", result.get(1).industry());
+        assertNull(result.get(1).occupations().get(0).groupName());
     }
 }
