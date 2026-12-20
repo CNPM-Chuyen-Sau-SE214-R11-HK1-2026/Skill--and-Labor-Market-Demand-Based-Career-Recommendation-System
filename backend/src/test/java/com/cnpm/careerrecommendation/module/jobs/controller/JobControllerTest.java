@@ -8,18 +8,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cnpm.careerrecommendation.common.dto.PageResponse;
+import com.cnpm.careerrecommendation.common.entity.Role;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.common.exception.GlobalExceptionHandler;
 import com.cnpm.careerrecommendation.common.repository.UserRepository;
+import com.cnpm.careerrecommendation.common.security.AuthenticatedUser;
 import com.cnpm.careerrecommendation.common.security.JwtTokenProvider;
 import com.cnpm.careerrecommendation.common.security.SecurityErrorHandler;
 import com.cnpm.careerrecommendation.config.CorsProperties;
 import com.cnpm.careerrecommendation.config.SecurityConfig;
 import com.cnpm.careerrecommendation.module.jobs.dto.JobDetailResponse;
 import com.cnpm.careerrecommendation.module.jobs.dto.JobFilterOptionsResponse;
+import com.cnpm.careerrecommendation.module.jobs.dto.JobRecommendationListResponse;
+import com.cnpm.careerrecommendation.module.jobs.dto.JobRecommendationStatus;
 import com.cnpm.careerrecommendation.module.jobs.dto.JobSummaryResponse;
 import com.cnpm.careerrecommendation.module.jobs.dto.PublicCompanyDetailDto;
 import com.cnpm.careerrecommendation.module.jobs.service.JobDiscoveryService;
+import com.cnpm.careerrecommendation.module.jobs.service.JobRecommendationService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -30,7 +35,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(JobController.class)
@@ -42,6 +50,9 @@ class JobControllerTest {
 
     @MockBean
     private JobDiscoveryService discoveryService;
+
+    @MockBean
+    private JobRecommendationService recommendationService;
 
     @MockBean
     private JwtTokenProvider jwtTokenProvider;
@@ -122,5 +133,32 @@ class JobControllerTest {
         mockMvc.perform(get("/api/v1/jobs").param("salaryMin", "not-a-number"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("INVALID_JOB_FILTER"));
+    }
+
+    @Test
+    void recommendedJobsEnforcesCandidateRole() throws Exception {
+        mockMvc.perform(get("/api/v1/jobs/recommended"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/v1/jobs/recommended")
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(
+                                new UsernamePasswordAuthenticationToken(
+                                        new AuthenticatedUser(9L, "admin@example.com", Role.ROLE_ADMIN),
+                                        null,
+                                        List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))))))
+                .andExpect(status().isForbidden());
+
+        when(recommendationService.recommendJobs(5L, 10, null))
+                .thenReturn(new JobRecommendationListResponse(
+                        JobRecommendationStatus.NO_MATCH, "No matches", List.of()));
+        mockMvc.perform(get("/api/v1/jobs/recommended")
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(
+                                new UsernamePasswordAuthenticationToken(
+                                        new AuthenticatedUser(5L, "cand@example.com", Role.ROLE_CANDIDATE),
+                                        null,
+                                        List.of(new SimpleGrantedAuthority("ROLE_CANDIDATE"))))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("NO_MATCH"))
+                .andExpect(jsonPath("$.items").isArray());
     }
 }
