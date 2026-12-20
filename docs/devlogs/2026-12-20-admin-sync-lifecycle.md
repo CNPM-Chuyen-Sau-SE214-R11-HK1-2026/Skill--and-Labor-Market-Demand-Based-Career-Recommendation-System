@@ -21,6 +21,16 @@ audit, cron sai, lưu bật/tắt và nâng cấp V7→V15. Kịch bản trình 
 thao tác lưu lịch qua UI, tải lại và kiểm tra trực tiếp hàng lịch trong QA.
 Rollback chỉ chạy trên QA; demo giữ lô thật.
 
+- PASS · Bộ Chromium/Spring/PostgreSQL QA kiểm tra cron sai, lưu lịch hợp lệ,
+  trạng thái sau tải lại và tắt lịch; đồng thời kiểm tra nhập LMI, xuất bản,
+  lỗi ghi/rollback và audit phân biệt kết quả. LMI thử rollback dùng fixture.
+- PASS · Compose demo nâng từ V14 sang V15. Bootstrap thêm hai lượt, mỗi lượt
+  một mục. Chạy lại thêm 0. Tổng 7 mục đang hiệu lực, 12 nghề, 67 liên kết
+  và 157 chỉ số LMI. Mẫu HCMC 33,33 còn nguyên; QA có kỹ năng tùy chọn 0,80.
+- PASS · Sweep chỉ đọc tất cả route Admin hiện có trên demo ở
+  1440/1280/768/390 px, gồm settings, chất lượng dữ liệu và kiểm duyệt.
+  Đây là kiểm tra render và cuộn ngang trang, không thay thế ca ghi nghiệp vụ.
+
 ## Phạm vi còn mở
 
 Không công bố số liệu thị trường cho vùng chưa đủ dữ liệu, ngữ nghĩa chức

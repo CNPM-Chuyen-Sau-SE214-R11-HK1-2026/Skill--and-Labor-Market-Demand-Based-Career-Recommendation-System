@@ -405,7 +405,8 @@ class DataSyncPostgresIT {
             disabled.scheduled();
             assertThat(disabled.submit("TEST", "Kiểm thử")).isFalse();
             assertThat(disabled.overview().nextRun()).isNull();
-            assertThat(disabled.overview().runs()).isEmpty();
+            assertThat(disabled.overview().runs()).singleElement()
+                    .satisfies(row -> assertThat(row.get("id")).isEqualTo(oldRun));
             assertThat(service.overview().nextRun()).isAfter(java.time.Instant.now());
             assertThat(service.submit("TEST", "Kiểm thử")).isTrue();
             assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();

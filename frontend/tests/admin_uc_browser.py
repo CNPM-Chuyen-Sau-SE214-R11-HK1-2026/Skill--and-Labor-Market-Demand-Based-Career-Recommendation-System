@@ -41,7 +41,7 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     schedule_button.click()
     expect(page.get_by_role('alert').first).to_contain_text('cron')
     cron.fill('0 0 3 * * *')
-    enabled = page.get_by_role('checkbox', name=re.compile(r'B.t l.ch t. .ng'))
+    enabled = page.locator('input[name=enabled]')
     enabled.check()
     schedule_button.click()
     expect(page.get_by_role('status').filter(has_text='Đã lưu cấu hình lịch đồng bộ.')).to_be_visible()
