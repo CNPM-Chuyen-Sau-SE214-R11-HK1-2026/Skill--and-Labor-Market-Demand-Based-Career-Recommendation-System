@@ -57,6 +57,30 @@ public final class ModerationDtos {
             Instant createdAt) {
     }
 
+    public record PublicCompanyResponse(
+            Long id,
+            String name,
+            String website,
+            String industry,
+            String location,
+            String description,
+            boolean demo) {
+    }
+
+    public record PublicJobResponse(
+            Long id,
+            Long companyId,
+            String companyName,
+            String title,
+            String location,
+            String workMode,
+            BigDecimal salaryMin,
+            BigDecimal salaryMax,
+            String description,
+            String requirements,
+            boolean demo) {
+    }
+
     public record ModerationSummaryResponse(
             long companiesPending,
             long companiesApproved,

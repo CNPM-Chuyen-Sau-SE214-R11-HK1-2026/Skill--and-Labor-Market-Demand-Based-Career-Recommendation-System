@@ -109,6 +109,25 @@ class CvExtractionServiceTest {
     }
 
     @Test
+    void extractRejectsBlankTextAndOversizedDocxXml() throws Exception {
+        assertThrows(ApiException.class, () -> service.extractFromText(5L, "   "));
+
+        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(baos)) {
+            zos.putNextEntry(new java.util.zip.ZipEntry("word/document.xml"));
+            byte[] huge = new byte[(2 * 1024 * 1024) + 1024];
+            java.util.Arrays.fill(huge, (byte) 'a');
+            zos.write(huge);
+            zos.closeEntry();
+        }
+        MockMultipartFile oversized = new MockMultipartFile(
+                "file", "bomb.docx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                baos.toByteArray());
+        assertThrows(ApiException.class, () -> service.extractFromFile(5L, oversized));
+    }
+
+    @Test
     void extractRejectsUnsupportedFileExtension() {
         MockMultipartFile file = new MockMultipartFile(
                 "file", "cv.exe", "application/octet-stream", "abc".getBytes(StandardCharsets.UTF_8));

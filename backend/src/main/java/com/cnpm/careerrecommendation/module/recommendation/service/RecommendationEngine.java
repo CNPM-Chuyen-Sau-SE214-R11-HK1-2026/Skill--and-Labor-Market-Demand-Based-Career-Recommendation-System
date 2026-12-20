@@ -37,9 +37,9 @@ public class RecommendationEngine {
                 ? 50
                 : indicator.getDemandScore().doubleValue());
     double preference = preferenceMatch(occupation, profile);
-    double[] w = weightsForPriority(profile == null ? null : profile.getRecommendationPriority());
+    // Preserve baseline scoring formula (0.60 skill + 0.30 demand + 0.10 preference) until UC-15/16/29 align.
     return new Score(
-        skill, demand, preference, clamp(w[0] * skill + w[1] * demand + w[2] * preference), indicator);
+        skill, demand, preference, clamp(.6 * skill + .3 * demand + .1 * preference), indicator);
   }
 
   public static double[] weightsForPriority(String priority) {

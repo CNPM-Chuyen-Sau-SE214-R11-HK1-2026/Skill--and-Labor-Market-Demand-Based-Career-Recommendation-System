@@ -6,6 +6,8 @@ import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.Comp
 import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.JobModerationResponse;
 import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.ModerationDecisionRequest;
 import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.ModerationSummaryResponse;
+import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.PublicCompanyResponse;
+import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.PublicJobResponse;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
@@ -191,17 +193,27 @@ public class ModerationService {
     }
 
     @Transactional(readOnly = true)
-    public List<CompanyModerationResponse> listApprovedCompanies() {
+    public List<PublicCompanyResponse> listApprovedCompanies() {
         return companyRepository.findByModerationStatusOrderByCreatedAtDescIdDesc(STATUS_APPROVED)
-                .stream().map(this::toCompanyResponse).toList();
+                .stream()
+                .map(c -> new PublicCompanyResponse(
+                        c.getId(), c.getName(), c.getWebsite(), c.getIndustry(),
+                        c.getLocation(), c.getDescription(), c.isDemo()))
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<JobModerationResponse> listApprovedJobs() {
+    public List<PublicJobResponse> listApprovedJobs() {
         return jobPostingRepository
                 .findByModerationStatusAndCompanyModerationStatusOrderByCreatedAtDescIdDesc(
                         STATUS_APPROVED, STATUS_APPROVED)
-                .stream().map(this::toJobResponse).toList();
+                .stream()
+                .map(j -> new PublicJobResponse(
+                        j.getId(), j.getCompany().getId(), j.getCompany().getName(),
+                        j.getTitle(), j.getLocation(), j.getWorkMode(),
+                        j.getSalaryMin(), j.getSalaryMax(),
+                        j.getDescription(), j.getRequirements(), j.isDemo()))
+                .toList();
     }
 
     private CompanyModerationResponse toCompanyResponse(CompanyEntity c) {
