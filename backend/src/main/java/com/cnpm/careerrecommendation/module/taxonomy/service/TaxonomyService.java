@@ -114,7 +114,7 @@ public class TaxonomyService {
 
         // Latest Labor Market Indicator (LMI)
         Optional<MarketDemandIndicator> lmiOpt = marketDemandIndicatorRepository
-            .findFirstByOccupationIdOrderBySnapshotDateDesc(id);
+            .findFirstByOccupationIdAndSourceObservationIdIsNullOrderBySnapshotDateDesc(id);
 
         OccupationDetailResponse.MarketIndicatorDto marketDto = lmiOpt
             .map(lmi -> new OccupationDetailResponse.MarketIndicatorDto(

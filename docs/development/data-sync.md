@@ -12,3 +12,13 @@ Mở **Nguồn & đồng bộ dữ liệu** trong Admin. Tất cả nguồn và 
 Bộ đồng bộ chạy nền, khóa advisory PostgreSQL loại trừ lượt song song giữa các tiến trình và dùng giao dịch để ghi trọn lượt. Lỗi 429 giữ thời gian chờ theo `Retry-After`, lỗi mạng và 5xx có số lần thử hữu hạn. Bộ điều phối chỉ dùng dự phòng trong cùng nhóm tương thích. Hai nguồn hiện có khác loại dữ liệu, nên không dự phòng cho nhau.
 
 Chạy kiểm tra với cơ sở dữ liệu cô lập. Bộ IT mới nhận `INGESTION_TEST_DATABASE_URL` trỏ vào `sync_isolated` trên localhost. Biến `ONET_VALIDATION_ARCHIVE` tùy chọn trỏ vào gói 30.3 tải từ nguồn chính thức để chạy kiểm tra định dạng bằng dữ liệu thật. Bộ Chromium `python frontend/tests/admin-data-sync-browser.py` dùng production build với API giả lập.
+
+## Xuất bản có kiểm soát
+
+Bật `CAREERREC_DATA_PUBLICATION_ENABLED` để cho phép thao tác xuất bản tay. Có thể xem trước khi công tắc tắt. Hệ thống hiện không lập lịch xuất bản. Duyệt ánh xạ nghề và kỹ năng rồi xuất bản các ánh xạ trước khi duyệt và xuất bản quan hệ. Chỉ chọn lô nhỏ và kiểm tra các xung đột trong bản xem trước.
+
+Mẫu TechJobs còn cần `CAREERREC_DATA_SAMPLE_PUBLICATION_ENABLED=true` và `CAREERREC_DATA_VERIFIED_SAMPLE_SCOPE` bằng chính xác mã ngoài của phạm vi đã kiểm tra, gồm ID nghề, thành phố, mốc tham chiếu và truy vấn theo nghề. Người xuất bản ghi căn cứ về độ đầy đủ, định nghĩa, phạm vi và ánh xạ nghề. Công tắc đọc mẫu cho recommendation là `CAREERREC_RECOMMENDATION_SAMPLE_ENABLED`, mặc định tắt. Đóng công tắc đồng bộ dừng truy cập nguồn ngoài. Đóng công tắc đọc mẫu khôi phục cách chọn dữ liệu gợi ý thông thường. Giao diện Admin hỗ trợ hoàn tác từng lượt.
+
+Thử nghiệm trình duyệt thực dùng `frontend/tests/admin-publication-live.py`, gói O*NET 30.3 đã tải, một file log riêng, PostgreSQL thử nghiệm cổng 15487 và production build với `VITE_API_BASE_URL=http://127.0.0.1:18087/api/v1`. Script tạo cơ sở dữ liệu thử có tên ngẫu nhiên, khởi động Spring Boot ở cổng 18087 và dừng riêng backend đó khi kết thúc. Script sử dụng O*NET thật cho thí điểm taxonomy và fixture cho kiểm tra điểm LMI.
+
+ESCO cung cấp [bảng đối chiếu nghề với O*NET chính thức](https://esco.ec.europa.eu/en/use-esco/other-crosswalks). Bảng có cả ánh xạ rộng, hẹp và gần, nên cần chọn ánh xạ phù hợp trước khi dùng. Bảng đối chiếu nghề không xác nhận trọng số kỹ năng tương đương. Chưa bật ESCO làm nguồn dự phòng.

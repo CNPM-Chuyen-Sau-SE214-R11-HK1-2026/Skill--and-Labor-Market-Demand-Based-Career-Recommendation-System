@@ -128,6 +128,25 @@ class RecommendationEngineTest {
   }
 
   @Test
+  void sampledDemandRequiresFlagAndExactRegionAndYieldsToManualRegionalData() {
+    var occupation = new Occupation("X", "X", null, null);
+    var sampled = mdi(occupation, "TECHJOBS_HCMC", 80);
+    org.springframework.test.util.ReflectionTestUtils.setField(sampled, "sourceObservationId", 42L);
+    var national = mdi(occupation, "NATIONAL", 60);
+    var regional = mdi(occupation, "HCMC", 70);
+    var profile = new CandidateProfile();
+    profile.setPreferredLocation("HCMC");
+    var pilot = new RecommendationEngine();
+    assertEquals(national, pilot.selectIndicator(profile, List.of(sampled, national)));
+    org.springframework.test.util.ReflectionTestUtils.setField(pilot, "sampledDemandEnabled", true);
+    assertEquals(sampled, pilot.selectIndicator(profile, List.of(sampled, national)));
+    assertEquals(regional, pilot.selectIndicator(profile, List.of(sampled, national, regional)));
+    profile.setPreferredLocation("HANOI");
+    assertEquals(national, pilot.selectIndicator(profile, List.of(sampled, national)));
+    assertNull(pilot.selectIndicator(null, List.of(sampled)));
+  }
+
+  @Test
   @DisplayName("Ranking applies final score, skill match, demand, then id")
   void rankingTies() {
     double[][] vals = {{80, 90, 50, 70}, {90, 70, 50, 70}, {90, 80, 60, 70}, {90, 80, 60, 70}};

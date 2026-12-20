@@ -1,11 +1,13 @@
 package com.cnpm.careerrecommendation.module.ingestion;
 
 import com.cnpm.careerrecommendation.common.exception.ApiException;
+import com.cnpm.careerrecommendation.common.security.AuthenticatedUser;
 import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -13,8 +15,12 @@ import org.springframework.web.bind.annotation.*;
 @PreAuthorize("hasRole('ADMIN')")
 class DataSyncController {
     private final DataSyncService sync;
+    private final PublicationService publication;
 
-    DataSyncController(DataSyncService sync) { this.sync = sync; }
+    DataSyncController(DataSyncService sync, PublicationService publication) {
+        this.sync = sync;
+        this.publication = publication;
+    }
 
     @GetMapping
     DataSyncService.Overview overview() { return sync.overview(); }
@@ -45,4 +51,32 @@ class DataSyncController {
 
     record RunRequest(String provider) {}
     record ReviewRequest(Boolean approved, Long occupationId, Long skillId) {}
+
+    @PostMapping("/observations/bulk-approve")
+    Map<String, Integer> bulk(@RequestBody Batch request, Principal principal) {
+        return Map.of("approved", publication.bulkApprove(request.ids(), principal.getName(), sync));
+    }
+
+    @PostMapping("/publications/preview")
+    PublicationService.Preview preview(@RequestBody Batch request) { return publication.preview(request.ids()); }
+
+    @PostMapping("/publications")
+    Map<String, Long> publish(@RequestBody Publish request, @AuthenticationPrincipal AuthenticatedUser actor) {
+        return Map.of("id", publication.publish(request.ids(), request.token(), request.evidence(), actor));
+    }
+
+    @GetMapping("/publications")
+    List<Map<String, Object>> publications() { return publication.history(); }
+
+    @GetMapping("/publications/{id}/items")
+    List<Map<String, Object>> items(@PathVariable long id) { return publication.historyItems(id); }
+
+    @PostMapping("/publications/{id}/rollback")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void rollback(@PathVariable long id, @AuthenticationPrincipal AuthenticatedUser actor) {
+        publication.rollback(id, actor);
+    }
+
+    record Batch(List<Long> ids) {}
+    record Publish(List<Long> ids, String token, String evidence) {}
 }

@@ -33,7 +33,8 @@ public interface OccupationRepository extends JpaRepository<Occupation, Long> {
                OR o.code ILIKE CONCAT('%', :keyword, '%')
                OR o.description ILIKE CONCAT('%', :keyword, '%'))
         ORDER BY (SELECT m.demand_score FROM market_demand_indicators m
-                  WHERE m.occupation_id = o.id ORDER BY m.snapshot_date DESC, m.id DESC LIMIT 1)
+                  WHERE m.occupation_id = o.id AND m.source_observation_id IS NULL
+                  ORDER BY m.snapshot_date DESC, m.id DESC LIMIT 1)
                  DESC NULLS LAST, o.title, o.id
         """, countQuery = """
         SELECT COUNT(*) FROM occupations o

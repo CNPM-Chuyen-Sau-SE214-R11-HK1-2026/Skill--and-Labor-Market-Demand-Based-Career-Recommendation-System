@@ -39,6 +39,7 @@ public class MarketDemandIndicator {
     public static final String REGION_HANOI = "HANOI";
     public static final String REGION_HCMC = "HCMC";
     public static final String REGION_DANANG = "DANANG";
+    public static final String SAMPLE_REGION_PREFIX = "TECHJOBS_";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,6 +64,11 @@ public class MarketDemandIndicator {
 
     @Column(name = "competitive_index", precision = 3, scale = 2)
     private BigDecimal competitiveIndex;
+
+    @Column(name = "source_observation_id")
+    private Long sourceObservationId;
+
+    public boolean isSampled() { return sourceObservationId != null; }
 
     @Column(name = "snapshot_date", nullable = false)
     private LocalDate snapshotDate;
