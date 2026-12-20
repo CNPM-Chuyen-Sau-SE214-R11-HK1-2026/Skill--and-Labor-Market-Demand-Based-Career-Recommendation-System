@@ -80,6 +80,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/activity/admin-summary").hasRole("ADMIN")
                         // Public taxonomy and location GETs
                         .requestMatchers(HttpMethod.GET, "/api/v1/occupations/**", "/api/v1/skills", "/api/v1/locations/**").permitAll()
+                        // Candidate-only job recommendation MUST precede public GET /api/v1/jobs/*
+                        .requestMatchers(HttpMethod.GET, "/api/v1/jobs/recommended").hasRole("CANDIDATE")
+                        // Public job discovery, filter options, and single-segment job detail (malformed IDs reach controller -> 400)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/jobs", "/api/v1/jobs/*").permitAll()
+                        // Legacy public recruitment read endpoints (aligned with JobVisibilityPolicy)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/public/recruitment/**").permitAll()
                         // Role-based authorization
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/profile/**", "/api/v1/recommendations/**").hasRole("CANDIDATE")

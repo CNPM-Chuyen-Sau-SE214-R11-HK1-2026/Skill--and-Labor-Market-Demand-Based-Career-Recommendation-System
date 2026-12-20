@@ -6,6 +6,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 from playwright.sync_api import expect
+from admin_select import choose, select_box
 
 
 def verify_admin_flows(browser, session, web, api, request, admin, candidate,
@@ -18,7 +19,7 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     page = context.new_page()
 
     def layouts(key, table_name=None):
-        for width in (1440, 768, 390):
+        for width in (1440, 1280, 768, 390):
             page.set_viewport_size({'width': width, 'height': 960})
             page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), (key, width)
@@ -33,6 +34,27 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
             if width == 1440 or key == 'uc30-phan-tich':
                 page.screenshot(path=output / f'{key}-{width}.png', full_page=True)
         page.set_viewport_size({'width': 1440, 'height': 960})
+
+    page.goto(web + '/admin/data-sync')
+    cron = page.get_by_label(re.compile(r'L.ch cron'))
+    schedule_button = page.get_by_role('button', name=re.compile(r'L.u l.ch'))
+    cron.fill('* * * * * *')
+    schedule_button.click()
+    expect(page.get_by_role('alert').first).to_contain_text('cron')
+    cron.fill('0 0 3 * * *')
+    enabled = page.locator('input[name=enabled]')
+    enabled.check()
+    schedule_button.click()
+    expect(page.get_by_role('status').filter(has_text='Đã lưu cấu hình lịch đồng bộ.')).to_be_visible()
+    page.reload()
+    expect(enabled).to_be_checked()
+    expect(cron).to_have_value('0 0 3 * * *')
+    assert sql("select enabled, expression from data_sync_schedule where id=1") == 't|0 0 3 * * *'
+    layouts('uc27-lich-dong-bo')
+    enabled.uncheck()
+    schedule_button.click()
+    expect(page.get_by_role('status').filter(has_text='Đã lưu cấu hình lịch đồng bộ.')).to_be_visible()
+    assert sql("select enabled, next_run is null from data_sync_schedule where id=1") == 'f|t'
 
     page.goto(web + '/admin/taxonomy')
     page.get_by_role('button', name='Thêm nghề nghiệp').click()
@@ -81,19 +103,34 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
                           (occupation, 'UC27_TEST_B', today, 66, 16), (occupation, 'UC27_TEST_B', previous, 70, 20),
                           (other, 'UC27_TEST_B', today, 71, 28))]}
     page.goto(web + '/admin/lmi?tab=import')
+    manual = page.locator('details').filter(has_text='Nhập từng bản ghi')
+    manual.locator('summary').click()
+    manual.get_by_label('Mã nghề').fill('SOC-15-1252')
+    manual.get_by_label('Khu vực').fill('UC27_TEST_A')
+    manual.get_by_label('Ngày thống kê').fill(today)
+    manual.get_by_label('Điểm nhu cầu').fill('80')
+    manual.get_by_role('button', name='Thêm vào lô').click()
+    page.get_by_role('button', name='Kiểm tra và xem trước').click()
+    expect(page.get_by_role('region', name='Bảng xem trước LMI')).to_contain_text('SOC-15-1252')
+    assert sql("select count(*) from market_demand_indicators where region='UC27_TEST_A'") == '0'
     invalid = {'items': [dict(data['items'][0], occupationId=99999999)]}
     page.get_by_label('Nội dung JSON').fill(json.dumps(invalid))
     page.get_by_role('button', name='Kiểm tra và xem trước').click()
     expect(page.get_by_role('alert')).to_contain_text('Không tìm thấy nghề nghiệp')
     expect(page.get_by_role('region', name='Bảng xem trước LMI')).to_have_count(0)
-    page.get_by_label('Nội dung JSON').fill(json.dumps(data))
+    csv_fields = ['occupationId', 'region', 'snapshotDate', 'demandScore', 'openJobPostingsCount']
+    csv_rows = [','.join(csv_fields)] + [','.join(str(row[key]) for key in csv_fields) for row in data['items']]
+    page.locator('input[type=file]').set_input_files({
+        'name': 'qa-lmi.csv', 'mimeType': 'text/csv', 'buffer': '\r\n'.join(csv_rows).encode(),
+    })
     page.get_by_role('button', name='Kiểm tra và xem trước').click()
     expect(page.get_by_role('region', name='Bảng xem trước LMI')).to_be_visible()
+    expect(page.get_by_role('region', name='Bảng xem trước LMI')).to_contain_text('SOC-15-1252')
     assert sql("select count(*) from market_demand_indicators where region like 'UC27_TEST_%'") == '0'
     layouts('uc27-xem-truoc')
     page.get_by_role('button', name='Xác nhận nhập 5 bản ghi').click()
     page.get_by_role('dialog').get_by_role('button', name='Xác nhận', exact=True).click()
-    expect(page.get_by_text('Đã nhập lô LMI từ JSON', exact=True)).to_be_visible()
+    expect(page.get_by_text('Đã nhập lô LMI “qa-lmi.csv”', exact=True)).to_be_visible()
     assert sql("select count(*) from market_demand_indicators where region like 'UC27_TEST_%'") == '5'
     page.goto(web + '/admin/lmi?tab=history')
     expect(page.get_by_text('Không có sự kiện phù hợp')).to_have_count(0)
@@ -118,6 +155,11 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     ):
         page.goto(web + '/admin')
         expect(page.get_by_text('Đang tải số lượt lưu nghề…', exact=False)).to_be_visible()
+        for _ in range(80):
+            if waiting:
+                break
+            page.wait_for_timeout(25)
+        assert waiting, 'Dashboard chưa gửi yêu cầu thống kê cần giữ phản hồi.'
         waiting.pop().fulfill(status=response, json=content, headers=response_headers)
         expect(page.get_by_text(message, exact=False)).to_be_visible()
     page.unroute(status_route, hold_stats)
@@ -126,10 +168,10 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     picker = section.get_by_role('combobox', name='Tìm và chọn nghề')
     picker.fill('SOC-15-1252')
     section.get_by_role('option', name='SOC-15-1252', exact=False).first.click()
-    section.locator('label').filter(has_text=re.compile(r'^Khu vực')).locator('select').select_option('UC27_TEST_A')
+    choose(section, 'Khu vực', 'UC27_TEST_A')
     expect(section.get_by_role('button', name='Xuất CSV (2 bản ghi)')).to_be_visible()
-    section.get_by_label('Chế độ phân tích').select_option('region')
-    section.get_by_label('Thêm khu vực').select_option('UC27_TEST_B')
+    choose(section, 'Chế độ phân tích', 'So sánh khu vực')
+    choose(section, 'Thêm khu vực', 'UC27_TEST_B')
     export = section.get_by_role('button', name='Xuất CSV (4 bản ghi)')
     expect(export).to_be_visible()
     expect(section.get_by_text('Δ với chuỗi chính -14', exact=False)).to_be_visible()
@@ -165,8 +207,8 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     assert result[0]['actorLabel'] == session['user']['email']
     assert not {'password', 'passwordHash', 'token', 'apiKey'}.intersection(result[0].keys())
     page.goto(web + '/admin/audit')
-    page.get_by_label('Hành động').select_option('DATA_PUBLICATION_CREATED')
-    page.get_by_label('Loại đối tượng').select_option('DATA_PUBLICATION')
+    choose(page, 'Hành động', 'Xuất bản dữ liệu nguồn')
+    choose(page, 'Loại đối tượng', 'Lượt xuất bản')
     page.get_by_label('Mã đối tượng').fill(str(publication))
     expect(page.get_by_text('1 sự kiện', exact=True)).to_be_visible()
     layouts('uc31-nhat-ky', 'Bảng nhật ký')

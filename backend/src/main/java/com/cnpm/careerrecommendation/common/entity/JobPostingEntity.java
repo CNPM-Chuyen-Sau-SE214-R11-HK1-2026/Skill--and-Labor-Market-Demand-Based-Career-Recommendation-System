@@ -1,43 +1,69 @@
-package com.cnpm.careerrecommendation.module.admin.moderation;
+package com.cnpm.careerrecommendation.common.entity;
 
+import com.cnpm.careerrecommendation.entity.Occupation;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 @Entity
-@Table(name = "companies")
-public class CompanyEntity {
+@Table(name = "job_postings")
+public class JobPostingEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "company_id", nullable = false)
+    private CompanyEntity company;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "occupation_id")
+    private Occupation occupation;
+
     @Column(nullable = false, length = 200)
-    private String name;
-
-    @Column(name = "tax_code", length = 50)
-    private String taxCode;
-
-    @Column(length = 300)
-    private String website;
-
-    @Column(length = 120)
-    private String industry;
+    private String title;
 
     @Column(length = 150)
     private String location;
 
+    @Column(name = "work_mode", nullable = false, length = 30)
+    private String workMode = "HYBRID";
+
+    @Column(name = "experience_level", length = 30)
+    private String experienceLevel;
+
+    @Column(name = "salary_min", precision = 12, scale = 2)
+    private BigDecimal salaryMin;
+
+    @Column(name = "salary_max", precision = 12, scale = 2)
+    private BigDecimal salaryMax;
+
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Column(name = "contact_email", length = 150)
-    private String contactEmail;
+    @Column(columnDefinition = "TEXT")
+    private String requirements;
+
+    @Column(columnDefinition = "TEXT")
+    private String benefits;
+
+    @Column(name = "application_deadline")
+    private LocalDate applicationDeadline;
+
+    @Column(name = "job_status", nullable = false, length = 20)
+    private String jobStatus = "OPEN";
 
     @Column(name = "is_demo", nullable = false)
     private boolean demo;
@@ -77,20 +103,32 @@ public class CompanyEntity {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
-    public String getTaxCode() { return taxCode; }
-    public void setTaxCode(String taxCode) { this.taxCode = taxCode; }
-    public String getWebsite() { return website; }
-    public void setWebsite(String website) { this.website = website; }
-    public String getIndustry() { return industry; }
-    public void setIndustry(String industry) { this.industry = industry; }
+    public CompanyEntity getCompany() { return company; }
+    public void setCompany(CompanyEntity company) { this.company = company; }
+    public Occupation getOccupation() { return occupation; }
+    public void setOccupation(Occupation occupation) { this.occupation = occupation; }
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
     public String getLocation() { return location; }
     public void setLocation(String location) { this.location = location; }
+    public String getWorkMode() { return workMode; }
+    public void setWorkMode(String workMode) { this.workMode = workMode; }
+    public String getExperienceLevel() { return experienceLevel; }
+    public void setExperienceLevel(String experienceLevel) { this.experienceLevel = experienceLevel; }
+    public BigDecimal getSalaryMin() { return salaryMin; }
+    public void setSalaryMin(BigDecimal salaryMin) { this.salaryMin = salaryMin; }
+    public BigDecimal getSalaryMax() { return salaryMax; }
+    public void setSalaryMax(BigDecimal salaryMax) { this.salaryMax = salaryMax; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
-    public String getContactEmail() { return contactEmail; }
-    public void setContactEmail(String contactEmail) { this.contactEmail = contactEmail; }
+    public String getRequirements() { return requirements; }
+    public void setRequirements(String requirements) { this.requirements = requirements; }
+    public String getBenefits() { return benefits; }
+    public void setBenefits(String benefits) { this.benefits = benefits; }
+    public LocalDate getApplicationDeadline() { return applicationDeadline; }
+    public void setApplicationDeadline(LocalDate applicationDeadline) { this.applicationDeadline = applicationDeadline; }
+    public String getJobStatus() { return jobStatus; }
+    public void setJobStatus(String jobStatus) { this.jobStatus = jobStatus; }
     public boolean isDemo() { return demo; }
     public void setDemo(boolean demo) { this.demo = demo; }
     public String getModerationStatus() { return moderationStatus; }

@@ -58,7 +58,7 @@
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
 /* Dialogs keep a scrollable body and visible actions on short viewports. */
 .dialog { position: fixed; inset: 0; margin: auto; width: min(600px, calc(100% - 28px)); max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); overflow: auto; overscroll-behavior: contain; border: 1px solid var(--admin-border); border-radius: 18px; padding: clamp(16px, 3vw, 24px); box-sizing: border-box; background: var(--color-surface); color: var(--admin-ink); }
-.dialog::backdrop { background: rgb(31 28 41 / 40%); backdrop-filter: blur(2px); }.dialog form { display: grid; gap: 12px; min-width: 0; }.dialog .field { min-width: 0; }.dialog h2 { margin: 0; }.dialog textarea { min-height: 90px; }.dialog > .actions { justify-content: flex-end; margin-top: 16px; }.dialog > p { margin-top: 12px; overflow-wrap: anywhere; }.dialog fieldset { display: grid; gap: 12px; min-width: 0; padding: 0; border: 0; }.dialog .checkbox { width: 1rem; height: 1rem; min-height: 0; margin: 0; padding: 0; flex: none; accent-color: var(--cr-primary); }
+.dialog::backdrop { background: rgb(31 28 41 / 40%); backdrop-filter: blur(2px); }.dialog form { display: grid; gap: 12px; min-width: 0; }.dialog .field { min-width: 0; }.dialog h2 { margin: 0; }.dialog textarea { min-height: 90px; }.dialog > .actions { justify-content: flex-end; margin-top: 16px; }.dialog > p { margin-top: 12px; overflow-wrap: anywhere; }.dialog fieldset { display: grid; gap: 12px; min-width: 0; padding: 0; border: 0; }.checkboxLabel .checkbox { width: 1rem; height: 1rem; min-height: 0; margin: 0; padding: 0; flex: none; accent-color: var(--cr-primary); }
 .checkboxLabel { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 32px; cursor: pointer; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }.mappingList { display: grid; gap: 10px; padding: 0; list-style: none; }.mappingList li { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--admin-border); border-radius: 10px; overflow-wrap: anywhere; }
 .page :focus-visible, .dialog :focus-visible { outline: 3px solid var(--cr-primary); outline-offset: 2px; }
@@ -396,3 +396,8 @@
   .healthButton { grid-column: 2; justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { .healthDot[data-tone='checking'] { animation: none; } }
+.sourceSummary { overflow-wrap: anywhere; }
+.syncSummaryGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 10px; margin-block: 12px; }
+.syncSummaryCard { display: grid; gap: 5px; min-width: 0; padding: 12px; border: 1px solid var(--cr-border); border-radius: 12px; background: var(--cr-surface); }
+.syncSummaryCard span { color: var(--cr-muted); font-size: .78rem; }
+.syncSummaryCard strong { color: var(--cr-ink); font-size: 1.25rem; font-variant-numeric: tabular-nums; }

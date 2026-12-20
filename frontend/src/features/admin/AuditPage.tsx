@@ -51,7 +51,7 @@ export function AuditLog({ fixedAction }: { fixedAction?: string }) {
                 {!fixedAction && <label className={styles.field}>Mã đối tượng<input placeholder="VD: 12" value={targetId} maxLength={80} onChange={e => { setTargetId(e.target.value); setPage(0); }} /></label>}
                 <DateInput label="Từ ngày" value={from} max={to || undefined} onChange={value => { setFrom(value); setPage(0); }} />
                 <DateInput label="Đến ngày" value={to} min={from || undefined} onChange={value => { setTo(value); setPage(0); }} />
-                {!fixedAction && <Select className={styles.field} label="Kết quả" value={outcome} onChange={value => { setOutcome(value); setPage(0); }} options={[{ value: '', label: 'Tất cả kết quả' }, { value: 'SUCCESS', label: 'Thành công' }]} />}
+                {!fixedAction && <Select className={styles.field} label="Kết quả" value={outcome} onChange={value => { setOutcome(value); setPage(0); }} options={[{ value: '', label: 'Tất cả kết quả' }, { value: 'SUCCESS', label: 'Thành công' }, { value: 'FAILED', label: 'Thất bại' }, { value: 'REJECTED', label: 'Bị từ chối' }, { value: 'CANCELLED', label: 'Đã hủy' }]} />}
                 <button className={styles.secondary} type="button" disabled={loading || Boolean(bounds.error)} onClick={() => setAttempt(x => x + 1)}>Làm mới</button>
             </div>
             {bounds.error && <p className={styles.error} role="alert">{bounds.error}</p>}

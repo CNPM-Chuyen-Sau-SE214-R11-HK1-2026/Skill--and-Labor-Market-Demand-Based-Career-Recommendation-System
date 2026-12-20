@@ -16,9 +16,12 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright, expect
+from admin_select import choose, select_box
 
 ROOT = Path(__file__).resolve().parents[2]
-API = 'http://127.0.0.1:18087/api/v1'
+BACKEND_PORT = int(os.environ.get('CAREERREC_PUBLICATION_TEST_PORT', '18087'))
+BACKEND = f'http://127.0.0.1:{BACKEND_PORT}'
+API = BACKEND + '/api/v1'
 DATABASE = 'career_publication_browser_' + secrets.token_hex(4)
 LIVE_TECHJOBS = '--techjobs' in sys.argv[3:]
 REFERENCE_COUNT = 6
@@ -99,7 +102,7 @@ subprocess.run([*PG, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', 'create da
                check=True, capture_output=True)
 env = {**os.environ, 'SPRING_DATASOURCE_URL': 'jdbc:postgresql://127.0.0.1:15487/' + DATABASE,
        'POSTGRES_USER': 'sync_test', 'POSTGRES_PASSWORD': 'fixture-only',
-       'JWT_SECRET': secrets.token_hex(32), 'BACKEND_PORT': '18087', 'SERVER_ADDRESS': '127.0.0.1',
+       'JWT_SECRET': secrets.token_hex(32), 'BACKEND_PORT': str(BACKEND_PORT), 'SERVER_ADDRESS': '127.0.0.1',
        'CORS_ALLOWED_ORIGINS': web, 'CAREERREC_DATA_SYNC_ENABLED': 'false',
        'CAREERREC_DATA_PUBLICATION_ENABLED': 'true', 'CAREERREC_DATA_SAMPLE_PUBLICATION_ENABLED': 'true',
        'CAREERREC_DATA_VERIFIED_SAMPLE_SCOPE': SCOPE, 'CAREERREC_RECOMMENDATION_SAMPLE_ENABLED': 'true'}
@@ -176,7 +179,7 @@ try:
             if process.poll() is not None:
                 raise AssertionError('Backend không khởi động. Xem log cô lập.')
             try:
-                if request.get('http://127.0.0.1:18087/api/health', timeout=1000).ok:
+                if request.get(BACKEND + '/api/health', timeout=1000).ok:
                     break
             except Exception:
                 pass
@@ -190,6 +193,8 @@ try:
         admin_email, candidate_email = 'phase2-admin@example.test', 'phase2-candidate@example.test'
         for email in [admin_email, candidate_email]:
             expect_status(request.post(API + '/auth/register', data={'email': email, 'password': password, 'fullName': 'Kiểm thử Phase 2'}), 200, 201)
+        # Chỉ xác nhận hai tài khoản mới tạo trong database QA ngẫu nhiên của script.
+        sql('update users set verified=true where email in (' + quoted(admin_email) + ',' + quoted(candidate_email) + ')')
         sql('update users set role=\'ROLE_ADMIN\' where email=' + quoted(admin_email))
         sql("insert into candidate_profiles(user_id,headline,preferred_location) select id,'Kiểm thử','HCMC' from users where email="
             + quoted(candidate_email) + " on conflict(user_id) do update set preferred_location='HCMC'")
@@ -244,12 +249,13 @@ try:
         page.goto(web + '/admin/data-sync')
         expect(page.get_by_role('heading', name='Nguồn & đồng bộ dữ liệu')).to_be_visible()
         expect(page.get_by_text('Đã tắt hoặc chưa cấu hình', exact=False)).to_be_visible()
-        for observation, summary, target_field, target_id in [
-                (ids[0], 'O*NET® · Nghề · 15-1252.00', 'ID nghề nội bộ', occupation),
-                (ids[1], 'O*NET® · Kỹ năng · 2.A.1.a', 'ID kỹ năng nội bộ', skill)]:
+        for observation, summary, label, target_code in [
+                (ids[0], 'O*NET® · Nghề · 15-1252.00', 'Nghề nghiệp nội bộ', 'SOC-15-1252'),
+                (ids[1], 'O*NET® · Kỹ năng · 2.A.1.a', 'Kỹ năng nội bộ', 'PILOT-READING')]:
             row = page.get_by_text(summary, exact=True).locator('..')
             row.locator('summary').click()
-            row.get_by_label(target_field).fill(str(target_id))
+            row.get_by_role('combobox', name=label).fill(target_code)
+            row.get_by_role('option', name=re.compile(r' · ' + re.escape(target_code) + r'$')).click()
             row.get_by_role('button', name='Duyệt dữ liệu nguồn').click()
             expect(page.get_by_text(f'Đã duyệt bản ghi {observation}', exact=True)).to_be_visible()
 
@@ -271,7 +277,7 @@ try:
 
         aliases = publish(ids[:2], 2, 'Đối chiếu Software Developers và Reading Comprehension theo O*NET 30.3')
         expect_status(request.post(sync + '/observations/bulk-approve', headers=admin, data={'ids': [ids[2]]}), 200)
-        page.get_by_label('Quyết định').select_option('APPROVED')
+        choose(page, 'Quyết định', 'Đã duyệt')
         relation = page.get_by_text('O*NET® · Quan hệ nghề và kỹ năng · 15-1252.00:2.A.1.a', exact=True).locator('..')
         relation.locator('summary').click()
         relation.get_by_role('checkbox').check()
@@ -359,7 +365,9 @@ try:
         expect_status(request.post(sync + f'/publications/{sample}/rollback', headers=admin), 204)
         expect_status(request.post(sync + f'/publications/{aliases}/rollback', headers=admin), 204)
         assert target() == baseline
-        assert sql("select count(*) from admin_audit_events where action_code in ('DATA_PUBLICATION_CREATED','DATA_PUBLICATION_ROLLED_BACK')") == '8'
+        assert sql("select count(*) from admin_audit_events where outcome='SUCCESS' and action_code in ('DATA_PUBLICATION_CREATED','DATA_PUBLICATION_ROLLED_BACK')") == '8'
+        assert sql("select count(*) from admin_audit_events where outcome='FAILED' and action_code='DATA_PUBLICATION_CREATED'") == '1'
+        assert int(sql("select count(*) from admin_audit_events where outcome='REJECTED' and action_code in ('DATA_PUBLICATION_CREATED','DATA_PUBLICATION_ROLLED_BACK')")) >= 1
         print('PASS Chromium / Spring / PostgreSQL; O*NET approved 3, published 3, rolled back 3')
         print(f'PASS LMI {"TechJobs thật" if LIVE_TECHJOBS else "fixture"}: {sample_count:g}/{feed_count:g} tin khớp; '
               f'nhu cầu {old_demand} -> {sample_score} -> {old_demand}; điểm so sánh'

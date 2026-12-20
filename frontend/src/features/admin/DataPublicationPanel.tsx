@@ -10,6 +10,7 @@ const labels: Record<string, string> = {
     INSERTED: 'Thêm mới', UPDATED: 'Cập nhật', UNCHANGED: 'Giữ nguyên',
     CONFLICT: 'Xung đột', REJECTED: 'Từ chối',
 };
+const number = new Intl.NumberFormat('vi-VN');
 type Preview = { enabled: boolean; token: string; inserted: number; updated: number; unchanged: number;
     conflicting: number; rejected: number; items: { id: number; externalId: string; provider: string;
         version: string; outcome: string; reason: string; target: string; value: number | null }[] };
@@ -42,8 +43,10 @@ function Provenance({ id }: { id: number }) {
     </li>)}</ul>;
 }
 
-export default function DataPublicationPanel({ ids, open }: { ids: number[]; open: boolean }) {
-    const [result, setResult] = useState<{ key: string; preview: Preview }>();
+export default function DataPublicationPanel({ ids, open, onPublicationSuccess }: {
+    ids: number[]; open: boolean; onPublicationSuccess: () => void;
+}) {
+    const [result, setResult] = useState<{ ids: number[]; preview: Preview }>();
     const [history, setHistory] = useState<Published[]>();
     const [revision, refresh] = useState(0);
     const [expanded, setExpanded] = useState<number>();
@@ -52,8 +55,7 @@ export default function DataPublicationPanel({ ids, open }: { ids: number[]; ope
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
-    const key = JSON.stringify(ids);
-    const preview = result?.key === key && open ? result.preview : undefined;
+    const preview = result?.ids === ids && open ? result.preview : undefined;
 
     useEffect(() => {
         const controller = new AbortController();
@@ -76,21 +78,25 @@ export default function DataPublicationPanel({ ids, open }: { ids: number[]; ope
 
     return <section className={styles.panel} aria-labelledby="publication-title">
         <h2 id="publication-title">Xem trước và xuất bản</h2>
-        <p>Chọn bản ghi đã duyệt. Xem trước các thay đổi rồi ghi bằng chứng đối chiếu để xuất bản.</p>
+        <ol className={styles.importSteps} aria-label="Quy trình xuất bản">
+            <li>Rà soát ánh xạ</li><li>Chọn dữ liệu đã duyệt</li><li>Xem trước</li><li>Xác nhận</li><li>Xuất bản</li><li>Kiểm tra / hoàn tác</li>
+        </ol>
+        <p>Chọn bản ghi đã duyệt. Xem trước các thay đổi, xác nhận phạm vi và bằng chứng rồi mới xuất bản.</p>
         {error && <p className={styles.error} role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         <button type="button" className={styles.secondary} disabled={!open || !ids.length || busy} onClick={() => void execute(async () => {
             setResult(undefined);
+            setEvidence('');
             const { data } = await apiClient.post<Preview>(root + '/preview', { ids });
-            setResult({ key, preview: data });
+            setResult({ ids, preview: data });
         })}>Xem trước {open ? ids.length : 0} bản ghi</button>
         {preview && <>
-            <p>{preview.inserted} thêm mới · {preview.updated} cập nhật · {preview.unchanged} giữ nguyên
-                {' · ' + preview.conflicting + ' xung đột · ' + preview.rejected + ' từ chối'}</p>
+            <p>{number.format(ids.length)} bản ghi được chọn · {number.format(preview.inserted)} thêm mới · {number.format(preview.updated)} cập nhật · {number.format(preview.unchanged)} giữ nguyên
+                {' · ' + number.format(preview.conflicting) + ' xung đột · ' + number.format(preview.rejected) + ' từ chối'}</p>
             {!preview.enabled && <p>Xuất bản đang tắt trong cấu hình máy chủ.</p>}
             <ul>{preview.items.map(item => <li key={item.id}>
-                {item.provider} {item.externalId} · {item.version} · {labels[item.outcome]} · {item.reason}
-                {item.target && ' · đích ' + item.target}{item.value !== null && ' · giá trị ' + item.value.toLocaleString('vi-VN')}
+                {item.provider} {item.externalId} · {item.version} · {labels[item.outcome] ?? item.outcome} · {item.reason}
+                {item.target && ' · đích ' + item.target}{item.value !== null && ' · giá trị ' + number.format(item.value)}
             </li>)}</ul>
             <form onSubmit={event => {
                 event.preventDefault();
@@ -100,6 +106,7 @@ export default function DataPublicationPanel({ ids, open }: { ids: number[]; ope
                     setResult(undefined);
                     setEvidence('');
                     refresh(value => value + 1);
+                    onPublicationSuccess();
                 });
             }}>
                 <label className={styles.field}>Bằng chứng đối chiếu
@@ -110,9 +117,10 @@ export default function DataPublicationPanel({ ids, open }: { ids: number[]; ope
             </form>
         </>}
         <h3>Lịch sử xuất bản</h3>
-        {history?.length === 0 && <p>Chưa có lượt xuất bản.</p>}
+        {!history && !error && <p role="status">Đang tải lịch sử xuất bản…</p>}
+        {history?.length === 0 && <p>Chưa có lượt xuất bản. Không có bản ghi xuất bản nào để hoàn tác.</p>}
         {history?.map(item => <article key={item.id}>
-            <p>Lượt {item.id} · {item.item_count} bản ghi · {item.actor_label} · {formatDateTimeVi(item.published_at)}
+            <p>Lượt {item.id} · {number.format(item.item_count)} bản ghi · {item.actor_label} · {formatDateTimeVi(item.published_at)}
                 {item.rolled_back_at ? ' · Đã hoàn tác' : item.source_stale ? ' · Nguồn cập nhật lỗi, đang giữ bản đã xuất bản' : ''}</p>
             <p>{item.evidence}</p>
             <div className={styles.actions}>

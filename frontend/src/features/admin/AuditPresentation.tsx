@@ -20,7 +20,12 @@ export function AuditAction({ code }: { code: string }) {
 }
 
 function AuditOutcome({ event }: { event: AuditEvent }) {
-    return <span className={styles.statusBadge}>{event.outcome === 'SUCCESS' ? 'Thành công' : event.outcome}</span>;
+    const labels: Record<string, string> = {
+        SUCCESS: 'Thành công', FAILED: 'Thất bại', REJECTED: 'Bị từ chối', CANCELLED: 'Đã hủy',
+    };
+    const outcome: string = event.outcome;
+    const tone = outcome === 'FAILED' || outcome === 'REJECTED' ? 'danger' : outcome === 'CANCELLED' ? 'neutral' : outcome === 'SUCCESS' ? undefined : 'warning';
+    return <span className={styles.statusBadge} data-tone={tone}>{labels[event.outcome] ?? 'Không xác định'}</span>;
 }
 
 export { AuditOutcome };

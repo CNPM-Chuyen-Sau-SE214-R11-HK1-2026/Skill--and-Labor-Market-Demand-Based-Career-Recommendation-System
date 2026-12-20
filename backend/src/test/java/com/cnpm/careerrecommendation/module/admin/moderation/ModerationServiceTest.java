@@ -7,9 +7,17 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.cnpm.careerrecommendation.common.entity.CompanyEntity;
+import com.cnpm.careerrecommendation.common.entity.JobPostingEntity;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
+import com.cnpm.careerrecommendation.common.policy.JobVisibilityPolicy;
+import com.cnpm.careerrecommendation.common.repository.CompanyRepository;
+import com.cnpm.careerrecommendation.common.repository.JobPostingRepository;
 import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService;
 import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.ModerationDecisionRequest;
+import com.cnpm.careerrecommendation.module.jobs.repository.JobPostingSkillRepository;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +36,12 @@ class ModerationServiceTest {
 
     @Mock
     private AdminAuditService auditService;
+
+    @Mock
+    private JobVisibilityPolicy visibilityPolicy;
+
+    @Mock
+    private JobPostingSkillRepository jobPostingSkillRepository;
 
     @InjectMocks
     private ModerationService service;
@@ -87,6 +101,7 @@ class ModerationServiceTest {
 
         when(jobPostingRepository.findById(5L)).thenReturn(Optional.of(job));
         when(jobPostingRepository.saveAndFlush(any(JobPostingEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jobPostingSkillRepository.findByJobPostingIdWithSkill(5L)).thenReturn(List.of());
 
         var res = service.moderateJob(5L, new ModerationDecisionRequest("HIDE", "Tin có dấu hiệu spam"), 99L, "admin@uit.edu.vn");
         assertEquals("HIDDEN", res.moderationStatus());
@@ -120,9 +135,11 @@ class ModerationServiceTest {
         job.setDemo(true);
         job.setModerationStatus("APPROVED");
 
+        LocalDate today = LocalDate.of(2026, 12, 20);
+        when(visibilityPolicy.today()).thenReturn(today);
         when(companyRepository.findByModerationStatusOrderByCreatedAtDescIdDesc("APPROVED"))
                 .thenReturn(java.util.List.of(company));
-        when(jobPostingRepository.findByModerationStatusAndCompanyModerationStatusOrderByCreatedAtDescIdDesc("APPROVED", "APPROVED"))
+        when(jobPostingRepository.findPubliclyEligibleJobs(today))
                 .thenReturn(java.util.List.of(job));
 
         PublicRecruitmentController publicController = new PublicRecruitmentController(service);
@@ -135,6 +152,7 @@ class ModerationServiceTest {
         assertEquals(1, jobs.size());
         assertEquals("Backend Engineer", jobs.get(0).title());
         assertEquals(true, jobs.get(0).demo());
+        verify(jobPostingRepository).findPubliclyEligibleJobs(today);
     }
 
     @Test
@@ -147,8 +165,8 @@ class ModerationServiceTest {
 
         when(companyRepository.findAllByOrderByCreatedAtDescIdDesc()).thenReturn(java.util.List.of());
         when(companyRepository.findByModerationStatusOrderByCreatedAtDescIdDesc("PENDING")).thenReturn(java.util.List.of());
-        when(jobPostingRepository.findAllByOrderByCreatedAtDescIdDesc()).thenReturn(java.util.List.of());
-        when(jobPostingRepository.findByModerationStatusOrderByCreatedAtDescIdDesc("HIDDEN")).thenReturn(java.util.List.of());
+        when(jobPostingRepository.findAllWithDetailsOrderByCreatedAtDescIdDesc()).thenReturn(java.util.List.of());
+        when(jobPostingRepository.findByModerationStatusWithDetailsOrderByCreatedAtDescIdDesc("HIDDEN")).thenReturn(java.util.List.of());
         assertEquals(0, service.listCompanies(null).size());
         assertEquals(0, service.listCompanies("pending").size());
         assertEquals(0, service.listJobs(null).size());

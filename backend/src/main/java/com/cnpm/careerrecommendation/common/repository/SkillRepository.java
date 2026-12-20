@@ -19,6 +19,7 @@ public interface SkillRepository extends JpaRepository<Skill, Long> {
             select exists (
                 select 1 from occupation_skills where skill_id=:id
                 union all select 1 from user_skills where skill_id=:id
+                union all select 1 from job_posting_skills where skill_id=:id
                 union all select 1 from data_sync_observations where skill_id=:id
             )
             """, nativeQuery = true)

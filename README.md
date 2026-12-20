@@ -281,3 +281,51 @@ Bằng chứng: [`docs/audit/week5-clean-reset-verification.md`](docs/audit/week
 Workflow: `.github/workflows/ci.yml`, gồm ba job: Backend Tests, Frontend Build và Docker Integration/E2E. W4 được gọi một lần trong luồng Docker Integration; bước W5 dùng `--skip-week4`. PR #31 đã xác nhận CI **3/3 job PASS** trên commit `17e536d` (run `48107472774`): W4 **89/89** chỉ chạy một lần, W5-T2 **33/33**, W5 E2E **105/105**. Đây là kết quả của commit trước review; các commit chỉnh sửa theo review vẫn phải chạy CI lại.
 
 Không commit `.env`, mật khẩu thật, JWT secret hoặc token.
+
+## Khởi động bản demo cục bộ
+
+Từ thư mục gốc, chạy trên Windows PowerShell với Docker Desktop đang hoạt động.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-demo.ps1 -Build
+```
+
+Mở http://127.0.0.1:13077/login và đăng nhập bằng tài khoản demo công khai
+`admin.demo@example.com` với mật khẩu `CareerRecDemo@2026`. Backend lắng nghe trên
+`127.0.0.1:18077`. Compose dùng volume riêng cho `careerrec_local_demo`.
+Các lần sau có thể bỏ `-Build` nếu mã nguồn và image chưa đổi.
+
+Nếu địa chỉ demo đã thuộc về một tài khoản có trạng thái, vai trò hoặc mật khẩu khác,
+ứng dụng báo lỗi và giữ tài khoản hiện có. Dừng riêng các container demo đang chiếm
+hai cổng nêu trên rồi chạy script với `-Project careerrec-local-demo-recovery`
+để dùng volume demo mới. Không cần xóa volume cũ.
+
+Profile `local-demo` yêu cầu cấu hình độc lập và đúng tên DB demo. Triển khai
+production sử dụng Compose chuẩn và không truyền cấu hình thông tin đăng nhập demo.
+Xem [hướng dẫn dữ liệu nguồn](docs/development/data-sync.md) để thẩm định và xuất bản
+một lô có bằng chứng trước khi trình diễn.
+
+### Nạp lô dữ liệu đã đối chiếu
+
+Tải gói [O*NET 30.3 chính thức](https://www.onetcenter.org/dl_files/database/db_30_3_text.zip).
+Chạy trên dự án Compose demo mặc định:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-demo.ps1 -Build -TechJobs
+python scripts/publish-demo-onet.py .\db_30_3_text.zip --techjobs
+```
+
+Script hỏi mật khẩu Admin demo, kiểm tra SHA-256, nhập lô đã đối chiếu và sử dụng
+API duyệt/xem trước/xuất bản. Dữ liệu xuất bản được giữ trong volume demo. Chạy lại
+giữ nguyên ID và các lượt đã xuất bản của ngày hiện tại. Có thể chạy `-VerifiedData`
+và bỏ `--techjobs` nếu chỉ cần O*NET. TechJobs là mẫu tin tuyển dụng HCMC trong bảy
+ngày với mốc tham chiếu thí điểm. Khi nguồn không đủ dữ liệu, script giữ các lượt
+đã công bố và báo lỗi.
+
+Theo đặc tả 30 ca sử dụng, phạm vi Admin bàn giao là **UC-26 Danh mục**,
+**UC-27 LMI**, **UC-29 Báo cáo** và **UC-30 Audit**.
+
+Trong [Nguồn & đồng bộ dữ liệu](http://127.0.0.1:13077/admin/data-sync), có thể
+lưu cron như `0 0 3 * * *` để chạy lúc 03:00 giờ Việt Nam. Lưu với ô bật lịch
+bỏ chọn để tắt. Nút hủy xuất hiện khi lượt đang chạy; trạng thái chờ hủy có
+thể kéo dài đến khi nguồn trả lời hoặc hết thời gian chờ đã cấu hình.

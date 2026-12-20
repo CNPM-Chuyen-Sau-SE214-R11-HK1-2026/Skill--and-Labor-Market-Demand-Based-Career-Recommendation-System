@@ -30,3 +30,115 @@ ESCO cung cấp [bảng đối chiếu nghề với O*NET chính thức](https:/
 Để kiểm thử live, dùng lệnh trình duyệt ở trên với tham số thứ ba `--techjobs`; script gọi API TechJobs công khai trong hạn mức khách và không lưu dữ liệu tin riêng lẻ. Không đặt lại lịch hoặc cờ hoạt động của hệ thống đang phục vụ. Chỉ bật cờ thí điểm trong môi trường được phép.
 
 Phiên bản V10 giữ nguồn gốc bản ghi và ảnh trước cập nhật. Để hoàn tác trọng số do nguồn quản lý, hoàn tác từ phiên bản mới nhất. Nếu có xung đột với chỉnh sửa thủ công hoặc ánh xạ hiện có, xem lại dữ liệu và giữ bản ghi hiện hành. Migration nâng cấp giữ mẫu có cờ nguồn đã biết, còn dữ liệu lịch sử chưa có bằng chứng phân loại tiếp tục hiển thị là dữ liệu có sẵn.
+
+## Đối chiếu danh mục V3 và chuẩn bị dữ liệu trình diễn
+
+Đã đối chiếu theo bảng `Occupation Data.txt` của [O*NET 30.3](https://www.onetcenter.org/dl_files/database/db_30_3_text.zip).
+Mã `SOC-*` do CareerRec seed là mã nội bộ. Bảng dưới đây ghi kết quả so sánh phần mã
+và tên, chưa cấp quyền tự động duyệt cho bất kỳ bản ghi nào.
+
+| Nghề nội bộ | Kết quả đối chiếu |
+|---|---|
+| Software Developer, 15-1252 | Khớp trực tiếp với Software Developers, 15-1252.00 |
+| Data Scientist, 15-2051 | Khớp trực tiếp với Data Scientists, 15-2051.00 |
+| Frontend Engineer, 15-1253 | Mã khớp nghề kiểm thử phần mềm, cần đối chiếu lại |
+| Backend Engineer, 15-1254 | Mã khớp Web Developers, cần đối chiếu phạm vi công việc |
+| Fullstack Developer, 15-1255 | Mã khớp nghề thiết kế giao diện và thiết kế trò chơi, cần đối chiếu lại |
+| QA / Automation Test Engineer, 15-1251 | Mã khớp Computer Programmers, cần đối chiếu lại |
+| Mobile Developer, DevOps, Cloud Architect, Security Engineer, Data Engineer, AI/ML Engineer | Phần mã V3 không có mục tương ứng trực tiếp trong gói 30.3. Giữ chờ duyệt |
+
+V3/V4 là dữ liệu seed trình diễn, kể cả các điểm nhu cầu và giá trị lương seed.
+Chỉ gắn nguồn ngoài khi có bản ghi nguồn và bằng chứng xuất bản. Dữ liệu nhập thủ công
+giữ nguồn thủ công. Dữ liệu cũ thiếu nguồn giữ nhãn dữ liệu có sẵn. Các mục lương,
+tăng trưởng và cạnh tranh thiếu bằng chứng tiếp tục để trống.
+
+Để chuẩn bị một lô trình diễn, tải gói đúng phiên bản từ O*NET, bật đồng bộ thủ công
+trên PostgreSQL QA cô lập, lọc theo mã nghề đã đối chiếu rồi duyệt và xuất bản ánh xạ
+nghề/kỹ năng trước khi duyệt quan hệ. Bản xem trước cho biết xung đột và lô phải có
+bằng chứng. Trọng số quan hệ dùng importance hợp lệ trong khoảng 1–5 chia cho 5
+và làm tròn tới hai chữ số thập phân. Kỹ năng bổ sung được ghi là tùy chọn.
+
+Điểm nhu cầu thí điểm dùng `100 × số tin khớp / (số tin khớp + mốc tham chiếu)`.
+Mốc phải dương và có bằng chứng riêng cho phạm vi. Mốc 6 trong script chỉ phục vụ
+kiểm thử. Khi thiếu mốc đã thẩm định, không suy diễn điểm thị trường cho khu vực mới.
+
+Để tái hiện thí điểm PostgreSQL/Chromium hiện có trên Windows, dùng PostgreSQL riêng
+cổng 15487 với user kiểm thử `sync_test`, build frontend và chạy:
+
+```powershell
+$env:CAREERREC_PUBLICATION_TEST_PORT = '18088'
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:18088/api/v1'
+Push-Location frontend
+npm run build
+Pop-Location
+python frontend/tests/admin-publication-live.py <onet-30-3-zip> <local-log-path> --techjobs
+```
+
+Đặt `PGPASSWORD` của PostgreSQL kiểm thử trong phiên terminal. Bỏ `--techjobs` để
+dùng fixture LMI khi nguồn ngoài không khả dụng. Script tạo một DB thử nghiệm riêng.
+Khi thí điểm thủ công, hoàn tác từ lịch sử xuất bản theo thứ tự mới nhất trước.
+
+### Giữ dữ liệu đã xuất bản trong demo
+
+Khởi động Compose demo với `-VerifiedData` hoặc `-TechJobs` theo README. Script
+`scripts/publish-demo-onet.py` chỉ ghi vào dự án `careerrec-local-demo` sau khi đối
+chiếu project, profile, cổng, DB và SHA-256 gói. Lô nhỏ chỉ chứa hai nghề có mã
+và nghĩa khớp trực tiếp. Lượt chạy thứ hai đối chiếu nội dung và ánh xạ đang có.
+Mâu thuẫn, dữ liệu bị từ chối và preview không hợp lệ làm dừng lượt xử lý.
+
+Khi thêm `--techjobs`, script gọi bộ thu hiện có và chỉ công bố quan sát đủ dữ
+liệu thuộc phạm vi thí điểm đã cấu hình. Chỉ số đã công bố còn trong DB khi
+nguồn lỗi. Ứng dụng tiếp tục áp dụng quy tắc suy giảm theo tuổi quan sát.
+Dùng DB QA khác khi thử hoàn tác.
+
+### Lịch qua Admin và hủy lượt
+
+Trong **Nguồn & đồng bộ dữ liệu**, nhập cron sáu trường với giây bằng `0`
+(ví dụ `0 0 3 * * *`), chọn **Bật lịch tự động** rồi lưu. Lịch tính theo
+`Asia/Ho_Chi_Minh` và tồn tại sau khi khởi động lại. Khi chưa lưu lịch Admin,
+hệ thống dùng cron môi trường hiện có (mặc định tắt). Công tắc môi trường vẫn
+là điều kiện chạy. Mỗi mốc chỉ được một tiến trình nhận. Mốc đã qua được gộp
+thành tối đa một lượt; khi đang có đồng bộ, không xếp chồng lượt tự động.
+
+Nút **Hủy lượt** nhận yêu cầu nếu lượt còn `RUNNING`. Khi đang đợi nguồn trả
+lời, trạng thái là `CANCEL_REQUESTED`. Hủy được kiểm tra trước và trong ghi lô,
+và lần cập nhật có điều kiện cuối cùng quyết định giữa commit và rollback.
+Lượt đã hoàn tất trả 409 khi hủy. Khóa chạy được thả khi worker kết thúc.
+Lịch sử lưu actor hủy và chỉ chốt `CANCELLED` sau khi không còn giao dịch ghi.
+
+### Đối chiếu bổ sung O*NET 30.3
+
+Nguồn là bảng Occupation Data và Essential Skills trong gói 30.3 ghim SHA-256.
+Mã bên trái là mã nội bộ, không dùng như mã nếu chưa đối chiếu nghĩa.
+
+| Mã CareerRec | Nghề | Kết quả |
+|---|---|---|
+| SOC-15-1252 | Software Developer | Khớp 15-1252.00 Software Developers |
+| SOC-15-1253 | Frontend Engineer | 15-1254.00 Web Developers có giao thoa; chưa đủ bằng chứng tương đương |
+| SOC-15-1254 | Backend Engineer | 15-1252.00 có phạm vi rộng hơn; giữ riêng |
+| SOC-15-1255 | Fullstack Developer | 15-1254.00 có giao thoa; mã trùng 15-1255.00 là nghề thiết kế giao diện |
+| SOC-15-1256 | Mobile Application Developer | 15-1252.00 rộng hơn; không có mã chuyên biệt tương đương trong gói |
+| SOC-15-1251 | QA / Automation Test Engineer | Khớp nhiệm vụ thiết kế và thực thi kiểm thử của 15-1253.00 Software Quality Assurance Analysts and Testers |
+| SOC-15-1257 | DevOps Engineer | Giao thoa cả 15-1244.00 và 15-1252.00; không chốt một mã |
+| SOC-15-1258 | Cloud Solutions Architect | 15-1241.00 chỉ bao phủ phần kiến trúc mạng; chưa đủ căn cứ |
+| SOC-15-1259 | Security Engineer | 15-1212.00 tập trung phân tích/an toàn; chưa đủ căn cứ tương đương công việc kỹ sư |
+| SOC-15-2051 | Data Scientist | Khớp 15-2051.00 Data Scientists |
+| SOC-15-2052 | Data Engineer | 15-1243.00/15-1243.01 chỉ bao phủ một phần kiến trúc/kho dữ liệu |
+| SOC-15-1260 | AI/ML Engineer | 15-1221.00 thiên về nghiên cứu; chưa đủ bằng chứng tương đương |
+
+Reading Comprehension cho QA dùng điểm IM 4,00 của `15-1253.00:2.A.1.a`,
+chuẩn hóa thành 0,80 và lưu dạng tùy chọn. Liên kết phần mềm hiện có giữ 0,70.
+Bootstrap không sửa trọng số hay ID kỹ năng kỹ thuật đã tồn tại.
+
+Thăm dò TechJobs ngày 20-12-2026 dùng cửa sổ 7 ngày, giới hạn 10 và định dạng
+chi tiết. Mọi tổng đều nằm trong một trang; số mã khác nhau bằng số tin nhận.
+
+| Truy vấn | HCMC | Hà Nội | Đà Nẵng |
+|---|---|---|---|
+| Software Developer | Phạm vi demo đã nghiệm thu, 3/5 tin qua đối chiếu | 2/2 tin đúng thành phố, chưa thẩm định mốc | 0 tin, không dựng quan sát |
+| Data Scientist | 2/2 tin đúng thành phố | 1/1 tin đúng thành phố | 0 tin |
+| QA Engineer | 3/3 tin đúng thành phố | 1/2 tin đúng thành phố, loại lô | 0 tin |
+
+Đây là thống kê phản hồi truy vấn và độ đầy đủ địa lý. Chưa xác minh danh sách
+chức danh và mốc tham chiếu riêng cho các phạm vi mới nên chưa tính hoặc xuất
+bản thêm điểm nhu cầu. Mốc 6 của mẫu Software Developer HCMC vẫn là mốc thí điểm.
