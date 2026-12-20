@@ -2,10 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '../../../components/common/Button';
 import type {
   CandidateProfile,
+  RecommendationPriority,
   UpdateCandidateProfileRequest,
   WorkMode,
 } from '../types/profile.types';
-import { WORK_MODE_OPTIONS } from '../types/profile.types';
+import {
+  RECOMMENDATION_PRIORITY_OPTIONS,
+  WORK_MODE_OPTIONS,
+} from '../types/profile.types';
 import { MAX_EXPERIENCE_YEARS } from '../utils/experienceValidation';
 import {
   type ProfileFieldErrors,
@@ -35,6 +39,8 @@ function buildFormValues(profile: CandidateProfile | null): FormValues {
       preferredLocation: '',
       workMode: 'HYBRID',
       targetIndustry: '',
+      careerGoal: '',
+      recommendationPriority: 'BALANCED',
     };
   }
 
@@ -52,6 +58,8 @@ function buildFormValues(profile: CandidateProfile | null): FormValues {
     preferredLocation: profile.preferredLocation ?? '',
     workMode: profile.workMode ?? 'HYBRID',
     targetIndustry: profile.targetIndustry ?? '',
+    careerGoal: profile.careerGoal ?? '',
+    recommendationPriority: profile.recommendationPriority ?? 'BALANCED',
   };
 }
 
@@ -63,7 +71,9 @@ function areFormValuesEqual(a: FormValues, b: FormValues): boolean {
     a.expectedSalaryMax === b.expectedSalaryMax &&
     a.preferredLocation === b.preferredLocation &&
     a.workMode === b.workMode &&
-    a.targetIndustry === b.targetIndustry
+    a.targetIndustry === b.targetIndustry &&
+    (a.careerGoal ?? '') === (b.careerGoal ?? '') &&
+    (a.recommendationPriority ?? 'BALANCED') === (b.recommendationPriority ?? 'BALANCED')
   );
 }
 
@@ -282,6 +292,47 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
           {fieldErrors.targetIndustry && (
             <span className={styles.errorText} role="alert">
               {fieldErrors.targetIndustry}
+            </span>
+          )}
+        </div>
+
+        <div className={styles.fieldGroup}>
+          <label htmlFor="profile-priority" className={styles.label}>
+            Ưu tiên gợi ý nghề nghiệp (UC-11)
+          </label>
+          <select
+            id="profile-priority"
+            className={styles.input}
+            value={values.recommendationPriority ?? 'BALANCED'}
+            onChange={(e) =>
+              updateField('recommendationPriority', e.target.value as RecommendationPriority)
+            }
+          >
+            {RECOMMENDATION_PRIORITY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className={styles.fieldGroup}>
+          <label htmlFor="profile-career-goal" className={styles.label}>
+            Mục tiêu &amp; nguyện vọng nghề nghiệp
+          </label>
+          <input
+            id="profile-career-goal"
+            type="text"
+            className={`${styles.input} ${
+              fieldErrors.careerGoal ? styles.inputError : ''
+            }`}
+            placeholder="Ví dụ: Trở thành Backend Tech Lead trong 3 năm tới"
+            value={values.careerGoal ?? ''}
+            onChange={(e) => updateField('careerGoal', e.target.value)}
+          />
+          {fieldErrors.careerGoal && (
+            <span className={styles.errorText} role="alert">
+              {fieldErrors.careerGoal}
             </span>
           )}
         </div>

@@ -74,6 +74,8 @@ test('validateProfileFormValues accepts valid values and returns parsed payload'
       preferredLocation: 'Hồ Chí Minh',
       workMode: 'REMOTE',
       targetIndustry: 'Công nghệ thông tin',
+      careerGoal: null,
+      recommendationPriority: 'BALANCED',
     }
   );
 
@@ -97,6 +99,8 @@ test('validateProfileFormValues accepts valid values and returns parsed payload'
       preferredLocation: null,
       workMode: 'HYBRID',
       targetIndustry: null,
+      careerGoal: null,
+      recommendationPriority: 'BALANCED',
     }
   );
 });
