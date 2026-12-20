@@ -11,29 +11,364 @@
   display: flex;
   flex-direction: column;
 }
+
 .layoutWrapper { --color-primary:#075fcb;--color-primary-hover:#064da8;--color-bg:#f6f9fe;--color-border:#dce6f2;--color-text-main:#102947;--color-text-muted:#526981;--radius-lg:16px;--radius-md:9px;background:#edf3fb;padding:10px;gap:12px;color:var(--color-text-main); }
-.layoutWrapper :is(a,button,input,select,textarea,summary):focus-visible { outline:3px solid #2083db;outline-offset:2px;scroll-margin-block:140px; }
-@media(max-width:600px){.layoutWrapper{padding:0;gap:4px}}
-.sidebar { display:flex;flex-direction:column;gap:6px;padding:24px 15px;background:#f0f6fe;border-right:1px solid #e1eaf5;border-radius:18px 0 0 18px;min-width:0; }
-.label { margin:8px 12px 14px;color:#647992;font-weight:650;letter-spacing:1.3px;font-size:11px;text-transform:uppercase; }
-.tabs { display:grid;gap:6px; }
-.tabs a { display:flex;gap:12px;align-items:center;padding:11px 13px;min-height:49px;border-radius:10px;color:#59708c;font-size:14px;font-weight:550; }
-.tabs a:hover { text-decoration:none;background:#e4eefb; }
-.tabs a[aria-current=page] { background:white;color:#075fcb;font-weight:700;box-shadow:0 3px 10px #123d7310; }
-.tabs svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round; }
-.tabs small { margin-left:auto; }
-.identity { margin-top:auto;padding:18px 0 0;border-top:1px solid #dce6f2;display:flex;align-items:center;gap:9px; }
-.identity>span { border-radius:50%;background:#daeaff;color:#164472;padding:8px;font-weight:700; }
-.identity a,.identity small { display:block;font-size:13px;overflow-wrap:anywhere; }
-.identity button { margin-left:auto;border:0;background:transparent;font-size:20px;color:#38516d;cursor:pointer; }
-@media(min-width:761px) and (max-width:980px){:global(.career-shell){grid-template-columns:208px minmax(0,1fr)}}
-@media(max-width:760px){.sidebar{display:none}}
-.layoutWrapper[data-theme='dark'] { background:var(--color-bg); }
-:global([data-theme='dark']) .sidebar { background:var(--color-surface);border-right-color:var(--color-border); }
-:global([data-theme='dark']) .label { color:var(--color-text-muted); }
-:global([data-theme='dark']) .tabs a { color:var(--color-text-muted); }
-:global([data-theme='dark']) .tabs a:hover { background:var(--color-bg-alt);color:var(--color-text-main); }
-:global([data-theme='dark']) .tabs a[aria-current=page] { background:var(--color-primary-light);color:var(--color-primary);box-shadow:none; }
-:global([data-theme='dark']) .identity { border-top-color:var(--color-border); }
-:global([data-theme='dark']) .identity>span { background:var(--color-primary-light);color:var(--color-primary); }
-:global([data-theme='dark']) .identity button { color:var(--color-text-muted); }
+
+.layoutWrapper :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+  scroll-margin-block: 140px;
+}
+
+@media (max-width: 600px) {
+  .layoutWrapper {
+    padding: 0;
+    gap: 4px;
+  }
+}
+
+.sidebarRail {
+  position: relative;
+  min-width: 0;
+  z-index: 30;
+  background: var(--color-sidebar-bg);
+  border-right: 1px solid var(--color-sidebar-border);
+  border-radius: 18px 0 0 18px;
+}
+
+.sidebar {
+  position: sticky;
+  top: var(--header-offset);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: calc(100vh - var(--header-offset) - 1rem);
+  max-height: calc(100vh - var(--header-offset) - 1rem);
+  padding: 18px 12px 16px;
+  background: var(--color-sidebar-bg);
+  border-radius: 18px 0 0 18px;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.sidebarHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 7px 8px;
+  min-height: 40px;
+  flex-shrink: 0;
+}
+
+.label {
+  margin: 0;
+  color: var(--color-sidebar-label);
+  font-weight: 650;
+  letter-spacing: 1.3px;
+  font-size: 11px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 200ms ease-out;
+}
+
+.pinButton {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-sidebar-action);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 180ms ease-out, color 180ms ease-out;
+}
+
+.pinButton:hover {
+  background: var(--color-hover-subtle);
+  color: var(--color-text-main);
+}
+
+.pinButton[aria-pressed='true'] {
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.pinButton[aria-pressed='true']:hover {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.pinButton svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 200ms ease-out;
+}
+
+.pinButton[aria-pressed='false'] svg {
+  transform: rotate(45deg);
+}
+
+.tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebarTabs {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+
+.tabs a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  min-height: 46px;
+  border-radius: 10px;
+  color: var(--color-sidebar-text);
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+  min-width: 0;
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+
+.tabs a:hover {
+  text-decoration: none;
+  background: var(--color-sidebar-hover);
+  color: var(--color-text-main);
+}
+
+.tabs a[aria-current='page'] {
+  background: var(--color-sidebar-active-bg);
+  color: var(--color-primary);
+  font-weight: 700;
+  box-shadow: var(--color-sidebar-active-shadow);
+}
+
+.tabIcon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.tabIcon svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.tabDot {
+  display: none;
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.tabLabel {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.tabCount {
+  margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: opacity 200ms ease-out;
+}
+
+.identity {
+  margin-top: auto;
+  flex-shrink: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-sidebar-border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.identityLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  padding: 4px 6px;
+  border-radius: 10px;
+  color: var(--color-text-main);
+  text-decoration: none;
+  transition: background-color 160ms ease-out;
+}
+
+.identityLink:hover {
+  background: var(--color-sidebar-hover);
+  text-decoration: none;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-sidebar-avatar-bg);
+  color: var(--color-sidebar-avatar-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.identityMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.identityName {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--color-text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.identityRole {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.logoutButton {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-sidebar-action);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+
+.logoutButton:hover {
+  background: var(--color-sidebar-hover);
+  color: var(--color-text-main);
+}
+
+.logoutButton svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Collapsed (unpinned, not hovered, not keyboard-focused) sidebar presentation */
+.sidebarCollapsed:not(:has(:focus-visible)) .sidebarHeader {
+  justify-content: center;
+  padding-inline: 0;
+  gap: 0;
+}
+
+.sidebarCollapsed:not(:has(:focus-visible)) .label,
+.sidebarCollapsed:not(:has(:focus-visible)) .tabLabel,
+.sidebarCollapsed:not(:has(:focus-visible)) .tabCount {
+  max-width: 0;
+  opacity: 0;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sidebarCollapsed:not(:has(:focus-visible)) .tabs a {
+  gap: 0;
+}
+
+.sidebarCollapsed:not(:has(:focus-visible)) .tabDot {
+  display: block;
+}
+
+.sidebarCollapsed:not(:has(:focus-visible)) .identity {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebarCollapsed:not(:has(:focus-visible)) .identityLink {
+  flex: 0 0 auto;
+  justify-content: center;
+  gap: 0;
+  padding: 4px;
+}
+
+.sidebarCollapsed:not(:has(:focus-visible)) .identityMeta {
+  max-width: 0;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.layoutWrapper[data-theme='dark'] {
+  background: var(--color-bg);
+}
+
+@media (max-width: 760px) {
+  .sidebarRail,
+  .sidebar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .label,
+  .pinButton,
+  .pinButton svg,
+  .tabs a,
+  .tabLabel,
+  .tabCount,
+  .identityLink,
+  .identityMeta,
+  .logoutButton {
+    transition: none !important;
+  }
+}

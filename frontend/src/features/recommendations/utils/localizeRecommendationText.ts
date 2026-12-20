@@ -1,3 +1,6 @@
+import type { formatScore as FormatScoreFn } from '../../../utils/formatters';
+import type { formatRelevanceLabel as FormatRelevanceLabelFn } from '../../../utils/labels';
+
 export const DEFAULT_NO_SKILLS_VI_MESSAGE =
   'Hệ thống cần ít nhất một kỹ năng trong hồ sơ cá nhân để đối sánh với danh mục nghề nghiệp và nhu cầu thị trường.';
 
@@ -16,6 +19,33 @@ const PRIORITY_VI_LABELS: Record<string, string> = {
   LOW: 'thấp',
 };
 
+const RELEVANCE_HIGH_THRESHOLD = 0.75;
+const RELEVANCE_MEDIUM_THRESHOLD = 0.45;
+
+const fallbackScoreFormatter = new Intl.NumberFormat('vi-VN', {
+  maximumFractionDigits: 1,
+});
+
+function defaultFormatScore(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return '0';
+  }
+  return fallbackScoreFormatter.format(value);
+}
+
+function defaultFormatRelevanceLabel(weight: number | null | undefined): string | null {
+  if (typeof weight !== 'number' || !Number.isFinite(weight)) {
+    return null;
+  }
+  if (weight >= RELEVANCE_HIGH_THRESHOLD) {
+    return 'Mức liên quan: Cao';
+  }
+  if (weight >= RELEVANCE_MEDIUM_THRESHOLD) {
+    return 'Mức liên quan: Trung bình';
+  }
+  return 'Mức liên quan: Thấp';
+}
+
 /**
  * Localizes known English NO_SKILLS_DECLARED backend messages into Vietnamese.
  */
@@ -31,7 +61,8 @@ export function localizeNoSkillsMessage(message: string | null | undefined): str
  * Localizes the standard English recommendation explanation template into Vietnamese.
  */
 export function localizeRecommendationExplanation(
-  explanation: string | null | undefined
+  explanation: string | null | undefined,
+  formatScoreFn: typeof FormatScoreFn = defaultFormatScore
 ): string | null {
   const trimmed = explanation?.trim() ?? '';
   if (!trimmed) {
@@ -44,13 +75,18 @@ export function localizeRecommendationExplanation(
   }
 
   const [, matchedCount, totalRequired, demandScore, preferenceScore] = match;
-  return `Khớp ${matchedCount}/${totalRequired} kỹ năng bắt buộc; điểm nhu cầu thị trường ${demandScore} và mức khớp nguyện vọng ${preferenceScore}.`;
+  const demandFormatted = formatScoreFn(Number(demandScore));
+  const preferenceFormatted = formatScoreFn(Number(preferenceScore));
+  return `Khớp ${matchedCount}/${totalRequired} kỹ năng bắt buộc; điểm nhu cầu thị trường ${demandFormatted} và mức khớp nguyện vọng ${preferenceFormatted}.`;
 }
 
 /**
  * Localizes the standard English skill-gap guidance note template into Vietnamese.
  */
-export function localizeSkillGapNote(note: string | null | undefined): string | null {
+export function localizeSkillGapNote(
+  note: string | null | undefined,
+  formatRelevanceLabelFn: typeof FormatRelevanceLabelFn = defaultFormatRelevanceLabel
+): string | null {
   const trimmed = note?.trim() ?? '';
   if (!trimmed) {
     return null;
@@ -64,6 +100,10 @@ export function localizeSkillGapNote(note: string | null | undefined): string | 
   const [, requirement, priority, weight] = match;
   const reqLabel = requirement.toLowerCase() === 'required' ? 'cốt lõi' : 'bổ trợ';
   const priorityLabel = PRIORITY_VI_LABELS[priority.toUpperCase()] ?? priority.toLowerCase();
+  const relevanceLabel = formatRelevanceLabelFn(Number(weight));
+  const relevancePart = relevanceLabel
+    ? `; ${relevanceLabel.replace(/:\s*/, ' ').toLowerCase()}`
+    : '';
 
-  return `Hãy bổ sung kỹ năng ${reqLabel} này (mức ưu tiên ${priorityLabel}; trọng số ${weight}) để tăng độ phù hợp với nghề nghiệp này.`;
+  return `Hãy bổ sung kỹ năng ${reqLabel} này (mức ưu tiên ${priorityLabel}${relevancePart}) để tăng độ phù hợp với nghề nghiệp này.`;
 }

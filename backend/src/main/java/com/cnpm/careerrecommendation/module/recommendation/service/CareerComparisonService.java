@@ -4,6 +4,7 @@ import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.entity.MarketDemandIndicator;
 import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.entity.OccupationSkill;
+import com.cnpm.careerrecommendation.module.lmi.dto.MarketEvidence;
 import com.cnpm.careerrecommendation.module.recommendation.dto.CareerComparisonResponse;
 import com.cnpm.careerrecommendation.module.recommendation.dto.ScoreBreakdownResponse;
 import com.cnpm.careerrecommendation.repository.CandidateProfileRepository;
@@ -76,8 +77,7 @@ public class CareerComparisonService {
       var lmi = indicator == null ? null : new CareerComparisonResponse.LmiResponse(
           indicator.getRegion(), indicator.getDemandScore(), indicator.getGrowthRatePct(),
           indicator.getOpenJobPostingsCount(), indicator.getSnapshotDate(),
-          com.cnpm.careerrecommendation.module.lmi.dto.MarketEvidence.describe(indicator,
-              profile == null ? null : profile.getPreferredLocation()));
+          MarketEvidence.describe(indicator, profile));
       result.add(new CareerComparisonResponse(
           occupation.getId(), occupation.getCode(), occupation.getTitle(),
           occupation.getGroup() == null ? null : occupation.getGroup().getName(),

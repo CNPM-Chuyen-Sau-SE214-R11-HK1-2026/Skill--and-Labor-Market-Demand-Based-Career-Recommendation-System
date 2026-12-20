@@ -6,6 +6,8 @@ import com.cnpm.careerrecommendation.common.entity.User;
 import com.cnpm.careerrecommendation.common.repository.SkillRepository;
 import com.cnpm.careerrecommendation.common.repository.UserRepository;
 import com.cnpm.careerrecommendation.common.security.JwtTokenProvider;
+import com.cnpm.careerrecommendation.entity.Occupation;
+import com.cnpm.careerrecommendation.repository.OccupationRepository;
 import com.cnpm.careerrecommendation.repository.UserSkillRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -50,6 +52,7 @@ class ProfilePostgresIT {
     @Autowired JdbcTemplate jdbc;
     @Autowired UserRepository users;
     @Autowired SkillRepository skills;
+    @Autowired OccupationRepository occupations;
     @Autowired UserSkillRepository userSkills;
     @Autowired JwtTokenProvider tokens;
 
@@ -132,7 +135,105 @@ class ProfilePostgresIT {
         assertThat(read.path("expectedSalaryMin").isNull()).isTrue();
         assertThat(read.path("workMode").asText()).isEqualTo("HYBRID");
         assertThat(read.path("yearsOfExperience").asDouble()).isZero();
+        assertThat(read.path("salaryCurrency").asText()).isEqualTo("VND");
+        assertThat(read.path("salaryPeriod").asText()).isEqualTo("MONTH");
+        assertThat(read.path("preferredProvinceCode").isNull()).isTrue();
+        assertThat(read.path("preferredWards").isArray()).isTrue();
+        assertThat(read.path("preferredWards").size()).isZero();
+        assertThat(read.path("targetOccupationIds").isArray()).isTrue();
+        assertThat(read.path("targetOccupationIds").size()).isZero();
         assertThat(profileCount(candidateA)).isEqualTo(1);
+    }
+
+    @Test
+    void persistsUpdatesAndValidatesProfilePreferencesWithV8Tables() throws Exception {
+        Occupation occ1 = occupations.save(new Occupation("IT-OCC-1-" + UUID.randomUUID(), "IT Backend", "Công nghệ Thông tin", null));
+        Occupation occ2 = occupations.save(new Occupation("IT-OCC-2-" + UUID.randomUUID(), "IT DevOps", "Công nghệ Thông tin", null));
+        try {
+            String fullBody = """
+                    {
+                      "headline": "Backend Lead",
+                      "yearsOfExperience": 6,
+                      "expectedSalaryMin": 2000,
+                      "expectedSalaryMax": 3500,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "MONTH",
+                      "preferredLocation": "Tên tỉnh cũ sẽ bị ghi đè",
+                      "preferredProvinceCode": "79",
+                      "preferredWards": [
+                        {"code": "26743", "name": "Tên phường giả"},
+                        {"code": "26737", "name": "Phường Tân Định"}
+                      ],
+                      "workMode": "HYBRID",
+                      "targetIndustry": "Công nghệ Thông tin",
+                      "targetOccupationIds": [%d, %d]
+                    }
+                    """.formatted(occ2.getId(), occ1.getId());
+
+            JsonNode saved = send("PUT", PROFILE, fullBody, candidateA, 200);
+            assertThat(saved.path("salaryCurrency").asText()).isEqualTo("USD");
+            assertThat(saved.path("salaryPeriod").asText()).isEqualTo("MONTH");
+            assertThat(saved.path("preferredProvinceCode").asText()).isEqualTo("79");
+            assertThat(saved.path("preferredLocation").asText()).isEqualTo("Thành phố Hồ Chí Minh");
+            assertThat(saved.path("preferredWards")).hasSize(2);
+            assertThat(saved.path("preferredWards").get(0).path("code").asText()).isEqualTo("26737");
+            assertThat(saved.path("preferredWards").get(0).path("name").asText()).isEqualTo("Phường Tân Định");
+            assertThat(saved.path("preferredWards").get(1).path("code").asText()).isEqualTo("26743");
+            assertThat(saved.path("preferredWards").get(1).path("name").asText()).isEqualTo("Phường Bến Thành");
+            assertThat(saved.path("targetOccupationIds")).hasSize(2);
+
+            // Replace wards with valid Hanoi ward and clear occupations
+            String updatedBody = """
+                    {
+                      "headline": "Backend Lead",
+                      "yearsOfExperience": 6,
+                      "expectedSalaryMin": 240000000,
+                      "expectedSalaryMax": 360000000,
+                      "salaryCurrency": "VND",
+                      "salaryPeriod": "YEAR",
+                      "preferredLocation": "Thành phố Hà Nội",
+                      "preferredProvinceCode": "01",
+                      "preferredWards": [
+                        {"code": "00004", "name": "Tên giả"}
+                      ],
+                      "workMode": "REMOTE",
+                      "targetIndustry": "Công nghệ Thông tin",
+                      "targetOccupationIds": [%d]
+                    }
+                    """.formatted(occ1.getId());
+
+            JsonNode replaced = send("PUT", PROFILE, updatedBody, candidateA, 200);
+            assertThat(replaced.path("salaryCurrency").asText()).isEqualTo("VND");
+            assertThat(replaced.path("salaryPeriod").asText()).isEqualTo("YEAR");
+            assertThat(replaced.path("preferredProvinceCode").asText()).isEqualTo("01");
+            assertThat(replaced.path("preferredLocation").asText()).isEqualTo("Thành phố Hà Nội");
+            assertThat(replaced.path("preferredWards")).hasSize(1);
+            assertThat(replaced.path("preferredWards").get(0).path("code").asText()).isEqualTo("00004");
+            assertThat(replaced.path("preferredWards").get(0).path("name").asText()).isEqualTo("Phường Ba Đình");
+            assertThat(replaced.path("targetOccupationIds")).hasSize(1);
+            assertThat(replaced.path("targetOccupationIds").get(0).asLong()).isEqualTo(occ1.getId());
+
+            // Reject invalid currency, orphaned/invalid/cross-province wards, invalid province, and missing occupation
+            JsonNode before = send("GET", PROFILE, null, candidateA, 200);
+            send("PUT", PROFILE, "{\"salaryCurrency\":\"EUR\"}", candidateA, 400);
+            send("PUT", PROFILE, "{\"salaryPeriod\":\"DAY\"}", candidateA, 400);
+            send("PUT", PROFILE, "{\"preferredProvinceCode\":\"99\"}", candidateA, 400);
+            send("PUT", PROFILE, "{\"preferredWards\":[{\"code\":\"00004\",\"name\":\"Ba Đình\"}]}", candidateA, 400);
+            send("PUT", PROFILE, "{\"preferredProvinceCode\":\"01\",\"preferredWards\":[{\"code\":\"99999\",\"name\":\"Fake\"}]}", candidateA, 400);
+            send("PUT", PROFILE, "{\"preferredProvinceCode\":\"01\",\"preferredWards\":[{\"code\":\"26737\",\"name\":\"Tân Định\"}]}", candidateA, 400);
+            send("PUT", PROFILE, "{\"targetOccupationIds\":[999999999]}", candidateA, 400);
+            assertThat(send("GET", PROFILE, null, candidateA, 200)).isEqualTo(before);
+
+            // Public industries endpoint includes seeded and newly created occupations
+            JsonNode industries = send("GET", "/api/v1/occupations/industries", null, null, 200);
+            assertThat(industries.isArray()).isTrue();
+            assertThat(industries.size()).isGreaterThan(0);
+        } finally {
+            users.deleteById(candidateA.getId());
+            candidateA = null;
+            occupations.deleteById(occ1.getId());
+            occupations.deleteById(occ2.getId());
+        }
     }
 
     @Test

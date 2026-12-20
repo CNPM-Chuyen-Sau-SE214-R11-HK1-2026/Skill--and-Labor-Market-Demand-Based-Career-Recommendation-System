@@ -11,7 +11,9 @@ export function isSavedOccupation(value: unknown): value is SavedOccupation {
   return Number.isSafeInteger(item.occupationId) && Number(item.occupationId) > 0 &&
     typeof item.occupationCode === 'string' && typeof item.occupationTitle === 'string' &&
     (item.industry === null || typeof item.industry === 'string') &&
+    (item.groupName == null || typeof item.groupName === 'string') &&
     (item.demandScore == null || (typeof item.demandScore === 'number' && Number.isFinite(item.demandScore))) &&
+    (item.demandRegion == null || typeof item.demandRegion === 'string') &&
     typeof item.savedAt === 'string' && Number.isFinite(Date.parse(item.savedAt));
 }
 

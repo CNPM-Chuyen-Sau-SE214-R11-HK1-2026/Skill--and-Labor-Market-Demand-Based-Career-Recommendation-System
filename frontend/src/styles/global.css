@@ -39,33 +39,49 @@ button, input, select, textarea {
   padding-right: var(--spacing-md);
 }
 
+/* Shared custom chevron for all select controls in candidate and guest views */
+[data-candidate-theme] select:not([multiple]):not([size]) {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 40%, currentColor 40%, currentColor 60%, transparent 60%),
+    linear-gradient(135deg, transparent 40%, currentColor 40%, currentColor 60%, transparent 60%);
+  background-position:
+    right 19px center,
+    right 14px center;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+
 /* Dark theme harmonization across candidate shell, forms, and cards */
-[data-candidate-theme][data-theme='dark'] input,
-[data-candidate-theme][data-theme='dark'] select,
-[data-candidate-theme][data-theme='dark'] textarea {
+[data-theme='dark'][data-candidate-theme] input,
+[data-theme='dark'][data-candidate-theme] select,
+[data-theme='dark'][data-candidate-theme] textarea {
   background-color: var(--color-bg-alt);
   color: var(--color-text-main);
   border-color: var(--color-border-strong);
 }
 
-[data-candidate-theme][data-theme='dark'] .career-shell,
-[data-candidate-theme][data-theme='dark'] .career-public {
+[data-theme='dark'][data-candidate-theme] .career-shell,
+[data-theme='dark'][data-candidate-theme] .career-public {
   background: var(--color-bg-alt);
   border-color: var(--color-border);
 }
 
-[data-candidate-theme][data-theme='dark'] .career-tray {
+[data-theme='dark'][data-candidate-theme] .career-tray {
   background: var(--color-surface);
   border-color: var(--color-primary);
   color: var(--color-text-main);
 }
 
-[data-candidate-theme][data-theme='dark'] .career-tray button {
+[data-theme='dark'][data-candidate-theme] .career-tray button {
   color: var(--color-text-muted);
 }
 
-[data-candidate-theme][data-theme='dark'] .career-demand,
-[data-candidate-theme][data-theme='dark'] .career-title .occupation-demand {
+[data-theme='dark'][data-candidate-theme] .career-demand,
+[data-theme='dark'][data-candidate-theme] .career-title .occupation-demand {
   background: var(--color-primary-light);
   color: var(--color-primary);
 }

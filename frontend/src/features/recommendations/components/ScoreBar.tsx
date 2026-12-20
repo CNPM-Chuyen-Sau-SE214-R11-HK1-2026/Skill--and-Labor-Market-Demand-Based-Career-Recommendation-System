@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatScore } from '../../../utils/formatters';
 import styles from './ScoreBar.module.css';
 
 export type ScoreBarTone = 'primary' | 'success' | 'info';
@@ -8,13 +9,6 @@ export interface ScoreBarProps {
   value: number;
   suffix?: string;
   tone?: ScoreBarTone;
-}
-
-function formatScoreValue(value: number): string {
-  if (!Number.isFinite(value)) {
-    return '0';
-  }
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
 export const ScoreBar: React.FC<ScoreBarProps> = ({
@@ -31,7 +25,7 @@ export const ScoreBar: React.FC<ScoreBarProps> = ({
       <div className={styles.header}>
         <span className={styles.label}>{label}</span>
         <span className={styles.value}>
-          {formatScoreValue(safeValue)}
+          {formatScore(safeValue)}
           {suffix}
         </span>
       </div>

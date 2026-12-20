@@ -12,8 +12,32 @@
   line-height: 1.25;
   letter-spacing: 0.01em;
 }
-.neutral { color: #475569; background: #f1f5f9; border-color: #e2e8f0; }
-.success { color: #166534; background: #dcfce7; border-color: #bbf7d0; }
-.warning { color: #92400e; background: #fef3c7; border-color: #fde68a; }
-.danger { color: #991b1b; background: #fee2e2; border-color: #fecaca; }
-.info { color: #1d4ed8; background: #dbeafe; border-color: #bfdbfe; }
+.neutral {
+  color: var(--color-badge-neutral-text);
+  background: var(--color-badge-neutral-bg);
+  border-color: var(--color-badge-neutral-border);
+}
+
+.success {
+  color: var(--color-success-text);
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
+}
+
+.warning {
+  color: var(--color-warning-text);
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+}
+
+.danger {
+  color: var(--color-error-text);
+  background: var(--color-error-bg);
+  border-color: var(--color-error-border);
+}
+
+.info {
+  color: var(--color-info-text);
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+}

@@ -2,6 +2,7 @@ package com.cnpm.careerrecommendation.module.taxonomy.controller;
 
 import com.cnpm.careerrecommendation.common.dto.ErrorResponse;
 import com.cnpm.careerrecommendation.common.dto.PageResponse;
+import com.cnpm.careerrecommendation.module.taxonomy.dto.IndustryOccupationsResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationDetailResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationLmiHistoryPoint;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationSummaryResponse;
@@ -61,6 +62,11 @@ public class TaxonomyController {
     @GetMapping("/occupations/groups")
     public List<com.cnpm.careerrecommendation.repository.OccupationRepository.GroupOption> listGroups() {
         return taxonomyService.getGroupOptions();
+    }
+
+    @GetMapping("/occupations/industries")
+    public List<IndustryOccupationsResponse> listIndustries() {
+        return taxonomyService.getIndustriesWithOccupations();
     }
 
     @GetMapping("/occupations/{id}")

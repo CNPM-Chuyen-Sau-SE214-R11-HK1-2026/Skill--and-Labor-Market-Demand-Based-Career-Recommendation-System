@@ -2,17 +2,22 @@ package com.cnpm.careerrecommendation.module.profile.service;
 
 import com.cnpm.careerrecommendation.common.entity.User;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
+import com.cnpm.careerrecommendation.entity.CandidateProfile;
 import com.cnpm.careerrecommendation.entity.MarketDemandIndicator;
+import com.cnpm.careerrecommendation.module.lmi.service.MarketDemandSelectionPolicy;
 import com.cnpm.careerrecommendation.module.profile.dto.SavedOccupationResponse;
 import com.cnpm.careerrecommendation.module.profile.entity.SavedOccupation;
 import com.cnpm.careerrecommendation.module.profile.repository.SavedOccupationRepository;
+import com.cnpm.careerrecommendation.repository.CandidateProfileRepository;
 import com.cnpm.careerrecommendation.repository.MarketDemandIndicatorRepository;
 import com.cnpm.careerrecommendation.repository.OccupationRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,22 +29,29 @@ public class SavedOccupationService {
     private final OccupationRepository occupations;
     private final EntityManager entityManager;
     private final MarketDemandIndicatorRepository indicators;
+    private final CandidateProfileRepository profiles;
+    private final MarketDemandSelectionPolicy marketDemandSelectionPolicy;
 
     public SavedOccupationService(SavedOccupationRepository saved, OccupationRepository occupations,
-                                  EntityManager entityManager, MarketDemandIndicatorRepository indicators) {
+                                  EntityManager entityManager, MarketDemandIndicatorRepository indicators,
+                                  CandidateProfileRepository profiles,
+                                  MarketDemandSelectionPolicy marketDemandSelectionPolicy) {
         this.saved = saved;
         this.occupations = occupations;
         this.entityManager = entityManager;
         this.indicators = indicators;
+        this.profiles = profiles;
+        this.marketDemandSelectionPolicy = marketDemandSelectionPolicy;
     }
 
     public List<SavedOccupationResponse> list(Long userId) {
         requireUser(userId);
         var items = saved.findAllOwned(userId);
         if (items.isEmpty()) return List.of();
-        var latest = latestIndicators(items.stream().map(item -> item.getOccupation().getId()).toList());
+        CandidateProfile profile = profiles.findByUserId(userId).orElse(null);
+        var selected = selectIndicators(profile, items.stream().map(item -> item.getOccupation().getId()).toList());
         return items.stream()
-                .map(item -> toResponse(item, latest.get(item.getOccupation().getId())))
+                .map(item -> toResponse(item, selected.get(item.getOccupation().getId())))
                 .toList();
     }
 
@@ -49,12 +61,14 @@ public class SavedOccupationService {
         User owner = lockOwner(userId);
         var existing = saved.findOwned(userId, occupationId);
         if (existing.isPresent()) {
-            return toResponse(existing.get(), latestIndicators(List.of(occupationId)).get(occupationId));
+            CandidateProfile profile = profiles.findByUserId(userId).orElse(null);
+            return toResponse(existing.get(), selectIndicators(profile, List.of(occupationId)).get(occupationId));
         }
         var occupation = occupations.findById(occupationId).orElseThrow(() ->
                 new ApiException(HttpStatus.NOT_FOUND, "OCCUPATION_NOT_FOUND", "Không tìm thấy nghề nghiệp."));
         SavedOccupation item = saved.saveAndFlush(new SavedOccupation(owner, occupation));
-        return toResponse(item, latestIndicators(List.of(occupationId)).get(occupationId));
+        CandidateProfile profile = profiles.findByUserId(userId).orElse(null);
+        return toResponse(item, selectIndicators(profile, List.of(occupationId)).get(occupationId));
     }
 
     @Transactional
@@ -89,20 +103,31 @@ public class SavedOccupationService {
         }
     }
 
-    private Map<Long, MarketDemandIndicator> latestIndicators(List<Long> occupationIds) {
-        Map<Long, MarketDemandIndicator> latest = new HashMap<>();
-        for (var indicator : indicators.findLatestSnapshotsByOccupationIds(occupationIds)) {
-            if (indicator.isSampled()) continue;
-            // The query returns snapshots newest first, breaking date ties by descending ID.
-            latest.putIfAbsent(indicator.getOccupation().getId(), indicator);
+    private Map<Long, MarketDemandIndicator> selectIndicators(
+            CandidateProfile profile, List<Long> occupationIds) {
+        Map<Long, List<MarketDemandIndicator>> byOccupation =
+                indicators.findLatestSnapshotsByOccupationIds(occupationIds).stream()
+                        .collect(Collectors.groupingBy(
+                                indicator -> indicator.getOccupation().getId(),
+                                LinkedHashMap::new,
+                                Collectors.toList()));
+        Map<Long, MarketDemandIndicator> selected = new HashMap<>();
+        for (var entry : byOccupation.entrySet()) {
+            MarketDemandIndicator chosen =
+                    marketDemandSelectionPolicy.select(profile, entry.getValue());
+            if (chosen != null) {
+                selected.put(entry.getKey(), chosen);
+            }
         }
-        return latest;
+        return selected;
     }
 
     private SavedOccupationResponse toResponse(SavedOccupation item, MarketDemandIndicator indicator) {
         var occupation = item.getOccupation();
+        String groupName = occupation.getGroup() == null ? null : occupation.getGroup().getName();
         return new SavedOccupationResponse(occupation.getId(), occupation.getCode(),
                 occupation.getTitle(), occupation.getIndustry(), item.getCreatedAt(),
-                indicator == null ? null : indicator.getDemandScore());
+                indicator == null ? null : indicator.getDemandScore(),
+                groupName, indicator == null ? null : indicator.getRegion());
     }
 }

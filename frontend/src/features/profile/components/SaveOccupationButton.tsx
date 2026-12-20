@@ -64,13 +64,33 @@ export function SaveOccupationButton({
     );
   }
 
+  const disabledReason = isLoading
+    ? 'Đang tải trạng thái lưu nghề'
+    : pending
+      ? 'Đang cập nhật trạng thái lưu nghề'
+      : undefined;
+
   return <div className={styles.control}>
     {error ? <>
       <span className={`${styles.feedback} ${styles.error}`}>Chưa tải được trạng thái lưu nghề.</span>
-      <Button variant="outline" onClick={reload} disabled={pendingIds.size > 0}>Thử tải nghề đã lưu</Button>
-    </> : <Button type="button" variant={saved ? 'secondary' : 'outline'}
-      aria-pressed={saved} aria-label={`${saved ? 'Bỏ lưu' : 'Lưu'} nghề ${occupationTitle}`}
-      disabled={isLoading || pending} onClick={() => void handleToggle()}>
+      <Button
+        variant="outline"
+        onClick={reload}
+        disabled={pendingIds.size > 0}
+        title={pendingIds.size > 0 ? 'Đang xử lý yêu cầu lưu nghề khác' : undefined}
+      >
+        Thử tải nghề đã lưu
+      </Button>
+    </> : <Button
+      type="button"
+      variant="outline"
+      className={saved ? styles.savedOutlineBtn : undefined}
+      aria-pressed={saved}
+      aria-label={`${saved ? 'Bỏ lưu' : 'Lưu'} nghề ${occupationTitle}`}
+      disabled={isLoading || pending}
+      title={disabledReason}
+      onClick={() => void handleToggle()}
+    >
       {isLoading ? 'Đang tải trạng thái lưu...' : pending ? 'Đang cập nhật...' : saved ? 'Bỏ lưu nghề' : 'Lưu nghề quan tâm'}
     </Button>}
     {feedback && <span role={failed ? 'alert' : 'status'} className={`${styles.feedback} ${failed ? styles.error : ''}`}>{feedback}</span>}
