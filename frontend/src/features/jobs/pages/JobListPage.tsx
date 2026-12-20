@@ -5,6 +5,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import type { PageResponse } from '../../../types/api';
 import { JobCard } from '../components/JobCard';
 import { JobFilterBar } from '../components/JobFilterBar';
+import { useSavedJobs } from '../context/SavedJobsContext';
 import {
   extractJobErrorMessage,
   getJobFilterOptions,
@@ -26,6 +27,7 @@ import styles from '../Jobs.module.css';
 export default function JobListPage() {
   const { isAuthenticated, user } = useAuth();
   const isCandidate = isAuthenticated && user?.role === 'ROLE_CANDIDATE';
+  const savedJobs = useSavedJobs();
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => parseJobFiltersFromParams(searchParams), [searchParams]);
 
@@ -141,6 +143,17 @@ export default function JobListPage() {
         onApply={applyFilters}
         onReset={resetFilters}
       />
+
+      {isCandidate && savedJobs.error && (
+        <div className={styles.noticeBanner} role="alert">
+          <p className={styles.errorText}>
+            Không thể xác định trạng thái việc làm đã lưu: {savedJobs.error}
+          </p>
+          <button type="button" className={styles.secondaryBtn} onClick={savedJobs.reload}>
+            Tải lại trạng thái lưu
+          </button>
+        </div>
+      )}
 
       {isLoading ? (
         <section className={styles.stateCard} role="status" aria-busy="true">

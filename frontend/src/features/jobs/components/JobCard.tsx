@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { useSavedJobs } from '../context/SavedJobsContext';
 import type { JobSummary } from '../types/job.types';
@@ -12,18 +12,28 @@ import styles from '../Jobs.module.css';
 
 export function JobCard({ job }: { job: JobSummary }) {
   const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const savedJobs = useSavedJobs();
   const isCandidate = isAuthenticated && user?.role === 'ROLE_CANDIDATE';
   const saved = isCandidate && savedJobs.isSaved(job.id);
   const busy = savedJobs.pendingIds.has(job.id);
+  const savedStateLoading = isCandidate && !savedJobs.hasLoaded && savedJobs.isLoading;
+  const savedStateError = isCandidate && savedJobs.error !== null;
+  const actionError =
+    isCandidate && savedJobs.actionErrorJobId === job.id ? savedJobs.actionError : null;
 
   const handleToggle = () => {
     if (!isAuthenticated) {
-      navigate('/login');
+      navigate('/login', { state: { from: location } });
       return;
     }
     if (!isCandidate || busy) return;
+    if (savedStateError) {
+      savedJobs.reload();
+      return;
+    }
+    if (savedStateLoading) return;
     void savedJobs.toggle(job.id);
   };
 
@@ -82,14 +92,25 @@ export function JobCard({ job }: { job: JobSummary }) {
         {(isCandidate || !isAuthenticated) && (
           <button
             type="button"
-            className={saved ? styles.secondaryBtn : styles.primaryBtn}
-            disabled={busy || (isCandidate && savedJobs.isLoading)}
+            className={saved || savedStateError ? styles.secondaryBtn : styles.primaryBtn}
+            disabled={busy || savedStateLoading}
             onClick={handleToggle}
           >
-            {saved ? 'Đã lưu' : 'Lưu việc làm'}
+            {savedStateError
+              ? 'Tải lại trạng thái lưu'
+              : savedStateLoading
+                ? 'Đang kiểm tra...'
+                : saved
+                  ? 'Đã lưu'
+                  : 'Lưu việc làm'}
           </button>
         )}
       </div>
+      {actionError && (
+        <p className={styles.errorText} role="alert">
+          {actionError}
+        </p>
+      )}
     </article>
   );
 }

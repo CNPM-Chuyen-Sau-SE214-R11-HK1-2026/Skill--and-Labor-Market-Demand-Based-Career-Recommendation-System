@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSavedJobs } from '../context/SavedJobsContext';
 import {
@@ -11,10 +11,25 @@ import {
 import styles from '../Jobs.module.css';
 
 export default function SavedJobsPage() {
-  const { items, isLoading, error, pendingIds, reload, remove } = useSavedJobs();
+  const {
+    items,
+    isLoading,
+    isRevalidating,
+    loadVersion,
+    error,
+    actionError,
+    pendingIds,
+    reload,
+    clearActionError,
+    remove,
+  } = useSavedJobs();
+
+  // Require a fresh GET settlement after mount so cached titles never flash before revalidation.
+  const [requiredLoadVersion] = useState(() => loadVersion + 1);
+  const waitingForFreshData = isLoading || isRevalidating || loadVersion < requiredLoadVersion;
 
   // Always revalidate when entering SavedJobsPage so newly withdrawn jobs are redacted
-  // and subsequently reapproved jobs are restored immediately (P1-01).
+  // and subsequently reapproved jobs are restored immediately (P1-01 / RC-03).
   useEffect(() => {
     reload();
   }, [reload]);
@@ -35,7 +50,16 @@ export default function SavedJobsPage() {
         </div>
       </header>
 
-      {isLoading ? (
+      {actionError && !waitingForFreshData && (
+        <div className={styles.noticeBanner} role="alert">
+          <p className={styles.errorText}>{actionError}</p>
+          <button type="button" className={styles.secondaryBtn} onClick={clearActionError}>
+            Đóng
+          </button>
+        </div>
+      )}
+
+      {waitingForFreshData ? (
         <section className={styles.stateCard} role="status" aria-busy="true">
           <p>Đang tải danh sách việc làm đã lưu…</p>
         </section>

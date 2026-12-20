@@ -9,16 +9,18 @@ import {
   saveJob,
 } from '../services/jobService';
 import type { SavedJobItem } from '../types/job.types';
+import {
+  createSavedJobsController,
+  type SavedJobsController,
+  type SavedJobsSnapshot,
+} from './savedJobsController';
 
-interface SavedJobsState {
-  items: SavedJobItem[];
-  isLoading: boolean;
-  error: string | null;
-  pendingIds: ReadonlySet<number>;
+interface SavedJobsState extends SavedJobsSnapshot {
   reload: () => void;
+  clearActionError: () => void;
   isSaved: (jobId: number) => boolean;
   toggle: (jobId: number) => Promise<boolean>;
-  remove: (jobId: number) => Promise<void>;
+  remove: (jobId: number) => Promise<boolean>;
 }
 
 const SavedJobsContext = createContext<SavedJobsState | null>(null);
@@ -26,98 +28,72 @@ const SavedJobsContext = createContext<SavedJobsState | null>(null);
 export function SavedJobsProvider({ children }: { children: ReactNode }) {
   const { user, isAuthenticated } = useAuth();
   const enabled = isAuthenticated && user?.role === 'ROLE_CANDIDATE';
-  const [items, setItems] = useState<SavedJobItem[]>([]);
-  const [isLoading, setLoading] = useState(enabled);
-  const [error, setError] = useState<string | null>(null);
-  const [revision, setRevision] = useState(0);
-  const [pendingIds, setPendingIds] = useState<ReadonlySet<number>>(new Set());
-  const locks = useRef(new Set<number>());
-  const alive = useRef(true);
+
+  const [snapshot, setSnapshot] = useState<SavedJobsSnapshot>(() => ({
+    items: [],
+    isLoading: enabled,
+    isRevalidating: false,
+    hasLoaded: false,
+    loadVersion: 0,
+    error: null,
+    actionError: null,
+    actionErrorJobId: null,
+    pendingIds: new Set<number>(),
+  }));
+
+  const controllerRef = useRef<SavedJobsController | null>(null);
 
   useEffect(() => {
-    alive.current = true;
+    const controller = createSavedJobsController(
+      {
+        getSavedJobs,
+        saveJob,
+        removeSavedJob,
+        extractErrorMessage: extractJobErrorMessage,
+        isAborted: isJobRequestAborted,
+        onChange: setSnapshot,
+      },
+      false
+    );
+    controllerRef.current = controller;
+    controller.setEnabled(enabled);
     return () => {
-      alive.current = false;
+      controller.dispose();
+      if (controllerRef.current === controller) {
+        controllerRef.current = null;
+      }
     };
-  }, []);
+  }, [enabled]);
 
   const reload = useCallback(() => {
-    if (locks.current.size === 0) {
-      setRevision((value) => value + 1);
-    }
+    controllerRef.current?.reload();
   }, []);
 
-  useEffect(() => {
-    if (!enabled) {
-      setItems([]);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-    void getSavedJobs(controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) setItems(result);
-      })
-      .catch((cause: unknown) => {
-        if (!controller.signal.aborted && !isJobRequestAborted(cause)) {
-          setError(extractJobErrorMessage(cause, 'Không thể tải danh sách việc làm đã lưu.'));
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [enabled, revision]);
+  const clearActionError = useCallback(() => {
+    controllerRef.current?.clearActionError();
+  }, []);
 
   const isSaved = useCallback(
-    (jobId: number) => items.some((item) => item.jobId === jobId),
-    [items]
+    (jobId: number) =>
+      !snapshot.error && snapshot.hasLoaded && snapshot.items.some((item: SavedJobItem) => item.jobId === jobId),
+    [snapshot.error, snapshot.hasLoaded, snapshot.items]
   );
 
-  const toggle = async (jobId: number): Promise<boolean> => {
-    if (!enabled || isLoading || error || locks.current.has(jobId)) return false;
-    locks.current.add(jobId);
-    setPendingIds(new Set(locks.current));
-    try {
-      if (items.some((item) => item.jobId === jobId)) {
-        await removeSavedJob(jobId);
-        if (alive.current) {
-          setItems((previous) => previous.filter((item) => item.jobId !== jobId));
-        }
-      } else {
-        const created = await saveJob(jobId);
-        if (alive.current) {
-          setItems((previous) => [created, ...previous.filter((item) => item.jobId !== jobId)]);
-        }
-      }
-      return true;
-    } finally {
-      locks.current.delete(jobId);
-      if (alive.current) setPendingIds(new Set(locks.current));
-    }
-  };
+  const toggle = useCallback(
+    (jobId: number): Promise<boolean> =>
+      controllerRef.current ? controllerRef.current.toggle(jobId) : Promise.resolve(false),
+    []
+  );
 
-  const remove = async (jobId: number): Promise<void> => {
-    if (!enabled || locks.current.has(jobId)) return;
-    locks.current.add(jobId);
-    setPendingIds(new Set(locks.current));
-    try {
-      await removeSavedJob(jobId);
-      if (alive.current) {
-        setItems((previous) => previous.filter((item) => item.jobId !== jobId));
-      }
-    } finally {
-      locks.current.delete(jobId);
-      if (alive.current) setPendingIds(new Set(locks.current));
-    }
-  };
+  const remove = useCallback(
+    (jobId: number): Promise<boolean> =>
+      controllerRef.current ? controllerRef.current.remove(jobId) : Promise.resolve(false),
+    []
+  );
 
   return (
     <SavedJobsContext.Provider
-      value={{ items, isLoading, error, pendingIds, reload, isSaved, toggle, remove }}
+      value={{ ...snapshot, reload, clearActionError, isSaved, toggle, remove }}
     >
       {children}
     </SavedJobsContext.Provider>

@@ -117,9 +117,32 @@ export default function RecommendedJobsPage() {
       ) : (
         <div className={styles.stack}>
           <p className={styles.meta}>{result.message}</p>
+          {savedJobs.error && (
+            <div className={styles.noticeBanner} role="alert">
+              <p className={styles.errorText}>
+                Không thể xác định trạng thái việc làm đã lưu: {savedJobs.error}
+              </p>
+              <button type="button" className={styles.secondaryBtn} onClick={savedJobs.reload}>
+                Tải lại trạng thái lưu
+              </button>
+            </div>
+          )}
           {result.items.map((item) => {
             const saved = savedJobs.isSaved(item.jobId);
             const busy = savedJobs.pendingIds.has(item.jobId);
+            const savedStateLoading = !savedJobs.hasLoaded && savedJobs.isLoading;
+            const savedStateError = savedJobs.error !== null;
+            const actionError =
+              savedJobs.actionErrorJobId === item.jobId ? savedJobs.actionError : null;
+            const handleToggle = () => {
+              if (busy) return;
+              if (savedStateError) {
+                savedJobs.reload();
+                return;
+              }
+              if (savedStateLoading) return;
+              void savedJobs.toggle(item.jobId);
+            };
             return (
               <article key={item.jobId} className={styles.card}>
                 <div className={styles.cardHeader}>
@@ -158,13 +181,24 @@ export default function RecommendedJobsPage() {
                   </Link>
                   <button
                     type="button"
-                    className={saved ? styles.secondaryBtn : styles.primaryBtn}
-                    disabled={busy || savedJobs.isLoading}
-                    onClick={() => void savedJobs.toggle(item.jobId)}
+                    className={saved || savedStateError ? styles.secondaryBtn : styles.primaryBtn}
+                    disabled={busy || savedStateLoading}
+                    onClick={handleToggle}
                   >
-                    {saved ? 'Đã lưu' : 'Lưu việc làm'}
+                    {savedStateError
+                      ? 'Tải lại trạng thái lưu'
+                      : savedStateLoading
+                        ? 'Đang kiểm tra...'
+                        : saved
+                          ? 'Đã lưu'
+                          : 'Lưu việc làm'}
                   </button>
                 </div>
+                {actionError && (
+                  <p className={styles.errorText} role="alert">
+                    {actionError}
+                  </p>
+                )}
               </article>
             );
           })}

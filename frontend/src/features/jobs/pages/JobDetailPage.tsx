@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { useSavedJobs } from '../context/SavedJobsContext';
 import {
@@ -22,6 +22,7 @@ export default function JobDetailPage() {
   const jobId = Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 
   const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const savedJobs = useSavedJobs();
   const isCandidate = isAuthenticated && user?.role === 'ROLE_CANDIDATE';
@@ -64,14 +65,23 @@ export default function JobDetailPage() {
 
   const saved = job && isCandidate ? savedJobs.isSaved(job.id) : false;
   const busy = job ? savedJobs.pendingIds.has(job.id) : false;
+  const savedStateLoading = isCandidate && !savedJobs.hasLoaded && savedJobs.isLoading;
+  const savedStateError = isCandidate && savedJobs.error !== null;
+  const actionError =
+    job && isCandidate && savedJobs.actionErrorJobId === job.id ? savedJobs.actionError : null;
 
   const handleToggle = () => {
     if (!job) return;
     if (!isAuthenticated) {
-      navigate('/login');
+      navigate('/login', { state: { from: location } });
       return;
     }
     if (!isCandidate || busy) return;
+    if (savedStateError) {
+      savedJobs.reload();
+      return;
+    }
+    if (savedStateLoading) return;
     void savedJobs.toggle(job.id);
   };
 
@@ -136,15 +146,41 @@ export default function JobDetailPage() {
               {(isCandidate || !isAuthenticated) && (
                 <button
                   type="button"
-                  className={saved ? styles.secondaryBtn : styles.primaryBtn}
-                  disabled={busy || (isCandidate && savedJobs.isLoading)}
+                  className={saved || savedStateError ? styles.secondaryBtn : styles.primaryBtn}
+                  disabled={busy || savedStateLoading}
                   onClick={handleToggle}
                 >
-                  {saved ? 'Đã lưu' : 'Lưu việc làm'}
+                  {savedStateError
+                    ? 'Tải lại trạng thái lưu'
+                    : savedStateLoading
+                      ? 'Đang kiểm tra...'
+                      : saved
+                        ? 'Đã lưu'
+                        : 'Lưu việc làm'}
                 </button>
               )}
             </div>
           </header>
+
+          {isCandidate && savedJobs.error && (
+            <div className={styles.noticeBanner} role="alert">
+              <p className={styles.errorText}>
+                Không thể xác định trạng thái việc làm đã lưu: {savedJobs.error}
+              </p>
+              <button type="button" className={styles.secondaryBtn} onClick={savedJobs.reload}>
+                Tải lại trạng thái lưu
+              </button>
+            </div>
+          )}
+
+          {actionError && (
+            <div className={styles.noticeBanner} role="alert">
+              <p className={styles.errorText}>{actionError}</p>
+              <button type="button" className={styles.secondaryBtn} onClick={savedJobs.clearActionError}>
+                Đóng
+              </button>
+            </div>
+          )}
 
           <div className={styles.detailGrid}>
             <div className={styles.stack}>
