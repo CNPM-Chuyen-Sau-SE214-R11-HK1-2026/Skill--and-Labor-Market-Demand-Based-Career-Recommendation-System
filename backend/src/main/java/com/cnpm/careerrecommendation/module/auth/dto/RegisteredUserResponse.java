@@ -8,6 +8,6 @@ public record RegisteredUserResponse(Long id, String email, String fullName,
                                      Role role, String status, Instant createdAt) {
     public static RegisteredUserResponse from(User user) {
         return new RegisteredUserResponse(user.getId(), user.getEmail(), user.getFullName(),
-                user.getRole(), user.isActive() ? "ACTIVE" : "INACTIVE", user.getCreatedAt());
+                user.getRole(), user.isVerified() ? "ACTIVE" : "PENDING_VERIFICATION", user.getCreatedAt());
     }
 }

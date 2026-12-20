@@ -128,6 +128,31 @@ def database_sql(sql):
     )
 
 
+def verify_test_email(email):
+    """Confirm a newly registered test user using only the local Mailpit inbox."""
+    import re
+    from time import sleep
+
+    def inbox(path):
+        with urlopen("http://127.0.0.1:18025/api/v1/" + path, timeout=5) as response:
+            return json.load(response)
+
+    for _ in range(20):
+        for message in inbox("messages")["messages"]:
+            if any(to["Address"] == email for to in message["To"]):
+                text = inbox("message/" + message["ID"])["Text"]
+                code = re.search(r"(?<![0-9])[0-9]{8}(?![0-9])", text)
+                if not code:
+                    raise AssertionError("Verification email missing code")
+                expect_status("Verify temporary account", api(
+                    "POST", "/api/v1/auth/confirm",
+                    payload={"email": email, "code": code.group(), "reset": False}
+                ), 200)
+                return
+        sleep(0.25)
+    raise AssertionError("No verification email received in local Mailpit")
+
+
 def login(email, password, role):
     body = expect_status(
         f"{role} login HTTP 200",

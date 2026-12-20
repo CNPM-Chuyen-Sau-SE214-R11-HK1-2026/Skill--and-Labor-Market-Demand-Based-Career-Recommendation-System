@@ -1,0 +1,18 @@
+.panel, .saved {
+  display: grid;
+  min-width: 0;
+  gap: var(--spacing-sm);
+  overflow-wrap: anywhere;
+}
+.panel {
+  margin-top: var(--spacing-lg);
+  padding-top: var(--spacing-lg);
+  border-top: 1px solid var(--color-border);
+}
+.saved {
+  border-inline-start: 3px solid var(--color-primary);
+  padding-inline-start: var(--spacing-md);
+}
+.saved a { text-decoration: underline; width: fit-content; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); }
+.actions button { flex: 1 1 9rem; min-height: 44px; }

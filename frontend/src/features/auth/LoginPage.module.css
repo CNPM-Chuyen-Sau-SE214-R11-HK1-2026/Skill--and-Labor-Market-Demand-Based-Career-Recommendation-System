@@ -214,3 +214,12 @@
     display: none;
   }
 }
+
+.completed {
+  display: grid;
+  justify-items: center;
+  gap: var(--spacing-md);
+  text-align: center;
+}
+.completed svg { color: var(--color-primary); }
+.completed p { margin-top: var(--spacing-sm); color: var(--color-text-main); }

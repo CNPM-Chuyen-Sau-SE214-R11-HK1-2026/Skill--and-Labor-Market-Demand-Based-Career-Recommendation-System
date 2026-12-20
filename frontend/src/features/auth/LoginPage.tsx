@@ -126,6 +126,7 @@ export const LoginPage: React.FC = () => {
           </form>
 
           <div className={styles.authFooter}>
+            <p><Link to="/forgot-password">Quên mật khẩu?</Link> · <Link to="/verify">Xác minh email</Link></p>
             <p>
               Chưa có tài khoản?{' '}
               <Link to="/register" className={styles.link}>
