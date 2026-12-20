@@ -57,3 +57,25 @@ Thư mục bằng chứng của phiên `admin-uc-evidence/real/` chứa `uc26-da
 - Bổ sung thống kê nghề đã lưu, chất lượng danh mục, lịch sử nhu cầu, so sánh và CSV có phạm vi, nguồn gốc rõ ràng. Audit lọc theo đối tượng và truy vết lượt thu tay.
 - PR #40 nhắm vào `main`, giữ mã nguồn đã có từ PR #38 và PR #39. Phần bốn UC giữ mặc định tắt của các cờ nguồn và không thêm migration.
 - Minh chứng tại `docs/development/admin-uc-acceptance.md` và [DevLog](../devlogs/2026-12-20-admin-uc-completion-acceptance.md). [API danh mục](../api/taxonomy.md) · [API LMI](../api/lmi.md) · [API audit](../api/admin-observability.md)
+
+## Xử lý review PR #40 tại 6582b88
+
+Kết quả bên dưới thuộc bộ sửa review 6429185662. Các ca ghi dữ liệu dùng PostgreSQL cô lập. Kiểm tra database CareerRec local chỉ đọc và cho kết quả 0 ánh xạ có lượt xuất bản hiệu lực, 0 ánh xạ bị thiếu và 0 chênh lệch snapshot.
+
+| Mục | Sửa đổi và bằng chứng | Trạng thái |
+| --- | --- | --- |
+| RC-01 | POST, PUT, DELETE dùng chung khóa giao dịch của xuất bản/hoàn tác rồi khóa hàng ánh xạ. PostgreSQL kiểm tra POST chờ khi xuất bản chưa commit, ba đường ghi trả 409, bản ghi và snapshot giữ nguyên, hoàn tác xong CRUD thủ công hoạt động. | PASS |
+| RC-02 | Dùng ngày lịch `Asia/Ho_Chi_Minh` cho kỳ 3/6/12/24 tháng. Kiểm thử nửa đêm, 07:00, đổi tháng/năm, kỳ trước và biên lọc dữ liệu. | PASS |
+| RC-03 | Kiểm thử tám hành động kiểm duyệt, hai loại đối tượng, tùy chọn lọc và fallback mã lạ. | PASS |
+| RC-04 | Controller, service và PostgreSQL kiểm tra lô hợp lệ 204, lô lỗi 400, RBAC 401/403 và dữ liệu không đổi sau xác thực. | PASS |
+| RC-05 | PostgreSQL kiểm tra actor Admin, đối tượng, ID, thời gian và nội dung sự kiện thu thủ công bằng provider fixture và audit thật. | PASS |
+| RC-06 | PostgreSQL kiểm tra xóa nghề và kỹ năng chưa tham chiếu trả 204 rồi GET 404. Các ca 409 vẫn chạy. | PASS |
+| RC-07 | Tóm tắt và cột cập nhật dùng cùng `AuditTime` theo giờ Việt Nam, CSV giữ timestamp ISO. | PASS |
+| RC-08 | Dashboard phân biệt đang tải, tải lỗi, thiếu số liệu và số 0. Ca Chromium giả lập phản hồi của API thống kê. | PASS |
+| RC-09 | Gộp ba rule CSS của tên nghề trong vùng ngữ cảnh, giữ bố cục xuống dòng trên màn hình hẹp. | PASS |
+| RC-10 | Đồng bộ mã 409 của API danh mục và mô tả xóa được bảo vệ trong ADM-02/ADM-03. | PASS |
+| RC-11 | Mô tả `reviewed_by`/`reviewed_at` và phạm vi `admin_audit_events` hiện có. | PASS |
+| UI-01 | Checkbox và nhãn “Bắt buộc” cùng hàng, nhãn kích hoạt input và phím Space đổi giá trị. | PASS |
+| UI-02 | Dùng biểu tượng đồng bộ của hệ SVG hiện có. | PASS |
+
+Xem [DevLog xử lý review](../devlogs/2026-12-20-pr40-review-6429185662.md).

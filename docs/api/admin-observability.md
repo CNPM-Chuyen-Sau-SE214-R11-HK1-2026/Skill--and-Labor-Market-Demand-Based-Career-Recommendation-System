@@ -21,6 +21,8 @@ Phiên bản: 1.0 · Ngày: 18/12/2026 · Phạm vi: Admin Studio A01/A06
 - Event chứa ID, server timestamp, actor ID/label snapshot, action, target type/ID, `SUCCESS`, summary đã giới hạn/loại control characters. Không ghi lần đọc, poll, lỗi validation, login, raw LMI, entity đầy đủ, password/hash/JWT/secret/IP/UA hoặc stack trace.
 - Các sự kiện mới về tài khoản dùng email người thao tác khi tìm thấy tại thời điểm ghi, cùng email đích và thay đổi trạng thái/vai trò trong nội dung. Thao tác danh mục và ánh xạ lưu tên, mã và các giá trị trước/sau được biết tại thời điểm ghi. Sự kiện cũ giữ nguyên nhãn và nội dung đã lưu, kể cả nhãn dạng `admin#ID`.
 - Các mutation thành công và event được lưu trong cùng transaction. Audit `saveAndFlush` lỗi thì exception truyền ra và transaction mutation rollback. Unit test xác nhận lỗi được truyền; rollback DB thật cần chạy acceptance trên PostgreSQL cô lập.
+- Duyệt từng quan sát và duyệt hàng loạt lưu người duyệt và thời điểm duyệt vào `data_sync_observations.reviewed_by` và `reviewed_at` của từng quan sát. Đây là dấu vết quyết định hiện tại trên quan sát. `admin_audit_events` ghi lần khởi chạy đồng bộ thủ công (`DATA_SYNC_STARTED`), xuất bản và hoàn tác. Phạm vi hiện tại không tạo sự kiện audit riêng cho mỗi quan sát được duyệt.
+- Các bộ lọc nhật ký hỗ trợ nhóm kiểm duyệt doanh nghiệp (`COMPANY`) và tin tuyển dụng (`JOB_POSTING`) cho bốn quyết định duyệt, yêu cầu chỉnh sửa, từ chối và ẩn.
 - Không có API sửa/xóa. Không có FK từ audit đến actor/target, để xóa tài khoản/danh mục không cascade lịch sử. Append-only chỉ là application behavior, không phải hạ tầng chống sửa đổi.
 - Chưa có retention/purge cho audit: giữ tới khi có chính sách lưu trữ được phê duyệt. Không bịa/backfill event trước migration.
 
