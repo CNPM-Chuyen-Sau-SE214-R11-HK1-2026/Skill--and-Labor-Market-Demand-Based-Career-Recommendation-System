@@ -248,7 +248,7 @@ public class JobRecommendationEngine {
                 }
             }
 
-            // Salary range overlap (skip undisclosed salary postings)
+            // Salary range overlap (open-ended for one-sided ranges; skip undisclosed postings)
             BigDecimal userMin = profile.getExpectedSalaryMin();
             BigDecimal userMax = profile.getExpectedSalaryMax();
             if (userMin != null || userMax != null) {
@@ -258,11 +258,18 @@ public class JobRecommendationEngine {
                     prefEvaluated++;
                     double salaryScore = evaluateSalary(userMin, userMax, jobMin, jobMax);
                     prefSum += salaryScore;
-                    if (salaryScore > 0) {
+                    if (salaryScore >= 100.0) {
                         anyPreferencePositive = true;
-                        contributing.add(salaryScore >= 100.0
-                                ? "Mức lương nằm trong khoảng kỳ vọng"
-                                : "Mức lương gần khoảng kỳ vọng (±20%)");
+                        if (jobMin != null && jobMax == null) {
+                            contributing.add("Mức lương có khả năng phù hợp kỳ vọng (tin chỉ công bố mức tối thiểu)");
+                        } else if (jobMin == null && jobMax != null) {
+                            contributing.add("Mức lương có khả năng phù hợp kỳ vọng (tin chỉ công bố mức tối đa)");
+                        } else {
+                            contributing.add("Mức lương nằm trong khoảng kỳ vọng");
+                        }
+                    } else if (salaryScore > 0) {
+                        anyPreferencePositive = true;
+                        contributing.add("Mức lương gần khoảng kỳ vọng (±20%)");
                     } else {
                         notes.add("Mức lương ngoài khoảng kỳ vọng.");
                     }
@@ -335,21 +342,16 @@ public class JobRecommendationEngine {
     }
 
     private double evaluateSalary(BigDecimal userMin, BigDecimal userMax, BigDecimal jobMin, BigDecimal jobMax) {
-        BigDecimal lo = jobMin == null ? jobMax : jobMax == null ? jobMin : jobMin.min(jobMax);
-        BigDecimal hi = jobMin == null ? jobMax : jobMax == null ? jobMin : jobMin.max(jobMax);
-        boolean overlaps = (userMax == null || lo.compareTo(userMax) <= 0)
-                && (userMin == null || hi.compareTo(userMin) >= 0);
-        if (overlaps) {
+        // Treat unspecified job bounds as open-ended (-inf / +inf) so one-sided ranges
+        // ("Từ 15 triệu", "Đến 30 triệu") match consistently with search filtering.
+        boolean lowerOk = userMax == null || jobMin == null || jobMin.compareTo(userMax) <= 0;
+        boolean upperOk = userMin == null || jobMax == null || jobMax.compareTo(userMin) >= 0;
+        if (lowerOk && upperOk) {
             return 100.0;
         }
-        boolean nearMin = userMin != null && hi.compareTo(userMin.multiply(new BigDecimal("0.8"))) >= 0;
-        boolean nearMax = userMax != null && lo.compareTo(userMax.multiply(new BigDecimal("1.2"))) <= 0;
-        if ((userMin != null && userMax != null && nearMin && nearMax)
-                || (userMin != null && userMax == null && nearMin)
-                || (userMax != null && userMin == null && nearMax)) {
-            return 50.0;
-        }
-        return 0.0;
+        boolean nearBand = (!upperOk && jobMax.compareTo(userMin.multiply(new BigDecimal("0.8"))) >= 0)
+                || (!lowerOk && jobMin.compareTo(userMax.multiply(new BigDecimal("1.2"))) <= 0);
+        return nearBand ? 50.0 : 0.0;
     }
 
     private double evaluateExperience(double years, String jobLevel) {

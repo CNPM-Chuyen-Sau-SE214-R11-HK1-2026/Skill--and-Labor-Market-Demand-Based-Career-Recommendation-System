@@ -201,4 +201,50 @@ class JobRecommendationEngineTest {
         assertEquals(2L, ranked.get(1).jobId());
         assertEquals(94.0, ranked.get(1).finalScore()); // 60 + 14 + 20
     }
+
+    @Test
+    void openEndedSalaryRangesMatchConsistentlyAndStayTransparent() {
+        JobPostingEntity minOnly = job(1L, "From 15M", 10L, "IT",
+                "TP. Hồ Chí Minh", "HYBRID", "MID", new BigDecimal("15000000"), null);
+        JobPostingEntity maxOnly = job(2L, "Up to 30M", 10L, "IT",
+                "TP. Hồ Chí Minh", "HYBRID", "MID", null, new BigDecimal("30000000"));
+        JobPostingEntity fullRange = job(3L, "15M to 30M", 10L, "IT",
+                "TP. Hồ Chí Minh", "HYBRID", "MID", new BigDecimal("15000000"), new BigDecimal("30000000"));
+        JobPostingEntity undisclosed = job(4L, "Negotiable", 10L, "IT",
+                "TP. Hồ Chí Minh", "HYBRID", "MID", null, null);
+
+        CandidateProfile min20 = new CandidateProfile();
+        min20.setExpectedSalaryMin(new BigDecimal("20000000"));
+        var resMin20 = engine.rankJobs(List.of(minOnly, undisclosed), Map.of(), List.of(), min20, null, Set.of(), 10);
+        assertEquals(1, resMin20.size());
+        assertEquals(1L, resMin20.get(0).jobId());
+        assertEquals(100.0, resMin20.get(0).scoreBreakdown().preferenceMatchPct());
+        assertTrue(resMin20.get(0).contributingCriteria().stream().anyMatch(c -> c.contains("mức tối thiểu")));
+
+        CandidateProfile max10 = new CandidateProfile();
+        max10.setExpectedSalaryMax(new BigDecimal("10000000"));
+        assertTrue(engine.rankJobs(List.of(minOnly), Map.of(), List.of(), max10, null, Set.of(), 10).isEmpty());
+
+        CandidateProfile max25 = new CandidateProfile();
+        max25.setExpectedSalaryMax(new BigDecimal("25000000"));
+        var resMax25 = engine.rankJobs(List.of(maxOnly, undisclosed), Map.of(), List.of(), max25, null, Set.of(), 10);
+        assertEquals(1, resMax25.size());
+        assertEquals(2L, resMax25.get(0).jobId());
+        assertEquals(100.0, resMax25.get(0).scoreBreakdown().preferenceMatchPct());
+        assertTrue(resMax25.get(0).contributingCriteria().stream().anyMatch(c -> c.contains("mức tối đa")));
+
+        CandidateProfile min35 = new CandidateProfile();
+        min35.setExpectedSalaryMin(new BigDecimal("35000000"));
+        // 30M is ~85.7% of 35M (within ±20%), expect 50% near-match
+        var resNear = engine.rankJobs(List.of(maxOnly), Map.of(), List.of(), min35, null, Set.of(), 10);
+        assertEquals(1, resNear.size());
+        assertEquals(50.0, resNear.get(0).scoreBreakdown().preferenceMatchPct());
+
+        CandidateProfile range20to25 = new CandidateProfile();
+        range20to25.setExpectedSalaryMin(new BigDecimal("20000000"));
+        range20to25.setExpectedSalaryMax(new BigDecimal("25000000"));
+        var resFull = engine.rankJobs(List.of(fullRange), Map.of(), List.of(), range20to25, null, Set.of(), 10);
+        assertEquals(1, resFull.size());
+        assertEquals(100.0, resFull.get(0).scoreBreakdown().preferenceMatchPct());
+    }
 }
