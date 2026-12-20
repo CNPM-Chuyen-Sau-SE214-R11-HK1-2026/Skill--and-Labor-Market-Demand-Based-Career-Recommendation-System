@@ -6,6 +6,11 @@ const actionLabels: Record<string, string> = {
     OCCUPATION_SKILL_REMOVED: 'Gỡ kỹ năng khỏi nghề', LMI_BATCH_IMPORTED: 'Nhập lô dữ liệu thị trường',
     DATA_PUBLICATION_CREATED: 'Xuất bản dữ liệu nguồn', DATA_PUBLICATION_ROLLED_BACK: 'Hoàn tác xuất bản dữ liệu',
     DATA_SYNC_STARTED: 'Bắt đầu đồng bộ nguồn',
+    DATA_SYNC_SUCCEEDED: 'Đồng bộ hoàn tất',
+    DATA_SYNC_FAILED: 'Đồng bộ thất bại',
+    DATA_SYNC_CANCEL_REQUESTED: 'Yêu cầu hủy đồng bộ',
+    DATA_SYNC_CANCELLED: 'Đã hủy đồng bộ',
+    DATA_SYNC_SCHEDULE_CHANGED: 'Đổi lịch đồng bộ',
     DATA_SYNC_OBSERVATION_REJECTED: 'Từ chối quan sát nguồn',
     MODERATION_COMPANY_APPROVE: 'Duyệt doanh nghiệp',
     MODERATION_COMPANY_REQUEST_CHANGES: 'Yêu cầu chỉnh sửa doanh nghiệp',
@@ -20,7 +25,7 @@ export const auditActions = Object.keys(actionLabels);
 export const actionLabel = (code: string) => actionLabels[code] ?? 'Thao tác khác';
 const targets: Record<string, string> = { USER: 'Tài khoản', OCCUPATION: 'Nghề nghiệp', SKILL: 'Kỹ năng',
     OCCUPATION_SKILL: 'Ánh xạ kỹ năng', LMI_BATCH: 'Lô dữ liệu thị trường', DATA_PUBLICATION: 'Lượt xuất bản',
-    DATA_SYNC_RUN: 'Lượt đồng bộ', DATA_SYNC_OBSERVATION: 'Quan sát nguồn',
+    DATA_SYNC_RUN: 'Lượt đồng bộ', DATA_SYNC_OBSERVATION: 'Quan sát nguồn', DATA_SYNC_SCHEDULE: 'Lịch đồng bộ',
     COMPANY: 'Doanh nghiệp', JOB_POSTING: 'Tin tuyển dụng' };
 export const auditTargets = Object.keys(targets);
 export const targetLabel = (type: string) => targets[type] ?? 'Đối tượng khác';

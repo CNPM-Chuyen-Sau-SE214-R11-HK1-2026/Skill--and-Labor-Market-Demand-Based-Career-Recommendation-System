@@ -364,7 +364,9 @@ try:
         expect_status(request.post(sync + f'/publications/{sample}/rollback', headers=admin), 204)
         expect_status(request.post(sync + f'/publications/{aliases}/rollback', headers=admin), 204)
         assert target() == baseline
-        assert sql("select count(*) from admin_audit_events where action_code in ('DATA_PUBLICATION_CREATED','DATA_PUBLICATION_ROLLED_BACK')") == '8'
+        assert sql("select count(*) from admin_audit_events where outcome='SUCCESS' and action_code in ('DATA_PUBLICATION_CREATED','DATA_PUBLICATION_ROLLED_BACK')") == '8'
+        assert sql("select count(*) from admin_audit_events where outcome='FAILED' and action_code='DATA_PUBLICATION_CREATED'") == '1'
+        assert int(sql("select count(*) from admin_audit_events where outcome='REJECTED' and action_code in ('DATA_PUBLICATION_CREATED','DATA_PUBLICATION_ROLLED_BACK')")) >= 1
         print('PASS Chromium / Spring / PostgreSQL; O*NET approved 3, published 3, rolled back 3')
         print(f'PASS LMI {"TechJobs thật" if LIVE_TECHJOBS else "fixture"}: {sample_count:g}/{feed_count:g} tin khớp; '
               f'nhu cầu {old_demand} -> {sample_score} -> {old_demand}; điểm so sánh'

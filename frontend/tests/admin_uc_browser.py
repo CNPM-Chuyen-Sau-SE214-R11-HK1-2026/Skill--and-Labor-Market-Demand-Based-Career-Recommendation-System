@@ -18,7 +18,7 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     page = context.new_page()
 
     def layouts(key, table_name=None):
-        for width in (1440, 768, 390):
+        for width in (1440, 1280, 768, 390):
             page.set_viewport_size({'width': width, 'height': 960})
             page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), (key, width)
@@ -33,6 +33,27 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
             if width == 1440 or key == 'uc30-phan-tich':
                 page.screenshot(path=output / f'{key}-{width}.png', full_page=True)
         page.set_viewport_size({'width': 1440, 'height': 960})
+
+    page.goto(web + '/admin/data-sync')
+    cron = page.get_by_label(re.compile(r'L.ch cron'))
+    schedule_button = page.get_by_role('button', name=re.compile(r'L.u l.ch'))
+    cron.fill('* * * * * *')
+    schedule_button.click()
+    expect(page.get_by_role('alert').first).to_contain_text('cron')
+    cron.fill('0 0 3 * * *')
+    enabled = page.get_by_role('checkbox', name=re.compile(r'B.t l.ch t. .ng'))
+    enabled.check()
+    schedule_button.click()
+    expect(page.get_by_role('status').filter(has_text='Đã lưu cấu hình lịch đồng bộ.')).to_be_visible()
+    page.reload()
+    expect(enabled).to_be_checked()
+    expect(cron).to_have_value('0 0 3 * * *')
+    assert sql("select enabled, expression from data_sync_schedule where id=1") == 't|0 0 3 * * *'
+    layouts('uc27-lich-dong-bo')
+    enabled.uncheck()
+    schedule_button.click()
+    expect(page.get_by_role('status').filter(has_text='Đã lưu cấu hình lịch đồng bộ.')).to_be_visible()
+    assert sql("select enabled, next_run is null from data_sync_schedule where id=1") == 'f|t'
 
     page.goto(web + '/admin/taxonomy')
     page.get_by_role('button', name='Thêm nghề nghiệp').click()

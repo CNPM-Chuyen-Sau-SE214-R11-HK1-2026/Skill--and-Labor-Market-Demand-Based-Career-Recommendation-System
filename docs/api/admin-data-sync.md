@@ -47,3 +47,14 @@ với 1–50 ID duy nhất. Phản hồi chứa trường `rejected` bằng số
 Nếu một ID không còn chờ duyệt hoặc không tồn tại, phản hồi 409 và toàn bộ lô
 được hoàn tác. Mỗi quyết định thành công ghi actor, thời điểm và ID quan sát
 trong audit, cùng giao dịch với cập nhật trạng thái.
+
+### Lịch và hủy lượt đồng bộ
+
+- `POST /schedule` nhận `{"enabled":true,"expression":"0 0 3 * * *"}`.
+  Trả cấu hình và mốc UTC tiếp theo. Múi giờ nghiệp vụ là Việt Nam. Cron
+  không hợp lệ trả 400. Cấu hình tồn tại sau khởi động lại.
+- `POST /runs/{id}/cancel` trả 202 khi chuyển từ `RUNNING` sang
+  `CANCEL_REQUESTED`, hoặc 409 nếu lượt không còn hủy được. Worker chốt
+  `CANCELLED` sau rollback; không ghi thành công nếu yêu cầu hủy thắng.
+- Các thao tác trên chỉ dành cho Admin. Audit ghi kết quả `SUCCESS`, `FAILED`,
+  `REJECTED` hay `CANCELLED` và không đưa payload hay thông tin xác thực vào nội dung.

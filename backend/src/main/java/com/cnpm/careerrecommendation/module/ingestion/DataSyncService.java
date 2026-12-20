@@ -1,12 +1,16 @@
 package com.cnpm.careerrecommendation.module.ingestion;
 
 import com.cnpm.careerrecommendation.common.security.AuthenticatedUser;
+import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService;
+import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService.Outcome;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import java.sql.PreparedStatement;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -16,6 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Service;
@@ -24,6 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class DataSyncService {
     private static final long LOCK = 214_120_008L;
+    private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
     private final JdbcTemplate db;
     private final TransactionTemplate transaction;
     private final ObjectMapper json;
@@ -52,7 +58,74 @@ public class DataSyncService {
 
     @Scheduled(cron = "${CAREERREC_DATA_SYNC_CRON:-}", zone = "Asia/Ho_Chi_Minh", scheduler = "dataSyncScheduler")
     void scheduled() {
-        if (enabled) submit(null, "Lịch tự động");
+        if (enabled && schedule() == null) submit(null, "Lịch tự động");
+    }
+
+    record Schedule(boolean enabled, String expression, Instant nextRun) {}
+
+    Schedule schedule() {
+        return db.query("select enabled, expression, next_run from data_sync_schedule where id=1",
+                (rs, n) -> new Schedule(rs.getBoolean("enabled"), rs.getString("expression"),
+                        rs.getTimestamp("next_run") == null ? null : rs.getTimestamp("next_run").toInstant()))
+                .stream().findFirst().orElse(null);
+    }
+
+    Schedule saveSchedule(boolean active, String expression, AuthenticatedUser actor) {
+        String value = expression == null ? "" : expression.strip();
+        ZonedDateTime next;
+        try {
+            if (value.length() > 120 || !value.matches("0\\s+.*")) throw new IllegalArgumentException();
+            next = CronExpression.parse(value).next(ZonedDateTime.now(VIETNAM));
+            if (next == null) throw new IllegalArgumentException();
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "DATA_SYNC_INVALID_SCHEDULE",
+                    "Cần cron sáu trường hợp lệ, với trường giây bằng 0.");
+        }
+        Instant instant = active ? next.toInstant() : null;
+        return transaction.execute(tx -> {
+            db.update("""
+                    insert into data_sync_schedule(id,enabled,expression,next_run) values(1,?,?,?)
+                    on conflict(id) do update set enabled=excluded.enabled,
+                        expression=excluded.expression,next_run=excluded.next_run
+                    """, active, value, instant == null ? null : java.sql.Timestamp.from(instant));
+            audit.record(actor.userId(), actor.email(), "DATA_SYNC_SCHEDULE_CHANGED", "DATA_SYNC_SCHEDULE", 1L,
+                    active ? "Đã bật lịch đồng bộ" : "Đã tắt lịch đồng bộ");
+            return new Schedule(active, value, instant);
+        });
+    }
+
+    @Scheduled(fixedDelay = 5000, scheduler = "dataSyncScheduler")
+    void pollSchedule() {
+        if (!enabled || providers.stream().noneMatch(SyncProvider::enabled)) return;
+        var current = schedule();
+        var now = ZonedDateTime.now(VIETNAM);
+        if (current == null || !current.enabled() || current.nextRun().isAfter(now.toInstant())) return;
+        var next = CronExpression.parse(current.expression()).next(now);
+        if (next == null) return;
+        if (db.update("""
+                update data_sync_schedule set next_run=? where id=1 and enabled
+                    and next_run=? and expression=?
+                """, java.sql.Timestamp.from(next.toInstant()), java.sql.Timestamp.from(current.nextRun()),
+                current.expression()) == 1) submit(null, "Lịch tự động");
+    }
+
+    boolean cancel(long id, AuthenticatedUser actor) {
+        return Boolean.TRUE.equals(transaction.execute(tx -> {
+            if (db.update("""
+                    update data_sync_runs set status='CANCEL_REQUESTED',cancel_actor_id=?,cancel_actor=?
+                    where id=? and status='RUNNING'
+                    """, actor.userId(), actor.email(), id) != 1) return false;
+            audit.record(actor.userId(), actor.email(), "DATA_SYNC_CANCEL_REQUESTED", "DATA_SYNC_RUN", id,
+                    "Yêu cầu hủy lượt đồng bộ");
+            return true;
+        }));
+    }
+
+    private static final class CancelledRun extends RuntimeException {}
+
+    private void checkCancelled(long id) {
+        if ("CANCEL_REQUESTED".equals(db.queryForObject(
+                "select status from data_sync_runs where id=?", String.class, id))) throw new CancelledRun();
     }
 
     boolean submit(String name, String actor) {
@@ -92,16 +165,32 @@ public class DataSyncService {
                 }
             }
             try {
-                db.update("""
+                transaction.executeWithoutResult(tx -> {
+                    var abandoned = db.queryForList("""
+                            update data_sync_runs set status='CANCELLED',finished_at=current_timestamp,
+                                detail='Yêu cầu hủy đã được chốt sau khi lượt trước gián đoạn'
+                            where status='CANCEL_REQUESTED' returning id,cancel_actor_id,cancel_actor
+                            """);
+                    for (var request : abandoned) {
+                        audit.recordOutcome(((Number) request.get("cancel_actor_id")).longValue(),
+                                (String) request.get("cancel_actor"), "DATA_SYNC_CANCELLED", "DATA_SYNC_RUN",
+                                request.get("id"), "Đã chốt hủy sau khi lượt trước gián đoạn", Outcome.CANCELLED);
+                    }
+                    db.update("""
                         update data_sync_runs set status='FAILED', finished_at=current_timestamp,
                             detail='Phiên trước bị gián đoạn'
                         where status='RUNNING'
                         """);
+                });
                 var completedScopes = new HashSet<String>();
                 for (SyncProvider provider : selected) {
                     if (Thread.currentThread().isInterrupted()) break;
-                    if (!completedScopes.contains(provider.compatibleScope()) && run(provider, actor, actorId))
-                        completedScopes.add(provider.compatibleScope());
+                    try {
+                        if (!completedScopes.contains(provider.compatibleScope()) && run(provider, actor, actorId))
+                            completedScopes.add(provider.compatibleScope());
+                    } catch (CancelledRun cancellation) {
+                        break;
+                    }
                 }
             } finally {
                 try (PreparedStatement unlock = connection.prepareStatement("select pg_advisory_unlock(?)")) {
@@ -114,16 +203,18 @@ public class DataSyncService {
     }
 
     private boolean run(SyncProvider provider, String actor, Long actorId) {
+        long auditActorId = actorId == null ? 0L : actorId;
         Long id = transaction.execute(status -> {
             Long runId = db.queryForObject("""
                     insert into data_sync_runs(provider,status,requested_by) values(?,'RUNNING',?) returning id
                     """, Long.class, provider.name(), actor);
-            if (actorId != null)
-                audit.record(actorId, actor, "DATA_SYNC_STARTED", "DATA_SYNC_RUN", runId,
+            if (audit != null)
+                audit.record(auditActorId, actor, "DATA_SYNC_STARTED", "DATA_SYNC_RUN", runId,
                         "Bắt đầu thu thập dữ liệu từ " + provider.name());
             return runId;
         });
         try {
+            checkCancelled(id);
             var batch = provider.collectBatch();
             var observations = batch.observations();
             if (observations.isEmpty()) throw new java.io.IOException("Nguồn không trả quan sát có thể duyệt");
@@ -142,6 +233,7 @@ public class DataSyncService {
                     return mappings;
                 }, provider.name());
                 for (var item : observations) {
+                    if ((inserted + duplicate + rejected) % 100 == 0) checkCancelled(id);
                     String payload = encode(item.payload());
                     Mapping mapping = suggestedMapping(item, confirmed);
                     int count = db.update("""
@@ -161,19 +253,40 @@ public class DataSyncService {
                         else rejected++;
                     }
                 }
-                db.update("""
+                int completed = db.update("""
                         update data_sync_runs set status='SUCCESS',finished_at=current_timestamp,
                           inserted_count=?,duplicate_count=?,rejected_count=?,
-                          detail=case when ?>0 then 'Xung đột cùng phiên bản; giữ bản ghi đã lưu' else ? end where id=?
+                          detail=case when ?>0 then 'Xung đột cùng phiên bản; giữ bản ghi đã lưu' else ? end
+                        where id=? and status='RUNNING'
                         """, inserted, duplicate, rejected, rejected, batch.fallbackNote(), id);
+                if (completed != 1) throw new CancelledRun();
+                if (audit != null) audit.record(auditActorId, actor, "DATA_SYNC_SUCCEEDED", "DATA_SYNC_RUN", id,
+                        "Đồng bộ hoàn tất");
             });
             return true;
         } catch (Exception error) {
             if (error instanceof InterruptedException) Thread.currentThread().interrupt();
             String detail = error instanceof java.io.IOException && error.getClass() == java.io.IOException.class
                     ? error.getMessage() : "Lượt đồng bộ thất bại; dữ liệu nguồn đã lưu được giữ nguyên";
-            db.update("update data_sync_runs set status='FAILED',finished_at=current_timestamp,detail=? where id=?",
-                    detail, id);
+            boolean cancelled = Boolean.TRUE.equals(transaction.execute(tx -> {
+                db.queryForObject("select status from data_sync_runs where id=? for update", String.class, id);
+                if (db.update("""
+                        update data_sync_runs set status='CANCELLED',finished_at=current_timestamp,
+                            detail='Đã hủy; không ghi dữ liệu của lượt này'
+                        where id=? and status='CANCEL_REQUESTED'
+                        """, id) == 1) {
+                    var request = db.queryForMap("select cancel_actor_id,cancel_actor from data_sync_runs where id=?", id);
+                    audit.recordOutcome(((Number) request.get("cancel_actor_id")).longValue(), (String) request.get("cancel_actor"),
+                            "DATA_SYNC_CANCELLED", "DATA_SYNC_RUN", id, "Đã hủy lượt đồng bộ", Outcome.CANCELLED);
+                    return true;
+                }
+                db.update("update data_sync_runs set status='FAILED',finished_at=current_timestamp,detail=? where id=? and status='RUNNING'",
+                        detail, id);
+                if (audit != null) audit.recordOutcome(auditActorId, actor, "DATA_SYNC_FAILED", "DATA_SYNC_RUN", id,
+                        "Đồng bộ thất bại; dữ liệu được giữ nguyên", Outcome.FAILED);
+                return false;
+            }));
+            if (cancelled) throw new CancelledRun();
             return false;
         }
     }
@@ -198,7 +311,7 @@ public class DataSyncService {
 
     public record ProviderView(String name, boolean enabled, int priority, String status, Instant lastSuccess) {}
     public record Overview(boolean enabled, boolean busy, String cron, Instant nextRun,
-                           List<ProviderView> providers, List<Map<String, Object>> runs) {}
+                           List<ProviderView> providers, List<Map<String, Object>> runs, Schedule schedule) {}
 
     Overview overview() {
         var views = providers.stream().map(provider -> {
@@ -209,14 +322,21 @@ public class DataSyncService {
             return new ProviderView(provider.name(), active, provider.priority(), !active ? "DISABLED"
                     : last.isEmpty() ? "UNVERIFIED" : last.get(0), lastSuccess == null ? null : lastSuccess.toInstant());
         }).toList();
+        var configured = schedule();
         Instant next = null;
-        if (enabled && providers.stream().anyMatch(SyncProvider::enabled) && !"-".equals(cron)) {
+        boolean canRun = enabled && providers.stream().anyMatch(SyncProvider::enabled);
+        if (canRun && configured != null) next = configured.nextRun();
+        if (canRun && configured == null && !"-".equals(cron)) {
             var time = CronExpression.parse(cron).next(java.time.ZonedDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
             if (time != null) next = time.toInstant();
         }
         return new Overview(enabled, submitted.get() || Boolean.TRUE.equals(db.queryForObject(
-                "select exists(select 1 from data_sync_runs where status='RUNNING' and started_at > now() - interval '1 day')", Boolean.class)),
-                cron, next, views, db.queryForList("select * from data_sync_runs order by id desc limit 20"));
+                "select exists(select 1 from data_sync_runs where status in ('RUNNING','CANCEL_REQUESTED') and started_at > now() - interval '1 day')", Boolean.class)),
+                configured == null ? cron : configured.expression(), next, views,
+                db.queryForList("""
+                        select id,provider,status,requested_by,started_at,finished_at,inserted_count,
+                           duplicate_count,rejected_count,detail from data_sync_runs order by id desc limit 20
+                        """), configured);
     }
 
     List<Map<String, Object>> observations(String status, long before) {

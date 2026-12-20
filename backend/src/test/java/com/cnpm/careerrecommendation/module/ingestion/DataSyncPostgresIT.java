@@ -92,6 +92,70 @@ class DataSyncPostgresIT {
     }
 
     @Test
+    void cancelsRunViaAdminApiWithoutIngestingAndCanRerun() throws Exception {
+        User admin = qaAdmin();
+        User candidate = users.save(new User(UUID.randomUUID() + "@test.invalid", "unused-test-hash",
+                "Ứng viên kiểm thử", Role.ROLE_CANDIDATE));
+        var actor = new AuthenticatedUser(admin.getId(), admin.getEmail(), Role.ROLE_ADMIN);
+        var observation = new SyncProvider.Observation("OCCUPATION", URI.create("https://example.invalid/taxonomy"),
+                UUID.randomUUID().toString(), "1", null, null, null, Map.of("title", "Nghề kiểm thử"));
+        var started = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var service = new DataSyncService(db, transaction, json, List.of(new Fixture(observation, started, release)),
+                true, "-", audit);
+        try {
+            assertThat(service.submit("TEST", actor)).isTrue();
+            assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(service.submit("TEST", actor)).isFalse();
+            long id = db.queryForObject("select id from data_sync_runs where requested_by=?", Long.class, admin.getEmail());
+            String url = "/api/v1/admin/data-sync/runs/" + id + "/cancel";
+            assertThat(mappingRequest("POST", url, null, null).get().statusCode()).isEqualTo(401);
+            assertThat(mappingRequest("POST", url, null, candidate).get().statusCode()).isEqualTo(403);
+            assertThat(mappingRequest("POST", url, null, admin).get().statusCode()).isEqualTo(202);
+            assertThat(mappingRequest("POST", url, null, admin).get().statusCode()).isEqualTo(409);
+            release.countDown();
+            await(service);
+            assertThat(db.queryForObject("select status from data_sync_runs where id=?", String.class, id))
+                    .isEqualTo("CANCELLED");
+            assertThat(db.queryForObject("select count(*) from data_sync_observations where run_id=?", Long.class, id))
+                    .isZero();
+            assertThat(audit.search("DATA_SYNC_CANCELLED", admin.getEmail(), "DATA_SYNC_RUN", Long.toString(id),
+                    null, null, "CANCELLED", 0, 10).content()).hasSize(1);
+            assertThat(audit.search("DATA_SYNC_CANCEL_REQUESTED", admin.getEmail(), "DATA_SYNC_RUN", Long.toString(id),
+                    null, null, "REJECTED", 0, 10).content()).hasSize(1);
+            assertThat(service.submit("TEST", actor)).isTrue();
+            await(service);
+            assertThat(db.queryForObject("select status from data_sync_runs where requested_by=? order by id desc limit 1",
+                    String.class, admin.getEmail())).isEqualTo("SUCCESS");
+        } finally {
+            release.countDown();
+            service.stop();
+        }
+    }
+
+    @Test
+    void scheduleRejectsInvalidCronAndPersistsEnabledOrDisabled() throws Exception {
+        User admin = qaAdmin();
+        String url = "/api/v1/admin/data-sync/schedule";
+        assertThat(mappingRequest("POST", url, "{\"enabled\":true,\"expression\":\"* * * * * *\"}", admin)
+                .get().statusCode()).isEqualTo(400);
+        assertThat(mappingRequest("POST", url, "{\"enabled\":true,\"expression\":\"0 0 3 * * *\"}", admin)
+                .get().statusCode()).isEqualTo(200);
+        try {
+            var stored = db.queryForMap("select enabled, expression, next_run from data_sync_schedule where id=1");
+            assertThat(stored).containsEntry("enabled", true).containsEntry("expression", "0 0 3 * * *");
+            assertThat(((java.sql.Timestamp) stored.get("next_run")).toInstant()
+                    .atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).getHour()).isEqualTo(3);
+            assertThat(mappingRequest("POST", url, "{\"enabled\":false,\"expression\":\"0 0 3 * * *\"}", admin)
+                    .get().statusCode()).isEqualTo(200);
+            assertThat(db.queryForMap("select enabled, next_run from data_sync_schedule where id=1"))
+                    .containsEntry("enabled", false).containsEntry("next_run", null);
+        } finally {
+            db.update("delete from data_sync_schedule where id=1");
+        }
+    }
+
+    @Test
     void protectsPublishedMappingsOnEveryHttpPathAndSerializesWithPublication() throws Exception {
         User admin = qaAdmin();
         var actor = new AuthenticatedUser(admin.getId(), admin.getEmail(), Role.ROLE_ADMIN);
@@ -301,7 +365,7 @@ class DataSyncPostgresIT {
     }
 
     @Test
-    void upgradesV7ThroughV11AndPreservesCatalogAndApprovedObservation() throws Exception {
+    void upgradesV7ThroughV15AndPreservesCatalogAndApprovedObservation() throws Exception {
         String url = ciUrl();
         String user = System.getenv("AUTH_TEST_DATABASE_USER"), password = System.getenv("AUTH_TEST_DATABASE_PASSWORD");
         String schema = "sync_" + UUID.randomUUID().toString().replace("-", "");
@@ -313,6 +377,22 @@ class DataSyncPostgresIT {
         assertThat(base.target("8").load().migrate().migrationsExecuted).isEqualTo(1);
         assertThat(base.target("9").load().migrate().migrationsExecuted).isEqualTo(1);
         assertThat(base.target("10").load().migrate().migrationsExecuted).isEqualTo(1);
+        long oldRun = db.queryForObject("""
+                insert into data_sync_runs(provider,status,requested_by) values('TEST','SUCCESS','QA trước V15')
+                returning id
+                """, Long.class);
+        db.update("""
+                insert into data_sync_observations(run_id,provider,kind,source_url,external_id,source_version,status,payload)
+                values(?,'TEST','OCCUPATION','https://example.invalid/taxonomy','pre-v15','1','APPROVED','{}')
+                """, oldRun);
+        var lmiBeforeUpgrade = db.queryForList("select * from market_demand_indicators order by id");
+        var next = base.target("15").load();
+        assertThat(next.migrate().migrationsExecuted).isEqualTo(5);
+        next.validate();
+        assertThat(db.queryForList("select * from market_demand_indicators order by id")).isEqualTo(lmiBeforeUpgrade);
+        assertThat(catalog(db)).isEqualTo(occupations);
+        assertThat(db.queryForObject("select status from data_sync_observations where run_id=?", String.class, oldRun))
+                .isEqualTo("APPROVED");
         var good = new SyncProvider.Observation("OCCUPATION", URI.create("https://example.invalid/taxonomy"),
                 "11-1011.00", "1", null, null, null, Map.of("title", "Fixture"));
         var started = new CountDownLatch(1);
@@ -350,13 +430,8 @@ class DataSyncPostgresIT {
             assertThat(service.overview().runs().get(0)).containsEntry("status", "FAILED");
             assertThat(service.observations("PENDING", Long.MAX_VALUE)).isEmpty();
             var approved = service.observations("APPROVED", Long.MAX_VALUE);
-            assertThat(approved).hasSize(1);
-            var lmi = db.queryForList("select * from market_demand_indicators order by id");
-            var next = base.target("11").load();
-            assertThat(next.migrate().migrationsExecuted).isEqualTo(1);
-            next.validate();
-            assertThat(service.observations("APPROVED", Long.MAX_VALUE)).isEqualTo(approved);
-            assertThat(db.queryForList("select * from market_demand_indicators order by id")).isEqualTo(lmi);
+            assertThat(approved).hasSize(2);
+            assertThat(db.queryForList("select * from market_demand_indicators order by id")).isEqualTo(lmiBeforeUpgrade);
             assertThat(catalog(db)).isEqualTo(occupations);
         } finally { service.stop(); disabled.stop(); }
     }

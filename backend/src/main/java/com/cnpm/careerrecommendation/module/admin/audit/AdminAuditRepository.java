@@ -14,9 +14,11 @@ public interface AdminAuditRepository extends JpaRepository<AdminAuditEvent, Lon
                  OR LOCATE(LOWER(CAST(:actor AS String)), LOWER(e.actorLabel)) > 0)
             AND (:targetType IS NULL OR e.targetType = :targetType)
             AND (:targetId IS NULL OR e.targetId = :targetId)
+            AND (:outcome IS NULL OR e.outcome = :outcome)
             AND (CAST(:fromTime AS Instant) IS NULL OR e.occurredAt >= :fromTime)
             AND (CAST(:toTime AS Instant) IS NULL OR e.occurredAt < :toTime)""")
     Page<AdminAuditEvent> search(@Param("action") String action, @Param("actor") String actor,
                                  @Param("targetType") String targetType, @Param("targetId") String targetId,
-                                 @Param("fromTime") Instant from, @Param("toTime") Instant to, Pageable pageable);
+                                 @Param("fromTime") Instant from, @Param("toTime") Instant to,
+                                 @Param("outcome") String outcome, Pageable pageable);
 }

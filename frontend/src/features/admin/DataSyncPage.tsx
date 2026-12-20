@@ -9,7 +9,8 @@ import styles from './Admin.module.css';
 type Provider = { name: string; enabled: boolean; priority: number; status: string; lastSuccess: string | null };
 type Run = { id: number; provider: string; status: string; started_at: string; requested_by: string;
     finished_at?: string | null; inserted_count: number; duplicate_count: number; rejected_count: number; detail: string | null };
-type Overview = { enabled: boolean; busy: boolean; cron: string; nextRun: string | null; providers: Provider[]; runs: Run[] };
+type Overview = { enabled: boolean; busy: boolean; cron: string; nextRun: string | null; providers: Provider[]; runs: Run[];
+    schedule?: { enabled: boolean; expression: string } | null };
 type Observation = { id: number; provider: string; kind: string; run_id: number; source_url: string;
     source_version: string; external_id: string; collected_at: string; observed_on: string | null;
     region: string | null; occupation_id: number | null; skill_id: number | null; payload: string;
@@ -257,6 +258,21 @@ export default function DataSyncPage() {
             {!overview && !error && <p role="status">Đang tải nguồn dữ liệu…</p>}
             {overview && <>
                 <p>Lịch tự động · {overview.nextRun ? time(overview.nextRun) + ' (lịch ' + overview.cron + ')' : 'Đã tắt hoặc chưa cấu hình'}</p>
+                <form className={styles.toolbar} key={JSON.stringify(overview.schedule ?? overview.cron)} onSubmit={event => {
+                    event.preventDefault();
+                    const form = new FormData(event.currentTarget);
+                    void mutate('/schedule', { enabled: form.has('enabled'), expression: form.get('expression') },
+                        'Đã lưu cấu hình lịch đồng bộ.');
+                }}>
+                    <label className={styles.field}>Lịch cron theo giờ Việt Nam
+                        <input name="expression" required maxLength={120}
+                            defaultValue={overview.schedule?.expression ?? (overview.cron === '-' ? '0 0 3 * * *' : overview.cron)} />
+                    </label>
+                    <label className={styles.checkboxLabel}><input type="checkbox" name="enabled"
+                        className={styles.checkbox} defaultChecked={overview.schedule?.enabled ?? overview.cron !== '-'} />
+                        Bật lịch tự động</label>
+                    <button className={styles.secondary} disabled={pending}>Lưu lịch</button>
+                </form>
                 <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Danh sách nguồn">
                     <table className={styles.table}><thead><tr><th>Nguồn</th><th>Ưu tiên</th><th>Trạng thái</th>
                         <th>Thu thập thành công gần nhất</th><th>Thao tác</th></tr></thead>
@@ -280,7 +296,15 @@ export default function DataSyncPage() {
                     <tbody>{overview.runs.map(run => <tr key={run.id}><td>{run.id}</td><td>{providers[run.provider]}</td>
                         <td>{time(run.started_at)}</td><td>{runDuration(run)}</td><td>{run.requested_by}</td><td>{statuses[run.status] ?? run.status}</td>
                         <td>{number.format(run.inserted_count)}</td><td>—</td><td>{number.format(run.duplicate_count)}</td><td>{number.format(run.rejected_count)}</td>
-                        <td>{run.detail ?? '—'}</td></tr>)}</tbody></table>
+                        <td>{run.detail ?? '—'}{' '}
+                            {run.status === 'RUNNING' && <button type="button" className={styles.secondary}
+                                disabled={pending} onClick={() => {
+                                    if (window.confirm(`Hủy lượt đồng bộ ${run.id}?`))
+                                        void mutate(`/runs/${run.id}/cancel`, {}, 'Đã gửi yêu cầu hủy lượt đồng bộ.');
+                                }}>Hủy lượt {run.id}</button>}
+                            {run.status === 'CANCEL_REQUESTED' && <span>Đang chờ hủy</span>}
+                            {run.status === 'CANCELLED' && <span>Đã hủy</span>}
+                        </td></tr>)}</tbody></table>
             </div>}
         </section>
         <section className={styles.panel}>
