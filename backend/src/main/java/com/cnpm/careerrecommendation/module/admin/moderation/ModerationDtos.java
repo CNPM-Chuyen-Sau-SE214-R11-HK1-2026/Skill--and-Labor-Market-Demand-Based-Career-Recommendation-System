@@ -1,10 +1,13 @@
 package com.cnpm.careerrecommendation.module.admin.moderation;
 
+import com.cnpm.careerrecommendation.module.jobs.dto.JobSkillDto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
 
 public final class ModerationDtos {
     private ModerationDtos() {}
@@ -41,13 +44,20 @@ public final class ModerationDtos {
             Long companyId,
             String companyName,
             String companyStatus,
+            Long occupationId,
+            String occupationTitle,
             String title,
             String location,
             String workMode,
+            String experienceLevel,
             BigDecimal salaryMin,
             BigDecimal salaryMax,
             String description,
             String requirements,
+            String benefits,
+            LocalDate applicationDeadline,
+            String jobStatus,
+            List<JobSkillDto> skills,
             boolean demo,
             String moderationStatus,
             String moderationReason,

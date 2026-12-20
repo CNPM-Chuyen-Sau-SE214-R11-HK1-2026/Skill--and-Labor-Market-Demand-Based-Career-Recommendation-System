@@ -3,8 +3,10 @@ package com.cnpm.careerrecommendation.module.admin.moderation;
 import com.cnpm.careerrecommendation.common.entity.CompanyEntity;
 import com.cnpm.careerrecommendation.common.entity.JobPostingEntity;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
+import com.cnpm.careerrecommendation.common.policy.JobVisibilityPolicy;
 import com.cnpm.careerrecommendation.common.repository.CompanyRepository;
 import com.cnpm.careerrecommendation.common.repository.JobPostingRepository;
+import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService;
 import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.CompanyModerationResponse;
 import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.JobModerationResponse;
@@ -12,9 +14,15 @@ import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.Mode
 import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.ModerationSummaryResponse;
 import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.PublicCompanyResponse;
 import com.cnpm.careerrecommendation.module.admin.moderation.ModerationDtos.PublicJobResponse;
+import com.cnpm.careerrecommendation.module.jobs.dto.JobSkillDto;
+import com.cnpm.careerrecommendation.module.jobs.entity.JobPostingSkill;
+import com.cnpm.careerrecommendation.module.jobs.repository.JobPostingSkillRepository;
 import java.time.OffsetDateTime;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,13 +42,19 @@ public class ModerationService {
     private final CompanyRepository companyRepository;
     private final JobPostingRepository jobPostingRepository;
     private final AdminAuditService auditService;
+    private final JobVisibilityPolicy visibilityPolicy;
+    private final JobPostingSkillRepository jobPostingSkillRepository;
 
     public ModerationService(CompanyRepository companyRepository,
                              JobPostingRepository jobPostingRepository,
-                             AdminAuditService auditService) {
+                             AdminAuditService auditService,
+                             JobVisibilityPolicy visibilityPolicy,
+                             JobPostingSkillRepository jobPostingSkillRepository) {
         this.companyRepository = companyRepository;
         this.jobPostingRepository = jobPostingRepository;
         this.auditService = auditService;
+        this.visibilityPolicy = visibilityPolicy;
+        this.jobPostingSkillRepository = jobPostingSkillRepository;
     }
 
     @Transactional(readOnly = true)
@@ -109,11 +123,14 @@ public class ModerationService {
         List<JobPostingEntity> items;
         if (status != null && !status.isBlank()) {
             String normalized = normalizeStatus(status);
-            items = jobPostingRepository.findByModerationStatusOrderByCreatedAtDescIdDesc(normalized);
+            items = jobPostingRepository.findByModerationStatusWithDetailsOrderByCreatedAtDescIdDesc(normalized);
         } else {
-            items = jobPostingRepository.findAllByOrderByCreatedAtDescIdDesc();
+            items = jobPostingRepository.findAllWithDetailsOrderByCreatedAtDescIdDesc();
         }
-        return items.stream().map(this::toJobResponse).toList();
+        Map<Long, List<JobSkillDto>> skillsByJobId = loadSkillsByJobId(items);
+        return items.stream()
+                .map(job -> toJobResponse(job, skillsByJobId.getOrDefault(job.getId(), List.of())))
+                .toList();
     }
 
     @Transactional
@@ -146,7 +163,7 @@ public class ModerationService {
         auditService.record(actorId, actorLabel, "MODERATION_JOB_" + action, "JOB_POSTING", saved.getId(),
                 "Kiểm duyệt tin tuyển dụng '" + saved.getTitle() + "' -> " + targetStatus
                         + (reason.isEmpty() ? "" : " | Lý do: " + reason));
-        return toJobResponse(saved);
+        return toJobResponse(saved, loadSkillsForSingleJob(saved.getId()));
     }
 
     private String resolveStatus(String action, String reason) {
@@ -209,8 +226,7 @@ public class ModerationService {
     @Transactional(readOnly = true)
     public List<PublicJobResponse> listApprovedJobs() {
         return jobPostingRepository
-                .findByModerationStatusAndCompanyModerationStatusOrderByCreatedAtDescIdDesc(
-                        STATUS_APPROVED, STATUS_APPROVED)
+                .findPubliclyEligibleJobs(visibilityPolicy.today())
                 .stream()
                 .map(j -> new PublicJobResponse(
                         j.getId(), j.getCompany().getId(), j.getCompany().getName(),
@@ -218,6 +234,34 @@ public class ModerationService {
                         j.getSalaryMin(), j.getSalaryMax(),
                         j.getDescription(), j.getRequirements(), j.isDemo()))
                 .toList();
+    }
+
+    private Map<Long, List<JobSkillDto>> loadSkillsByJobId(List<JobPostingEntity> jobs) {
+        if (jobs.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<Long> jobIds = jobs.stream().map(JobPostingEntity::getId).toList();
+        return jobPostingSkillRepository.findByJobPostingIdInWithSkill(jobIds).stream()
+                .collect(Collectors.groupingBy(
+                        jps -> jps.getJobPosting().getId(),
+                        Collectors.mapping(this::toSkillDto, Collectors.toList())));
+    }
+
+    private List<JobSkillDto> loadSkillsForSingleJob(Long jobId) {
+        if (jobId == null) {
+            return List.of();
+        }
+        return jobPostingSkillRepository.findByJobPostingIdWithSkill(jobId).stream()
+                .map(this::toSkillDto)
+                .toList();
+    }
+
+    private JobSkillDto toSkillDto(JobPostingSkill jps) {
+        return new JobSkillDto(
+                jps.getSkill().getId(),
+                jps.getSkill().getCode(),
+                jps.getSkill().getName(),
+                jps.isRequired());
     }
 
     private CompanyModerationResponse toCompanyResponse(CompanyEntity c) {
@@ -230,11 +274,16 @@ public class ModerationService {
                 c.getCreatedAt() == null ? null : c.getCreatedAt().toInstant());
     }
 
-    private JobModerationResponse toJobResponse(JobPostingEntity j) {
+    private JobModerationResponse toJobResponse(JobPostingEntity j, List<JobSkillDto> skills) {
+        Occupation occupation = j.getOccupation();
         return new JobModerationResponse(
                 j.getId(), j.getCompany().getId(), j.getCompany().getName(), j.getCompany().getModerationStatus(),
-                j.getTitle(), j.getLocation(), j.getWorkMode(), j.getSalaryMin(), j.getSalaryMax(),
-                j.getDescription(), j.getRequirements(), j.isDemo(),
+                occupation == null ? null : occupation.getId(),
+                occupation == null ? null : occupation.getTitle(),
+                j.getTitle(), j.getLocation(), j.getWorkMode(), j.getExperienceLevel(),
+                j.getSalaryMin(), j.getSalaryMax(),
+                j.getDescription(), j.getRequirements(), j.getBenefits(),
+                j.getApplicationDeadline(), j.getJobStatus(), skills, j.isDemo(),
                 j.getModerationStatus(), j.getModerationReason(),
                 j.getModeratedById(), j.getModeratedByLabel(),
                 j.getModeratedAt() == null ? null : j.getModeratedAt().toInstant(),
