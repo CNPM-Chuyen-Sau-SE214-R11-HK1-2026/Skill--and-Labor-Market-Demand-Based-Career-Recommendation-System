@@ -249,10 +249,10 @@ class RecommendationQueryCountPostgresIT {
       entityManager.persist(new OccupationSkill(occupation, known, BigDecimal.ONE, true));
       entityManager.persist(new OccupationSkill(occupation, missing, new BigDecimal("0.80"), true));
       if (i == 0) {
+        // Only an unrelated region exists (candidate prefers HCMC) and no NATIONAL snapshot:
+        // selector must not fall back to another region, so lmi is null and demandScore is neutral (50).
         entityManager.persist(new MarketDemandIndicator(occupation, "HANOI",
             new BigDecimal("60"), LocalDate.of(2026, 11, 1)));
-        expectedRegions.put(occupation.getId(), "HANOI");
-        expectedDemand.put(occupation.getId(), "60");
       } else if (i < 3) {
         entityManager.persist(new MarketDemandIndicator(occupation, "NATIONAL",
             new BigDecimal("90"), LocalDate.of(2026, 11, 1)));

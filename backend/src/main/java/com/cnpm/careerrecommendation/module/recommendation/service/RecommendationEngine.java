@@ -6,7 +6,7 @@ import com.cnpm.careerrecommendation.entity.MarketDemandIndicator;
 import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.entity.OccupationSkill;
 import com.cnpm.careerrecommendation.entity.UserSkill;
-import com.cnpm.careerrecommendation.module.lmi.service.MarketDemandIndicatorSelector;
+import com.cnpm.careerrecommendation.module.lmi.service.MarketDemandSelectionPolicy;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Comparator;
@@ -17,7 +17,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import org.springframework.beans.factory.annotation.Value;
 
 @Component
 public class RecommendationEngine {
@@ -31,18 +30,27 @@ public class RecommendationEngine {
   private static final BigDecimal SALARY_TOLERANCE_UPPER = new BigDecimal("1.2");
 
   private final SalaryNormalizer salaryNormalizer;
+  private final MarketDemandSelectionPolicy marketDemandSelectionPolicy;
 
   @Autowired
-  public RecommendationEngine(SalaryNormalizer salaryNormalizer) {
+  public RecommendationEngine(
+      SalaryNormalizer salaryNormalizer, MarketDemandSelectionPolicy marketDemandSelectionPolicy) {
     this.salaryNormalizer = salaryNormalizer;
+    this.marketDemandSelectionPolicy = marketDemandSelectionPolicy;
+  }
+
+  public RecommendationEngine(SalaryNormalizer salaryNormalizer) {
+    this(salaryNormalizer, new MarketDemandSelectionPolicy(false));
+  }
+
+  public RecommendationEngine(MarketDemandSelectionPolicy marketDemandSelectionPolicy) {
+    this(new SalaryNormalizer(new CurrencyProperties()), marketDemandSelectionPolicy);
   }
 
   public RecommendationEngine() {
-    this(new SalaryNormalizer(new CurrencyProperties()));
+    this(new SalaryNormalizer(new CurrencyProperties()), new MarketDemandSelectionPolicy(false));
   }
 
-  @Value("${CAREERREC_RECOMMENDATION_SAMPLE_ENABLED:false}")
-  private boolean sampledDemandEnabled;
   public record Score(
       double skillMatchPct,
       double demandScore,
@@ -154,7 +162,7 @@ public class RecommendationEngine {
 
   public MarketDemandIndicator selectIndicator(
       CandidateProfile profile, List<MarketDemandIndicator> indicators) {
-    return MarketDemandIndicatorSelector.select(profile, indicators, sampledDemandEnabled);
+    return marketDemandSelectionPolicy.select(profile, indicators);
   }
 
   public static double round1(double value) {

@@ -4,7 +4,7 @@ import com.cnpm.careerrecommendation.common.entity.User;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.entity.CandidateProfile;
 import com.cnpm.careerrecommendation.entity.MarketDemandIndicator;
-import com.cnpm.careerrecommendation.module.lmi.service.MarketDemandIndicatorSelector;
+import com.cnpm.careerrecommendation.module.lmi.service.MarketDemandSelectionPolicy;
 import com.cnpm.careerrecommendation.module.profile.dto.SavedOccupationResponse;
 import com.cnpm.careerrecommendation.module.profile.entity.SavedOccupation;
 import com.cnpm.careerrecommendation.module.profile.repository.SavedOccupationRepository;
@@ -30,15 +30,18 @@ public class SavedOccupationService {
     private final EntityManager entityManager;
     private final MarketDemandIndicatorRepository indicators;
     private final CandidateProfileRepository profiles;
+    private final MarketDemandSelectionPolicy marketDemandSelectionPolicy;
 
     public SavedOccupationService(SavedOccupationRepository saved, OccupationRepository occupations,
                                   EntityManager entityManager, MarketDemandIndicatorRepository indicators,
-                                  CandidateProfileRepository profiles) {
+                                  CandidateProfileRepository profiles,
+                                  MarketDemandSelectionPolicy marketDemandSelectionPolicy) {
         this.saved = saved;
         this.occupations = occupations;
         this.entityManager = entityManager;
         this.indicators = indicators;
         this.profiles = profiles;
+        this.marketDemandSelectionPolicy = marketDemandSelectionPolicy;
     }
 
     public List<SavedOccupationResponse> list(Long userId) {
@@ -111,7 +114,7 @@ public class SavedOccupationService {
         Map<Long, MarketDemandIndicator> selected = new HashMap<>();
         for (var entry : byOccupation.entrySet()) {
             MarketDemandIndicator chosen =
-                    MarketDemandIndicatorSelector.select(profile, entry.getValue());
+                    marketDemandSelectionPolicy.select(profile, entry.getValue());
             if (chosen != null) {
                 selected.put(entry.getKey(), chosen);
             }

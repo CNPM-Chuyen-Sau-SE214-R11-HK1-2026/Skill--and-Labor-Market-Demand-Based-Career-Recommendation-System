@@ -16,20 +16,22 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
- * Integration tests verifying V12 candidate profile preferences migration safety:
- * 1) Clean upgrade from V11 to V12 preserves existing profile data and applies VND/MONTH defaults.
+ * Integration tests verifying V14 candidate profile preferences migration safety:
+ * 1) Clean upgrade from V11 to V14 preserves existing profile data and applies VND/MONTH defaults.
  * 2) Non-destructive repair of databases that previously ran this migration as V8 on an earlier branch.
+ * 3) Non-destructive repair of databases that previously ran this migration as V12 on an earlier PR revision.
  */
 class ProfilePreferencesMigrationPostgresIT {
 
-    private static final String V12_RESOURCE = "db/migration/V12__candidate_profile_preferences.sql";
+    private static final String V14_RESOURCE = "db/migration/V14__candidate_profile_preferences.sql";
+    private static final String MIGRATION_DESCRIPTION = "candidate profile preferences";
 
     @Test
-    void upgradesFromV11ToV12PreservingExistingDataAndApplyingDefaults() {
+    void upgradesFromV11ToV14PreservingExistingDataAndApplyingDefaults() {
         String url = ciUrl();
         String user = requiredEnv("AUTH_TEST_DATABASE_USER");
         String password = requiredEnv("AUTH_TEST_DATABASE_PASSWORD");
-        String schema = "mig_v12_" + UUID.randomUUID().toString().replace("-", "");
+        String schema = "mig_v14_" + UUID.randomUUID().toString().replace("-", "");
 
         DriverManagerDataSource dataSource =
                 new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password);
@@ -58,9 +60,11 @@ class ProfilePreferencesMigrationPostgresIT {
                     Long.class,
                     userId);
 
-            Flyway v12 = Flyway.configure().dataSource(url, user, password).schemas(schema).target("12").load();
-            assertThat(v12.migrate().migrationsExecuted).isEqualTo(1);
-            v12.validate();
+            Flyway v14 = Flyway.configure().dataSource(url, user, password).schemas(schema).target("14").load();
+            assertThat(v14.migrate().migrationsExecuted).isGreaterThanOrEqualTo(1);
+            v14.validate();
+
+            assertCoreMigrationsSucceeded(jdbc);
 
             Map<String, Object> row = jdbc.queryForMap(
                     """
@@ -115,115 +119,207 @@ class ProfilePreferencesMigrationPostgresIT {
             Flyway.configure().dataSource(url, user, password).schemas(schema).target("7").load().migrate();
 
             // 2. Simulate a database that applied candidate profile preferences as V8.
-            String v12Sql = new ClassPathResource(V12_RESOURCE).getContentAsString(StandardCharsets.UTF_8);
-            try (Connection connection = dataSource.getConnection();
-                 Statement statement = connection.createStatement()) {
-                statement.execute(v12Sql);
-            }
-
-            Long userId = jdbc.queryForObject(
-                    """
-                    INSERT INTO users(email, password_hash, full_name, role)
-                    VALUES (?, 'unused-test-hash', 'Legacy V8 Candidate', 'ROLE_CANDIDATE')
-                    RETURNING id
-                    """,
-                    Long.class,
-                    "mig-v8-" + UUID.randomUUID() + "@test.invalid");
-
-            Long profileId = jdbc.queryForObject(
-                    """
-                    INSERT INTO candidate_profiles(
-                        user_id, headline, years_of_experience, target_industry,
-                        preferred_location, preferred_province_code, preferred_work_mode,
-                        expected_salary_min, expected_salary_max, salary_currency, salary_period)
-                    VALUES (?, 'Staff Engineer', 7.0, 'Công nghệ Thông tin',
-                        'Thành phố Hồ Chí Minh', '79', 'REMOTE',
-                        30000.00, 48000.00, 'USD', 'YEAR')
-                    RETURNING id
-                    """,
-                    Long.class,
-                    userId);
-
-            jdbc.update(
-                    "INSERT INTO candidate_preferred_wards(profile_id, ward_code, ward_name) VALUES (?, ?, ?)",
-                    profileId, "26737", "Phường Tân Định");
-            jdbc.update(
-                    "INSERT INTO candidate_preferred_wards(profile_id, ward_code, ward_name) VALUES (?, ?, ?)",
-                    profileId, "26743", "Phường Bến Thành");
-
-            Long occupationId = jdbc.queryForObject(
-                    "SELECT id FROM occupations ORDER BY id LIMIT 1",
-                    Long.class);
-            assertThat(occupationId).isNotNull();
-            jdbc.update(
-                    "INSERT INTO candidate_target_occupations(profile_id, occupation_id) VALUES (?, ?)",
-                    profileId, occupationId);
-
-            Integer nextRank = jdbc.queryForObject(
-                    "SELECT COALESCE(MAX(installed_rank), 0) + 1 FROM flyway_schema_history",
-                    Integer.class);
-            jdbc.update(
-                    """
-                    INSERT INTO flyway_schema_history(
-                        installed_rank, version, description, type, script, checksum,
-                        installed_by, execution_time, success)
-                    VALUES (?, '8', 'candidate profile preferences', 'SQL',
-                        'V8__candidate_profile_preferences.sql', 123456789, current_user, 12, true)
-                    """,
-                    nextRank);
+            executeMigrationSql(dataSource);
+            SeededPreferences seeded = seedCandidatePreferences(jdbc, "mig-v8");
+            insertSyntheticHistoryRow(jdbc, "8", "V8__candidate_profile_preferences.sql");
 
             // 3. Apply the documented non-destructive repair command.
             int deleted = jdbc.update(
-                    "DELETE FROM flyway_schema_history WHERE version = '8' AND description = 'candidate profile preferences'");
+                    "DELETE FROM flyway_schema_history WHERE version = '8' AND description = ?",
+                    MIGRATION_DESCRIPTION);
             assertThat(deleted).isEqualTo(1);
 
-            // 4. Run full Flyway migration (V8 through V12).
+            // 4. Run full Flyway migration (V8 through V14, tolerant of optional V12/V13).
             Flyway full = Flyway.configure().dataSource(url, user, password).schemas(schema).load();
-            assertThat(full.migrate().migrationsExecuted).isEqualTo(5);
+            assertThat(full.migrate().migrationsExecuted).isGreaterThanOrEqualTo(5);
             full.validate();
 
-            // 5. Verify V8-V12 succeeded and all candidate preference data remains intact.
-            List<String> appliedVersions = jdbc.queryForList(
-                    """
-                    SELECT version
-                    FROM flyway_schema_history
-                    WHERE success = true AND version IN ('8', '9', '10', '11', '12')
-                    ORDER BY installed_rank
-                    """,
-                    String.class);
-            assertThat(appliedVersions).containsExactly("8", "9", "10", "11", "12");
-
-            Map<String, Object> profile = jdbc.queryForMap(
-                    """
-                    SELECT salary_currency, salary_period, preferred_province_code,
-                           preferred_location, expected_salary_min, expected_salary_max
-                    FROM candidate_profiles
-                    WHERE id = ?
-                    """,
-                    profileId);
-            assertThat(profile.get("salary_currency")).isEqualTo("USD");
-            assertThat(profile.get("salary_period")).isEqualTo("YEAR");
-            assertThat(profile.get("preferred_province_code")).isEqualTo("79");
-            assertThat(profile.get("preferred_location")).isEqualTo("Thành phố Hồ Chí Minh");
-            assertThat((BigDecimal) profile.get("expected_salary_min")).isEqualByComparingTo("30000.00");
-            assertThat((BigDecimal) profile.get("expected_salary_max")).isEqualByComparingTo("48000.00");
-
-            List<Map<String, Object>> wards = jdbc.queryForList(
-                    "SELECT ward_code, ward_name FROM candidate_preferred_wards WHERE profile_id = ? ORDER BY ward_code",
-                    profileId);
-            assertThat(wards).hasSize(2);
-            assertThat(wards.get(0)).containsEntry("ward_code", "26737").containsEntry("ward_name", "Phường Tân Định");
-            assertThat(wards.get(1)).containsEntry("ward_code", "26743").containsEntry("ward_name", "Phường Bến Thành");
-
-            List<Long> targetOccupations = jdbc.queryForList(
-                    "SELECT occupation_id FROM candidate_target_occupations WHERE profile_id = ?",
-                    Long.class,
-                    profileId);
-            assertThat(targetOccupations).containsExactly(occupationId);
+            // 5. Verify V8-V11 and V14 succeeded with no failures and all candidate preference data remains intact.
+            assertCoreMigrationsSucceeded(jdbc);
+            assertLegacyHistoryRowAbsent(jdbc, "8");
+            assertCandidatePreferencesIntact(jdbc, seeded);
         } finally {
             dropSchema(url, user, password, schema);
         }
     }
+
+    @Test
+    void repairsDatabaseThatPreviouslyAppliedOldV12WithoutDataLoss() throws Exception {
+        String url = ciUrl();
+        String user = requiredEnv("AUTH_TEST_DATABASE_USER");
+        String password = requiredEnv("AUTH_TEST_DATABASE_PASSWORD");
+        String schema = "mig_v12fix_" + UUID.randomUUID().toString().replace("-", "");
+
+        DriverManagerDataSource dataSource =
+                new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password);
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        try {
+            // 1. Migrate up to V11.
+            Flyway.configure().dataSource(url, user, password).schemas(schema).target("11").load().migrate();
+
+            // 2. Simulate a database that applied candidate profile preferences as V12 on an earlier revision.
+            executeMigrationSql(dataSource);
+            SeededPreferences seeded = seedCandidatePreferences(jdbc, "mig-v12");
+            insertSyntheticHistoryRow(jdbc, "12", "V12__candidate_profile_preferences.sql");
+
+            // 3. Delete only the old V12 row matching both version and description.
+            int deleted = jdbc.update(
+                    "DELETE FROM flyway_schema_history WHERE version = '12' AND description = ?",
+                    MIGRATION_DESCRIPTION);
+            assertThat(deleted).isEqualTo(1);
+
+            // 4. Run full Flyway migration (V14 on this branch, or V12-V14 when merged with PR #42).
+            Flyway full = Flyway.configure().dataSource(url, user, password).schemas(schema).load();
+            assertThat(full.migrate().migrationsExecuted).isGreaterThanOrEqualTo(1);
+            full.validate();
+
+            // 5. Verify V14 succeeded with no failures and all candidate preference data remains intact.
+            assertCoreMigrationsSucceeded(jdbc);
+            assertLegacyHistoryRowAbsent(jdbc, "12");
+            assertCandidatePreferencesIntact(jdbc, seeded);
+        } finally {
+            dropSchema(url, user, password, schema);
+        }
+    }
+
+    private static void executeMigrationSql(DriverManagerDataSource dataSource) throws Exception {
+        String sql = new ClassPathResource(V14_RESOURCE).getContentAsString(StandardCharsets.UTF_8);
+        try (Connection connection = dataSource.getConnection();
+             Statement statement = connection.createStatement()) {
+            statement.execute(sql);
+        }
+    }
+
+    private static SeededPreferences seedCandidatePreferences(JdbcTemplate jdbc, String emailPrefix) {
+        Long userId = jdbc.queryForObject(
+                """
+                INSERT INTO users(email, password_hash, full_name, role)
+                VALUES (?, 'unused-test-hash', 'Legacy Candidate', 'ROLE_CANDIDATE')
+                RETURNING id
+                """,
+                Long.class,
+                emailPrefix + "-" + UUID.randomUUID() + "@test.invalid");
+
+        Long profileId = jdbc.queryForObject(
+                """
+                INSERT INTO candidate_profiles(
+                    user_id, headline, years_of_experience, target_industry,
+                    preferred_location, preferred_province_code, preferred_work_mode,
+                    expected_salary_min, expected_salary_max, salary_currency, salary_period)
+                VALUES (?, 'Staff Engineer', 7.0, 'Công nghệ Thông tin',
+                    'Thành phố Hồ Chí Minh', '79', 'REMOTE',
+                    30000.00, 48000.00, 'USD', 'YEAR')
+                RETURNING id
+                """,
+                Long.class,
+                userId);
+
+        jdbc.update(
+                "INSERT INTO candidate_preferred_wards(profile_id, ward_code, ward_name) VALUES (?, ?, ?)",
+                profileId, "26737", "Phường Tân Định");
+        jdbc.update(
+                "INSERT INTO candidate_preferred_wards(profile_id, ward_code, ward_name) VALUES (?, ?, ?)",
+                profileId, "26743", "Phường Bến Thành");
+
+        Long occupationId = jdbc.queryForObject(
+                "SELECT id FROM occupations ORDER BY id LIMIT 1",
+                Long.class);
+        assertThat(occupationId).isNotNull();
+        jdbc.update(
+                "INSERT INTO candidate_target_occupations(profile_id, occupation_id) VALUES (?, ?)",
+                profileId, occupationId);
+
+        return new SeededPreferences(profileId, occupationId);
+    }
+
+    private static void insertSyntheticHistoryRow(JdbcTemplate jdbc, String version, String script) {
+        Integer nextRank = jdbc.queryForObject(
+                "SELECT COALESCE(MAX(installed_rank), 0) + 1 FROM flyway_schema_history",
+                Integer.class);
+        jdbc.update(
+                """
+                INSERT INTO flyway_schema_history(
+                    installed_rank, version, description, type, script, checksum,
+                    installed_by, execution_time, success)
+                VALUES (?, ?, ?, 'SQL', ?, 123456789, current_user, 12, true)
+                """,
+                nextRank, version, MIGRATION_DESCRIPTION, script);
+    }
+
+    private static void assertCoreMigrationsSucceeded(JdbcTemplate jdbc) {
+        List<String> appliedVersions = jdbc.queryForList(
+                """
+                SELECT version
+                FROM flyway_schema_history
+                WHERE success = true
+                ORDER BY installed_rank
+                """,
+                String.class);
+        assertThat(appliedVersions).contains("8", "9", "10", "11", "14");
+
+        Integer failedCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE success = false",
+                Integer.class);
+        assertThat(failedCount).isZero();
+
+        Integer v14PreferencesCount = jdbc.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM flyway_schema_history
+                WHERE version = '14'
+                  AND description = ?
+                  AND success = true
+                """,
+                Integer.class,
+                MIGRATION_DESCRIPTION);
+        assertThat(v14PreferencesCount).isEqualTo(1);
+    }
+
+    private static void assertLegacyHistoryRowAbsent(JdbcTemplate jdbc, String legacyVersion) {
+        Integer legacyCount = jdbc.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM flyway_schema_history
+                WHERE version = ?
+                  AND description = ?
+                """,
+                Integer.class,
+                legacyVersion,
+                MIGRATION_DESCRIPTION);
+        assertThat(legacyCount).isZero();
+    }
+
+    private static void assertCandidatePreferencesIntact(JdbcTemplate jdbc, SeededPreferences seeded) {
+        Map<String, Object> profile = jdbc.queryForMap(
+                """
+                SELECT salary_currency, salary_period, preferred_province_code,
+                       preferred_location, expected_salary_min, expected_salary_max
+                FROM candidate_profiles
+                WHERE id = ?
+                """,
+                seeded.profileId());
+        assertThat(profile.get("salary_currency")).isEqualTo("USD");
+        assertThat(profile.get("salary_period")).isEqualTo("YEAR");
+        assertThat(profile.get("preferred_province_code")).isEqualTo("79");
+        assertThat(profile.get("preferred_location")).isEqualTo("Thành phố Hồ Chí Minh");
+        assertThat((BigDecimal) profile.get("expected_salary_min")).isEqualByComparingTo("30000.00");
+        assertThat((BigDecimal) profile.get("expected_salary_max")).isEqualByComparingTo("48000.00");
+
+        List<Map<String, Object>> wards = jdbc.queryForList(
+                "SELECT ward_code, ward_name FROM candidate_preferred_wards WHERE profile_id = ? ORDER BY ward_code",
+                seeded.profileId());
+        assertThat(wards).hasSize(2);
+        assertThat(wards.get(0)).containsEntry("ward_code", "26737").containsEntry("ward_name", "Phường Tân Định");
+        assertThat(wards.get(1)).containsEntry("ward_code", "26743").containsEntry("ward_name", "Phường Bến Thành");
+
+        List<Long> targetOccupations = jdbc.queryForList(
+                "SELECT occupation_id FROM candidate_target_occupations WHERE profile_id = ?",
+                Long.class,
+                seeded.profileId());
+        assertThat(targetOccupations).containsExactly(seeded.occupationId());
+    }
+
+    private record SeededPreferences(Long profileId, Long occupationId) {}
 
     private static void dropSchema(String url, String user, String password, String schema) {
         DriverManagerDataSource root = new DriverManagerDataSource(url, user, password);

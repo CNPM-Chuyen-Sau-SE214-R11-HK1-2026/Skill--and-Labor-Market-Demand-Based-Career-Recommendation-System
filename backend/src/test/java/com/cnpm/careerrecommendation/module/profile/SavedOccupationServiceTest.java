@@ -6,6 +6,7 @@ import com.cnpm.careerrecommendation.entity.CandidateProfile;
 import com.cnpm.careerrecommendation.entity.MarketDemandIndicator;
 import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.entity.OccupationGroup;
+import com.cnpm.careerrecommendation.module.lmi.service.MarketDemandSelectionPolicy;
 import com.cnpm.careerrecommendation.module.profile.entity.SavedOccupation;
 import com.cnpm.careerrecommendation.module.profile.repository.SavedOccupationRepository;
 import com.cnpm.careerrecommendation.module.profile.service.SavedOccupationService;
@@ -16,6 +17,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,7 +49,9 @@ class SavedOccupationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new SavedOccupationService(saved, occupations, entityManager, indicators, profiles);
+        service = new SavedOccupationService(
+                saved, occupations, entityManager, indicators, profiles,
+                new MarketDemandSelectionPolicy(false));
         owner = new User();
         owner.setId(10L);
         occupation = new Occupation("JAVA", "Java developer", "IT", null);
@@ -121,7 +126,7 @@ class SavedOccupationServiceTest {
     }
 
     @Test
-    void fallsBackToNationalThenFirstSnapshotWhenPreferredLocationNotMatched() {
+    void fallsBackToNationalAndReturnsNullWhenPreferredLocationAndNationalAreMissing() {
         CandidateProfile profile = new CandidateProfile();
         profile.setPreferredLocation("DANANG");
         when(profiles.findByUserId(10L)).thenReturn(Optional.of(profile));
@@ -146,9 +151,62 @@ class SavedOccupationServiceTest {
                     assertThat(first.demandRegion()).isEqualTo("NATIONAL");
                 },
                 second -> {
-                    assertThat(second.demandScore()).isEqualByComparingTo("68.00");
-                    assertThat(second.demandRegion()).isEqualTo("HANOI");
+                    assertThat(second.demandScore()).isNull();
+                    assertThat(second.demandRegion()).isNull();
                 });
+    }
+
+    @Test
+    void followsSharedSelectionPolicyForFreshSampledDemandAndNationalFallback() {
+        CandidateProfile profile = new CandidateProfile();
+        profile.setPreferredLocation("HCMC");
+        when(profiles.findByUserId(10L)).thenReturn(Optional.of(profile));
+        when(saved.findAllOwned(10L)).thenReturn(List.of(new SavedOccupation(owner, occupation)));
+
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        MarketDemandIndicator freshSample = new MarketDemandIndicator(
+                occupation, "TECHJOBS_HCMC", new BigDecimal("86.00"), today);
+        ReflectionTestUtils.setField(freshSample, "sourceObservationId", 42L);
+        MarketDemandIndicator national = new MarketDemandIndicator(
+                occupation, "NATIONAL", new BigDecimal("78.00"), LocalDate.of(2026, 11, 1));
+        when(indicators.findLatestSnapshotsByOccupationIds(List.of(20L)))
+                .thenReturn(List.of(freshSample, national));
+
+        SavedOccupationService sampleEnabledService = new SavedOccupationService(
+                saved, occupations, entityManager, indicators, profiles,
+                new MarketDemandSelectionPolicy(true));
+        assertThat(sampleEnabledService.list(10L)).singleElement().satisfies(dto -> {
+            assertThat(dto.demandScore()).isEqualByComparingTo("86.00");
+            assertThat(dto.demandRegion()).isEqualTo("TECHJOBS_HCMC");
+        });
+
+        assertThat(service.list(10L)).singleElement().satisfies(dto -> {
+            assertThat(dto.demandScore()).isEqualByComparingTo("78.00");
+            assertThat(dto.demandRegion()).isEqualTo("NATIONAL");
+        });
+    }
+
+    @Test
+    void ignoresStaleSampleEvenWhenSelectionPolicyEnablesSampledDemand() {
+        CandidateProfile profile = new CandidateProfile();
+        profile.setPreferredLocation("HCMC");
+        when(profiles.findByUserId(10L)).thenReturn(Optional.of(profile));
+        when(saved.findAllOwned(10L)).thenReturn(List.of(new SavedOccupation(owner, occupation)));
+
+        LocalDate staleDate = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).minusDays(3);
+        MarketDemandIndicator staleSample = new MarketDemandIndicator(
+                occupation, "TECHJOBS_HCMC", new BigDecimal("86.00"), staleDate);
+        ReflectionTestUtils.setField(staleSample, "sourceObservationId", 42L);
+        when(indicators.findLatestSnapshotsByOccupationIds(List.of(20L)))
+                .thenReturn(List.of(staleSample));
+
+        SavedOccupationService sampleEnabledService = new SavedOccupationService(
+                saved, occupations, entityManager, indicators, profiles,
+                new MarketDemandSelectionPolicy(true));
+        assertThat(sampleEnabledService.list(10L)).singleElement().satisfies(dto -> {
+            assertThat(dto.demandScore()).isNull();
+            assertThat(dto.demandRegion()).isNull();
+        });
     }
 
     @Test

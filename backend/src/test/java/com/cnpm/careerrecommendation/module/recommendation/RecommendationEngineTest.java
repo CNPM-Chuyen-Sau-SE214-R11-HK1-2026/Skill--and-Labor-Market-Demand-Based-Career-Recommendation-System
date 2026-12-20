@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.cnpm.careerrecommendation.common.entity.Skill;
 import com.cnpm.careerrecommendation.config.CurrencyProperties;
 import com.cnpm.careerrecommendation.entity.*;
+import com.cnpm.careerrecommendation.module.lmi.service.MarketDemandSelectionPolicy;
 import com.cnpm.careerrecommendation.module.recommendation.service.RecommendationEngine;
 import com.cnpm.careerrecommendation.module.recommendation.service.SalaryNormalizer;
 import java.math.BigDecimal;
@@ -186,7 +187,7 @@ class RecommendationEngineTest {
   }
 
   @Test
-  @DisplayName("Demand selection falls back from location to national to latest")
+  @DisplayName("Demand selection falls back from preferred region to NATIONAL and never to an unrelated region")
   void demandFallback() {
     Occupation o = new Occupation("X", "X", null, null);
     var local = mdi(o, "HANOI", 80);
@@ -198,10 +199,30 @@ class RecommendationEngineTest {
     p.setPreferredLocation("missing");
     assertEquals("NATIONAL", engine.selectIndicator(p, List.of(other, national)).getRegion());
     assertEquals("NATIONAL", engine.selectIndicator(null, List.of(other, national)).getRegion());
-    assertEquals("OTHER", engine.selectIndicator(null, List.of(other)).getRegion());
+    p.setPreferredLocation("DANANG");
+    assertNull(engine.selectIndicator(p, List.of(local)));
+    assertNull(engine.selectIndicator(null, List.of(other)));
   }
 
   @Test
+  @DisplayName("Missing preferred region and NATIONAL demand uses NEUTRAL_SCORE and null indicator")
+  void missingRegionalAndNationalDemandUsesNeutralScoreAndNullIndicator() {
+    Occupation o = new Occupation("X", "X", null, null);
+    var hanoiOnly = mdi(o, "HANOI", 85);
+
+    CandidateProfile danangProfile = new CandidateProfile();
+    danangProfile.setPreferredLocation("DANANG");
+    var danangScore = engine.score(o, List.of(), List.of(), danangProfile, List.of(hanoiOnly));
+    assertEquals(50.0, danangScore.demandScore());
+    assertNull(danangScore.indicator());
+
+    var noLocationScore = engine.score(o, List.of(), List.of(), null, List.of(hanoiOnly));
+    assertEquals(50.0, noLocationScore.demandScore());
+    assertNull(noLocationScore.indicator());
+  }
+
+  @Test
+  @DisplayName("Shared selection policy toggles fresh sampled demand and always ignores stale samples")
   void sampledDemandRequiresFlagAndExactRegionAndYieldsToManualRegionalData() {
     var occupation = new Occupation("X", "X", null, null);
     var sampled = mdi(occupation, "TECHJOBS_HCMC", 80);
@@ -212,17 +233,35 @@ class RecommendationEngineTest {
     var regional = mdi(occupation, "HCMC", 70);
     var profile = new CandidateProfile();
     profile.setPreferredLocation("HCMC");
-    var pilot = new RecommendationEngine();
-    assertEquals(national, pilot.selectIndicator(profile, List.of(sampled, national)));
-    org.springframework.test.util.ReflectionTestUtils.setField(pilot, "sampledDemandEnabled", true);
-    assertEquals(sampled, pilot.selectIndicator(profile, List.of(sampled, national)));
+
+    var disabledEngine = new RecommendationEngine(new MarketDemandSelectionPolicy(false));
+    var enabledEngine = new RecommendationEngine(new MarketDemandSelectionPolicy(true));
+
+    assertEquals(national, disabledEngine.selectIndicator(profile, List.of(sampled, national)));
+    assertEquals(
+        60.0,
+        disabledEngine.score(occupation, List.of(), List.of(), profile, List.of(sampled, national))
+            .demandScore());
+
+    assertEquals(sampled, enabledEngine.selectIndicator(profile, List.of(sampled, national)));
+    assertEquals(
+        80.0,
+        enabledEngine.score(occupation, List.of(), List.of(), profile, List.of(sampled, national))
+            .demandScore());
+
     sampled.setSnapshotDate(today.minusDays(3));
-    assertEquals(national, pilot.selectIndicator(profile, List.of(sampled, national)));
+    assertEquals(national, enabledEngine.selectIndicator(profile, List.of(sampled, national)));
+    var staleOnlyScore =
+        enabledEngine.score(occupation, List.of(), List.of(), profile, List.of(sampled));
+    assertEquals(50.0, staleOnlyScore.demandScore());
+    assertNull(staleOnlyScore.indicator());
+
     sampled.setSnapshotDate(today);
-    assertEquals(regional, pilot.selectIndicator(profile, List.of(sampled, national, regional)));
+    assertEquals(
+        regional, enabledEngine.selectIndicator(profile, List.of(sampled, national, regional)));
     profile.setPreferredLocation("HANOI");
-    assertEquals(national, pilot.selectIndicator(profile, List.of(sampled, national)));
-    assertNull(pilot.selectIndicator(null, List.of(sampled)));
+    assertEquals(national, enabledEngine.selectIndicator(profile, List.of(sampled, national)));
+    assertNull(enabledEngine.selectIndicator(null, List.of(sampled)));
   }
 
   @Test

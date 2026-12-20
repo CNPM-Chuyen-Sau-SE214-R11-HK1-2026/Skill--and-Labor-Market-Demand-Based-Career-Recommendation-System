@@ -8,32 +8,37 @@ import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.module.lmi.service.MarketDemandIndicatorSelector;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class MarketDemandIndicatorSelectorTest {
 
-  private final Occupation occupation = new Occupation("SOC-15-1252", "Software Developer", "IT", null);
+  private final Occupation occupation =
+      new Occupation("SOC-15-1252", "Software Developer", "IT", null);
 
   @Test
   @DisplayName("Returns null when indicator list is null or empty")
   void returnsNullForEmptyIndicators() {
     CandidateProfile profile = profileWithLocation("HCMC");
-    assertThat(MarketDemandIndicatorSelector.select(profile, null)).isNull();
-    assertThat(MarketDemandIndicatorSelector.select(profile, List.of())).isNull();
+    assertThat(MarketDemandIndicatorSelector.select(profile, null, false)).isNull();
+    assertThat(MarketDemandIndicatorSelector.select(profile, List.of(), false)).isNull();
+    assertThat(MarketDemandIndicatorSelector.select("HCMC", null, true)).isNull();
+    assertThat(MarketDemandIndicatorSelector.select("HCMC", List.of(), true)).isNull();
   }
 
   @Test
-  @DisplayName("Prefers candidate preferredLocation ignoring case and whitespace")
-  void selectsPreferredLocationFirst() {
+  @DisplayName("Prefers published indicator matching preferred region over NATIONAL")
+  void selectsPreferredLocationOverNational() {
     MarketDemandIndicator hanoi = indicator("HANOI", "79.00");
     MarketDemandIndicator national = indicator("NATIONAL", "80.00");
     MarketDemandIndicator hcmc = indicator("HCMC", "82.50");
 
     MarketDemandIndicator selected =
         MarketDemandIndicatorSelector.select(
-            profileWithLocation("  hcmc "), List.of(hanoi, national, hcmc));
+            profileWithLocation("  hcmc "), List.of(hanoi, national, hcmc), false);
 
     assertThat(selected).isSameAs(hcmc);
     assertThat(selected.getRegion()).isEqualTo("HCMC");
@@ -41,38 +46,79 @@ class MarketDemandIndicatorSelectorTest {
   }
 
   @Test
-  @DisplayName("Falls back to NATIONAL when preferredLocation is absent, blank, or unmatched")
+  @DisplayName("Falls back to NATIONAL when preferred region is absent, blank, or unmatched")
   void fallsBackToNational() {
     MarketDemandIndicator hanoi = indicator("HANOI", "79.00");
     MarketDemandIndicator national = indicator("NATIONAL", "80.00");
 
     assertThat(
             MarketDemandIndicatorSelector.select(
-                profileWithLocation("DANANG"), List.of(hanoi, national)))
+                profileWithLocation("DANANG"), List.of(hanoi, national), false))
         .isSameAs(national);
     assertThat(
             MarketDemandIndicatorSelector.select(
-                profileWithLocation("   "), List.of(hanoi, national)))
+                profileWithLocation("   "), List.of(hanoi, national), false))
         .isSameAs(national);
     assertThat(
-            MarketDemandIndicatorSelector.select((CandidateProfile) null, List.of(hanoi, national)))
+            MarketDemandIndicatorSelector.select(
+                (CandidateProfile) null, List.of(hanoi, national), false))
         .isSameAs(national);
   }
 
   @Test
-  @DisplayName("Falls back to first latest indicator when neither preferredLocation nor NATIONAL exists")
-  void fallsBackToFirstIndicator() {
-    MarketDemandIndicator newestOther = indicator("HANOI", "79.00");
-    MarketDemandIndicator olderOther = indicator("DANANG", "70.00");
+  @DisplayName("Returns null when only an unrelated region exists and NATIONAL is absent")
+  void returnsNullWhenOnlyUnrelatedRegionExists() {
+    MarketDemandIndicator hanoi = indicator("HANOI", "79.00");
 
     assertThat(
             MarketDemandIndicatorSelector.select(
-                profileWithLocation("HCMC"), List.of(newestOther, olderOther)))
-        .isSameAs(newestOther);
+                profileWithLocation("DANANG"), List.of(hanoi), false))
+        .isNull();
     assertThat(
             MarketDemandIndicatorSelector.select(
-                (CandidateProfile) null, List.of(newestOther, olderOther)))
-        .isSameAs(newestOther);
+                profileWithProvince("48", "Thành phố Đà Nẵng"), List.of(hanoi), true))
+        .isNull();
+    assertThat(
+            MarketDemandIndicatorSelector.select(
+                (CandidateProfile) null, List.of(hanoi), false))
+        .isNull();
+    assertThat(
+            MarketDemandIndicatorSelector.select(
+                profileWithLocation("   "), List.of(hanoi), false))
+        .isNull();
+  }
+
+  @Test
+  @DisplayName("Uses fresh sample only when flag is enabled, ignores stale sample, and yields to published region")
+  void handlesSampledIndicatorsAccordingToFlagAndFreshness() {
+    LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+    MarketDemandIndicator freshSample = sampledIndicator("TECHJOBS_HCMC", "88.00", today);
+    MarketDemandIndicator staleSample =
+        sampledIndicator("TECHJOBS_HCMC", "89.00", today.minusDays(3));
+    MarketDemandIndicator national = indicator("NATIONAL", "80.00");
+    MarketDemandIndicator publishedHcmc = indicator("HCMC", "84.00");
+    CandidateProfile hcmcProfile = profileWithLocation("HCMC");
+
+    assertThat(
+            MarketDemandIndicatorSelector.select(
+                hcmcProfile, List.of(freshSample, national), true))
+        .isSameAs(freshSample);
+    assertThat(
+            MarketDemandIndicatorSelector.select(
+                hcmcProfile, List.of(freshSample, national), false))
+        .isSameAs(national);
+    assertThat(
+            MarketDemandIndicatorSelector.select(
+                hcmcProfile, List.of(freshSample, national, publishedHcmc), true))
+        .isSameAs(publishedHcmc);
+    assertThat(
+            MarketDemandIndicatorSelector.select(
+                hcmcProfile, List.of(staleSample, national), true))
+        .isSameAs(national);
+    assertThat(
+            MarketDemandIndicatorSelector.select(
+                hcmcProfile, List.of(staleSample), true))
+        .isNull();
   }
 
   @Test
@@ -86,23 +132,25 @@ class MarketDemandIndicatorSelectorTest {
 
     assertThat(
             MarketDemandIndicatorSelector.select(
-                profileWithProvince("79", "Thành phố Hồ Chí Minh"), all))
+                profileWithProvince("79", "Thành phố Hồ Chí Minh"), all, false))
         .isSameAs(hcmc);
     assertThat(
             MarketDemandIndicatorSelector.select(
-                profileWithProvince("01", "HCMC"), all))
+                profileWithProvince("01", "HCMC"), all, false))
         .isSameAs(hanoi);
     assertThat(
             MarketDemandIndicatorSelector.select(
-                profileWithProvince("48", "Thành phố Đà Nẵng"), all))
+                profileWithProvince("48", "Thành phố Đà Nẵng"), all, false))
         .isSameAs(danang);
     assertThat(
             MarketDemandIndicatorSelector.select(
-                profileWithProvince("92", "HCMC"), all))
+                profileWithProvince("92", "HCMC"), all, false))
         .isSameAs(national);
     assertThat(
             MarketDemandIndicatorSelector.select(
-                profileWithProvince("79", "Thành phố Hồ Chí Minh"), List.of(hanoi, national)))
+                profileWithProvince("79", "Thành phố Hồ Chí Minh"),
+                List.of(hanoi, national),
+                false))
         .isSameAs(national);
     assertThat(MarketDemandIndicatorSelector.resolveRegionFromProvinceCode(" 79 "))
         .isEqualTo("HCMC");
@@ -125,5 +173,13 @@ class MarketDemandIndicatorSelectorTest {
   private MarketDemandIndicator indicator(String region, String demandScore) {
     return new MarketDemandIndicator(
         occupation, region, new BigDecimal(demandScore), LocalDate.of(2026, 11, 1));
+  }
+
+  private MarketDemandIndicator sampledIndicator(
+      String region, String demandScore, LocalDate snapshotDate) {
+    MarketDemandIndicator sampled =
+        new MarketDemandIndicator(occupation, region, new BigDecimal(demandScore), snapshotDate);
+    ReflectionTestUtils.setField(sampled, "sourceObservationId", 42L);
+    return sampled;
   }
 }

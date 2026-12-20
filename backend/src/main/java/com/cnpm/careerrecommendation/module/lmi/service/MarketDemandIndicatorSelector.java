@@ -7,9 +7,11 @@ import java.util.Map;
 
 /**
  * Shared rule for choosing a single latest {@link MarketDemandIndicator} snapshot for a candidate:
- * prioritize region derived from {@code preferredProvinceCode}, preserve backward compatibility
- * with legacy {@code preferredLocation}, fall back to {@code NATIONAL}, then fall back to the
- * first indicator in the provided list (newest snapshot across regions).
+ * 1) published indicator matching the candidate's preferred region (derived from {@code
+ * preferredProvinceCode}, or falling back to legacy {@code preferredLocation}), 2) fresh sampled
+ * indicator for that preferred region when {@code sampledDemandEnabled} is enabled, 3) published
+ * {@code NATIONAL} indicator, or 4) {@code null} when neither the preferred region nor {@code
+ * NATIONAL} is available (never falling back to an unrelated region).
  */
 public final class MarketDemandIndicatorSelector {
 
@@ -33,15 +35,10 @@ public final class MarketDemandIndicatorSelector {
         provinceCode.trim(), MarketDemandIndicator.REGION_NATIONAL);
   }
 
-  public static MarketDemandIndicator select(
-      CandidateProfile profile, List<MarketDemandIndicator> indicators) {
-    return select(profile, indicators, false);
-  }
-
   /**
-   * Picks the indicator for a candidate. Sampled indicators are ignored unless {@code
-   * sampledDemandEnabled} is set, in which case a fresh sample for the candidate's location is
-   * used only when no published indicator matches that location.
+   * Picks the indicator for a candidate following the precedence: published preferred region, fresh
+   * sampled preferred region (only when {@code sampledDemandEnabled} is {@code true}), published
+   * {@code NATIONAL}, otherwise {@code null}.
    */
   public static MarketDemandIndicator select(
       CandidateProfile profile,
@@ -56,11 +53,6 @@ public final class MarketDemandIndicatorSelector {
       location = regionFromProvince != null ? regionFromProvince : profile.getPreferredLocation();
     }
     return select(location, indicators, sampledDemandEnabled);
-  }
-
-  public static MarketDemandIndicator select(
-      String preferredLocation, List<MarketDemandIndicator> indicators) {
-    return select(preferredLocation, indicators, false);
   }
 
   public static MarketDemandIndicator select(
@@ -94,10 +86,7 @@ public final class MarketDemandIndicatorSelector {
         return indicator;
       }
     }
-    return indicators.stream()
-        .filter(MarketDemandIndicatorSelector::isPublished)
-        .findFirst()
-        .orElse(null);
+    return null;
   }
 
   private static boolean isPublished(MarketDemandIndicator indicator) {
