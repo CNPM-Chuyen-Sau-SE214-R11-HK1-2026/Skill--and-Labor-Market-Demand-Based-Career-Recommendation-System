@@ -83,6 +83,32 @@ class CvExtractionServiceTest {
     }
 
     @Test
+    void extractFromDocxFileWorksInMemory() throws Exception {
+        Skill java = new Skill();
+        java.setId(4L);
+        java.setCode("JAVA");
+        java.setName("Java");
+        when(skillRepository.findAll()).thenReturn(List.of(java));
+        when(userSkillRepository.findByUserId(5L)).thenReturn(List.of());
+
+        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(baos)) {
+            zos.putNextEntry(new java.util.zip.ZipEntry("word/document.xml"));
+            String xml = "<w:document><w:body><w:p><w:r><w:t>Skills: Java &amp; Spring</w:t></w:r></w:p></w:body></w:document>";
+            zos.write(xml.getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+        }
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "cv.docx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                baos.toByteArray());
+        var res = service.extractFromFile(5L, file);
+        assertEquals("FILE", res.sourceType());
+        assertEquals(1, res.matchedSkills().size());
+        assertEquals("Java", res.matchedSkills().get(0).skillName());
+    }
+
+    @Test
     void extractRejectsUnsupportedFileExtension() {
         MockMultipartFile file = new MockMultipartFile(
                 "file", "cv.exe", "application/octet-stream", "abc".getBytes(StandardCharsets.UTF_8));
