@@ -152,6 +152,81 @@ class DataSyncPostgresIT {
         publication.rollback(aliasPublication, actor);
     }
 
+    @Test
+    void filtersObservationsAcrossPagesWithStableCursorAndAdminRbac() throws Exception {
+        User admin = qaAdmin();
+        User candidate = users.save(new User("sync-" + UUID.randomUUID() + "@test.invalid", "unused-test-hash",
+                "Ứng viên kiểm thử", Role.ROLE_CANDIDATE));
+        Long run = db.queryForObject("insert into data_sync_runs(provider,status,requested_by) values('ONET','SUCCESS',?) returning id",
+                Long.class, admin.getEmail());
+        String keyword = "QA-" + UUID.randomUUID();
+        String payload = json.writeValueAsString(Map.of("title", "Nhà phân tích " + keyword));
+        long old = db.queryForObject("""
+                insert into data_sync_observations(run_id,provider,kind,source_url,external_id,source_version,payload,status)
+                values(?,'ONET','OCCUPATION','https://example.invalid/qa',?,'1',cast(? as jsonb),'PENDING') returning id
+                """, Long.class, run, keyword + "-old", payload);
+        db.update("""
+                insert into data_sync_observations(run_id,provider,kind,source_url,external_id,source_version,payload,status)
+                select ?,'ONET','OCCUPATION','https://example.invalid/qa',? || n, '1','{}'::jsonb,'PENDING'
+                from generate_series(1,50) as n
+                """, run, keyword + "-current-");
+        db.update("""
+                insert into data_sync_observations(run_id,provider,kind,source_url,external_id,source_version,payload,status)
+                values (?,'ONET','SKILL','https://example.invalid/qa',?,'1',cast(? as jsonb),'PENDING'),
+                       (?,'ONET','OCCUPATION','https://example.invalid/qa',?,'1',cast(? as jsonb),'REJECTED'),
+                       (?,'TECHJOBS','OCCUPATION','https://example.invalid/qa',?,'1',cast(? as jsonb),'PENDING')
+                """, run, keyword + "-skill", payload, run, keyword + "-rejected", payload, run, keyword + "-other", payload);
+
+        String endpoint = "/api/v1/admin/data-sync/observations/page";
+        assertThat(mappingRequest("GET", endpoint, null, null).get().statusCode()).isEqualTo(401);
+        assertThat(mappingRequest("GET", endpoint, null, candidate).get().statusCode()).isEqualTo(403);
+        assertThat(mappingRequest("GET", endpoint + "?kind=bad", null, admin).get().statusCode()).isEqualTo(400);
+
+        String filters = endpoint + "?provider=ONET&kind=OCCUPATION&status=PENDING&q=" + keyword;
+        var first = json.readTree(mappingRequest("GET", filters, null, admin).get().body());
+        assertThat(first.path("items")).hasSize(50);
+        long cursor = first.path("nextBefore").asLong();
+        assertThat(cursor).isEqualTo(first.path("items").get(49).path("id").asLong()).isGreaterThan(old);
+        var next = json.readTree(mappingRequest("GET", filters + "&before=" + cursor, null, admin).get().body());
+        assertThat(next.path("items")).hasSize(1);
+        assertThat(next.path("items").get(0).path("id").asLong()).isEqualTo(old);
+        assertThat(next.path("nextBefore").isNull()).isTrue();
+
+        var exactly50 = json.readTree(mappingRequest("GET", filters + "-current-", null, admin).get().body());
+        assertThat(exactly50.path("items")).hasSize(50);
+        assertThat(exactly50.path("nextBefore").isNull()).isTrue();
+        String title = java.net.URLEncoder.encode("nHÀ PHÂN TÍCH " + keyword, java.nio.charset.StandardCharsets.UTF_8);
+        var byTitle = json.readTree(mappingRequest("GET", endpoint +
+                "?provider=ONET&kind=OCCUPATION&status=PENDING&q=" + title, null, admin).get().body());
+        assertThat(byTitle.path("items")).hasSize(1);
+        assertThat(byTitle.path("items").get(0).path("source_name").asText()).isEqualTo("Nhà phân tích " + keyword);
+        var legacy = mappingRequest("GET", "/api/v1/admin/data-sync/observations", null, admin).get();
+        assertThat(json.readTree(legacy.body()).isArray()).isTrue();
+        String summaryEndpoint = "/api/v1/admin/data-sync/observations/summary";
+        assertThat(mappingRequest("GET", summaryEndpoint, null, null).get().statusCode()).isEqualTo(401);
+        assertThat(mappingRequest("GET", summaryEndpoint, null, candidate).get().statusCode()).isEqualTo(403);
+        var summary = json.readTree(mappingRequest("GET", summaryEndpoint, null, admin).get().body());
+        assertThat(summary.path("total").asLong()).isGreaterThanOrEqualTo(54);
+        assertThat(summary.path("pending").asLong()).isGreaterThanOrEqualTo(53);
+        assertThat(summary.path("rejected").asLong()).isGreaterThanOrEqualTo(1);
+
+        String reject = "/api/v1/admin/data-sync/observations/bulk-reject";
+        String valid = json.writeValueAsString(Map.of("ids", List.of(old)));
+        String mixed = json.writeValueAsString(Map.of("ids", List.of(old, Long.MAX_VALUE)));
+        assertThat(mappingRequest("POST", reject, valid, null).get().statusCode()).isEqualTo(401);
+        assertThat(mappingRequest("POST", reject, valid, candidate).get().statusCode()).isEqualTo(403);
+        assertThat(mappingRequest("POST", reject, mixed, admin).get().statusCode()).isEqualTo(409);
+        assertThat(db.queryForObject("select status from data_sync_observations where id=?", String.class, old))
+                .isEqualTo("PENDING");
+        String auditCount = "select count(*) from admin_audit_events where action_code='DATA_SYNC_OBSERVATION_REJECTED'"
+                + " and target_id=? and actor_id=?";
+        assertThat(db.queryForObject(auditCount, Long.class, Long.toString(old), admin.getId())).isZero();
+        var rejected = mappingRequest("POST", reject, valid, admin).get();
+        assertThat(rejected.statusCode()).isEqualTo(200);
+        assertThat(json.readTree(rejected.body()).path("rejected").asInt()).isEqualTo(1);
+        assertThat(db.queryForObject(auditCount, Long.class, Long.toString(old), admin.getId())).isEqualTo(1L);
+    }
+
     private User qaAdmin() {
         return users.save(new User("sync-" + UUID.randomUUID() + "@test.invalid", "unused-test-hash",
                 "Admin kiểm thử", Role.ROLE_ADMIN));
@@ -183,11 +258,10 @@ class DataSyncPostgresIT {
     private CompletableFuture<HttpResponse<String>> mappingRequest(String method, String path, String body, User admin) {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .timeout(Duration.ofSeconds(10))
-                .header("Authorization", "Bearer " + tokens.generateToken(admin))
                 .header("Content-Type", "application/json")
-                .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body))
-                .build();
-        return HttpClient.newHttpClient().sendAsync(request, HttpResponse.BodyHandlers.ofString());
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+        if (admin != null) request.header("Authorization", "Bearer " + tokens.generateToken(admin));
+        return HttpClient.newHttpClient().sendAsync(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     @Test

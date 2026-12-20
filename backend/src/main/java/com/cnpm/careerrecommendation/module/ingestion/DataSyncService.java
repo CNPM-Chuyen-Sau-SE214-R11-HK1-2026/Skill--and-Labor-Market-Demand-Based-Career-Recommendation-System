@@ -228,6 +228,65 @@ public class DataSyncService {
                 """, status, before);
     }
 
+    record ObservationPage(List<Map<String, Object>> items, Long nextBefore) {}
+
+    public record ObservationSummary(long total, long pending, long approved, long rejected, long published) {}
+
+    ObservationSummary observationSummary() {
+        var row = db.queryForMap("""
+                select count(*) as total,
+                       count(*) filter (where status='PENDING') as pending,
+                       count(*) filter (where status='APPROVED') as approved,
+                       count(*) filter (where status='REJECTED') as rejected,
+                       count(*) filter (where status='APPROVED' and exists (
+                           select 1 from data_publication_items item where item.observation_id=o.id
+                       )) as published
+                from data_sync_observations o
+                """);
+        return new ObservationSummary(((Number) row.get("total")).longValue(),
+                ((Number) row.get("pending")).longValue(), ((Number) row.get("approved")).longValue(),
+                ((Number) row.get("rejected")).longValue(), ((Number) row.get("published")).longValue());
+    }
+
+    ObservationPage observationPage(String status, long before, String provider, String kind, String query) {
+        StringBuilder sql = new StringBuilder("""
+                select o.id, o.run_id, o.provider, o.kind, o.source_url, o.external_id, o.source_version,
+                       o.collected_at, o.observed_on, o.region, o.occupation_id, o.skill_id,
+                       o.payload::text as payload, o.status, o.reviewed_by, o.reviewed_at, o.growth_rate_pct,
+                       occupation.code as occupation_code, occupation.title as occupation_title,
+                       skill.code as skill_code, skill.name as skill_name,
+                       coalesce(o.payload->>'title', o.payload->>'name', o.payload->>'query',
+                                concat_ws(' / ', occupation.title, skill.name)) as source_name
+                from data_sync_observations o
+                left join occupations occupation on occupation.id=o.occupation_id
+                left join skills skill on skill.id=o.skill_id
+                where o.status=? and o.id<?
+                """);
+        List<Object> args = new java.util.ArrayList<>(List.of(status, before));
+        if (!provider.isEmpty()) {
+            sql.append(" and o.provider=?");
+            args.add(provider);
+        }
+        if (!kind.isEmpty()) {
+            sql.append(" and o.kind=?");
+            args.add(kind);
+        }
+        if (!query.isEmpty()) {
+            sql.append("""
+                     and strpos(lower(normalize(concat_ws(' ', o.id::text, o.external_id, o.payload->>'title',
+                         o.payload->>'name', o.payload->>'query', o.payload->>'titleAliases',
+                         o.payload->>'occupationCode', o.payload->>'skillCode',
+                         occupation.code, occupation.title, skill.code, skill.name)) collate "und-x-icu"),
+                         lower(normalize(?) collate "und-x-icu")) > 0
+                    """);
+            args.add(query);
+        }
+        // Đọc thêm một hàng để nhận biết đúng trang cuối, kể cả khi trang có đủ 50 bản ghi.
+        var rows = db.queryForList(sql.append(" order by o.id desc limit 51").toString(), args.toArray());
+        if (rows.size() <= 50) return new ObservationPage(rows, null);
+        return new ObservationPage(rows.subList(0, 50), ((Number) rows.get(49).get("id")).longValue());
+    }
+
     boolean review(long id, boolean approved, Long occupationId, Long skillId, String actor) {
         return Boolean.TRUE.equals(transaction.execute(tx -> {
             var rows = db.queryForList("select * from data_sync_observations where id=? and status='PENDING' for update", id);

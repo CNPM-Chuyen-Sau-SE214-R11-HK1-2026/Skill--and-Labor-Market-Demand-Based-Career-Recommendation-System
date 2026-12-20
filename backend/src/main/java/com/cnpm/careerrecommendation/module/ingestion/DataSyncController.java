@@ -40,6 +40,24 @@ class DataSyncController {
         return sync.observations(status, before);
     }
 
+    @GetMapping("/observations/page")
+    DataSyncService.ObservationPage observationPage(@RequestParam(defaultValue = "PENDING") String status,
+            @RequestParam(defaultValue = "9223372036854775807") long before,
+            @RequestParam(defaultValue = "") String provider, @RequestParam(defaultValue = "") String kind,
+            @RequestParam(defaultValue = "") String q) {
+        String query = q.strip();
+        if (!List.of("PENDING", "APPROVED", "REJECTED").contains(status) || before <= 0
+                || !(provider.isEmpty() || provider.matches("[A-Z][A-Z0-9_]{0,29}"))
+                || !(kind.isEmpty() || List.of("OCCUPATION", "SKILL", "OCCUPATION_SKILL", "SAMPLED_LMI").contains(kind))
+                || query.length() > 120) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", "Bộ lọc dữ liệu nguồn không hợp lệ");
+        }
+        return sync.observationPage(status, before, provider, kind, query);
+    }
+
+    @GetMapping("/observations/summary")
+    DataSyncService.ObservationSummary observationSummary() { return sync.observationSummary(); }
+
     @PostMapping("/observations/{id}/review")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void review(@PathVariable long id, @RequestBody ReviewRequest request, Principal principal) {
@@ -55,6 +73,11 @@ class DataSyncController {
     @PostMapping("/observations/bulk-approve")
     Map<String, Integer> bulk(@RequestBody Batch request, Principal principal) {
         return Map.of("approved", publication.bulkApprove(request.ids(), principal.getName(), sync));
+    }
+
+    @PostMapping("/observations/bulk-reject")
+    Map<String, Integer> reject(@RequestBody Batch request, @AuthenticationPrincipal AuthenticatedUser actor) {
+        return Map.of("rejected", publication.bulkReject(request.ids(), actor, sync));
     }
 
     @PostMapping("/publications/preview")
