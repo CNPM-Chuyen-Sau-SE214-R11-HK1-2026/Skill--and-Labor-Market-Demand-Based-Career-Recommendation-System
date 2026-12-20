@@ -89,6 +89,10 @@ class AdminPostgresIT {
         try {
             assertThat(request("GET", "/api/v1/admin/stats", null, null).statusCode()).isEqualTo(401);
             assertThat(request("GET", "/api/v1/admin/stats", null, candidate).statusCode()).isEqualTo(403);
+            assertThat(request("GET", "/api/v1/admin/data-sync", null, null).statusCode()).isEqualTo(401);
+            assertThat(request("GET", "/api/v1/admin/data-sync", null, candidate).statusCode()).isEqualTo(403);
+            assertThat(request("GET", "/api/v1/admin/data-sync", null, admin).statusCode()).isEqualTo(200);
+            assertThat(request("POST", "/api/v1/admin/data-sync/runs", "{}", admin).statusCode()).isEqualTo(409);
             assertThat(request("PATCH", "/api/v1/admin/users/invalid/status",
                     "{\"active\":false}", admin).statusCode()).isEqualTo(400);
             assertThat(request("PATCH", "/api/v1/admin/users/999999999/role",

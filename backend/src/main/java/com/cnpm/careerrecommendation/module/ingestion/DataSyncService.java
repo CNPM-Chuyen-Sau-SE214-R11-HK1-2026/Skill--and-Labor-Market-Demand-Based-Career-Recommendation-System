@@ -1,0 +1,252 @@
+package com.cnpm.careerrecommendation.module.ingestion;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PreDestroy;
+import java.sql.PreparedStatement;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.ConnectionCallback;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.support.CronExpression;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@Service
+public class DataSyncService {
+    private static final long LOCK = 214_120_008L;
+    private final JdbcTemplate db;
+    private final TransactionTemplate transaction;
+    private final ObjectMapper json;
+    private final List<SyncProvider> providers;
+    private final boolean enabled;
+    private final String cron;
+    private final AtomicBoolean submitted = new AtomicBoolean();
+    private final java.util.concurrent.ExecutorService worker = Executors.newSingleThreadExecutor();
+
+    DataSyncService(JdbcTemplate db, TransactionTemplate transaction, ObjectMapper json,
+                    List<SyncProvider> providers,
+                    @Value("${CAREERREC_DATA_SYNC_ENABLED:false}") boolean enabled,
+                    @Value("${CAREERREC_DATA_SYNC_CRON:-}") String cron) {
+        this.db = db;
+        this.transaction = transaction;
+        this.json = json;
+        this.providers = providers.stream().sorted(Comparator.comparingInt(SyncProvider::priority)).toList();
+        this.enabled = enabled;
+        this.cron = cron;
+    }
+
+    @PreDestroy
+    void stop() { worker.shutdownNow(); }
+
+    @Scheduled(cron = "${CAREERREC_DATA_SYNC_CRON:-}", zone = "Asia/Ho_Chi_Minh", scheduler = "dataSyncScheduler")
+    void scheduled() {
+        if (enabled) submit(null, "Lịch tự động");
+    }
+
+    boolean submit(String name, String actor) {
+        var selected = providers.stream().filter(SyncProvider::enabled)
+                .filter(provider -> name == null || provider.name().equals(name)).toList();
+        if (!enabled || selected.isEmpty() || !submitted.compareAndSet(false, true)) return false;
+        try {
+            worker.execute(() -> {
+                try { execute(selected, actor); }
+                catch (RuntimeException error) {
+                    org.slf4j.LoggerFactory.getLogger(DataSyncService.class)
+                            .error("Không thể thực thi đồng bộ dữ liệu ({})", error.getClass().getSimpleName());
+                } finally { submitted.set(false); }
+            });
+            return true;
+        } catch (java.util.concurrent.RejectedExecutionException error) {
+            submitted.set(false);
+            return false;
+        }
+    }
+
+    private void execute(List<SyncProvider> selected, String actor) {
+        db.execute((ConnectionCallback<Void>) connection -> {
+            try (PreparedStatement lock = connection.prepareStatement("select pg_try_advisory_lock(?)")) {
+                lock.setLong(1, LOCK);
+                try (var result = lock.executeQuery()) {
+                    result.next();
+                    if (!result.getBoolean(1)) return null;
+                }
+            }
+            try {
+                db.update("""
+                        update data_sync_runs set status='FAILED', finished_at=current_timestamp,
+                            detail='Phiên trước bị gián đoạn'
+                        where status='RUNNING'
+                        """);
+                var completedScopes = new HashSet<String>();
+                for (SyncProvider provider : selected) {
+                    if (Thread.currentThread().isInterrupted()) break;
+                    if (!completedScopes.contains(provider.compatibleScope()) && run(provider, actor))
+                        completedScopes.add(provider.compatibleScope());
+                }
+            } finally {
+                try (PreparedStatement unlock = connection.prepareStatement("select pg_advisory_unlock(?)")) {
+                    unlock.setLong(1, LOCK);
+                    unlock.execute();
+                }
+            }
+            return null;
+        });
+    }
+
+    private boolean run(SyncProvider provider, String actor) {
+        Long id = db.queryForObject("""
+                insert into data_sync_runs(provider,status,requested_by) values(?,'RUNNING',?) returning id
+                """, Long.class, provider.name(), actor);
+        try {
+            var observations = provider.collect();
+            if (observations.isEmpty()) throw new java.io.IOException("Nguồn không trả quan sát có thể duyệt");
+            transaction.executeWithoutResult(status -> {
+                int inserted = 0;
+                int duplicate = 0;
+                int rejected = 0;
+                var confirmed = db.query("""
+                        select distinct on (kind,external_id) kind,external_id,occupation_id,skill_id
+                        from data_sync_observations where provider=? and status='APPROVED'
+                        order by kind,external_id,reviewed_at desc,id desc
+                        """, rs -> {
+                    var mappings = new java.util.HashMap<String, Mapping>();
+                    while (rs.next()) mappings.put(rs.getString("kind") + ":" + rs.getString("external_id"),
+                            new Mapping(rs.getObject("occupation_id", Long.class), rs.getObject("skill_id", Long.class)));
+                    return mappings;
+                }, provider.name());
+                for (var item : observations) {
+                    String payload = encode(item.payload());
+                    Mapping mapping = suggestedMapping(item, confirmed);
+                    int count = db.update("""
+                            insert into data_sync_observations(run_id,provider,kind,source_url,external_id,
+                               source_version,observed_on,region,occupation_id,skill_id,payload)
+                            values(?,?,?,?,?,?,?,?,?,?,cast(? as jsonb))
+                            on conflict(provider,kind,external_id,source_version) do nothing
+                            """, id, provider.name(), item.kind(), item.source().toString(), item.externalId(),
+                            item.version(), item.observedOn(), item.region(), mapping.occupation(), mapping.skill(), payload);
+                    if (count == 1) inserted++;
+                    else {
+                        Boolean same = db.queryForObject("""
+                                select payload=cast(? as jsonb)
+                                from data_sync_observations where provider=? and kind=? and external_id=? and source_version=?
+                                """, Boolean.class, payload, provider.name(), item.kind(), item.externalId(), item.version());
+                        if (Boolean.TRUE.equals(same)) duplicate++;
+                        else rejected++;
+                    }
+                }
+                db.update("""
+                        update data_sync_runs set status='SUCCESS',finished_at=current_timestamp,
+                          inserted_count=?,duplicate_count=?,rejected_count=?,
+                          detail=case when ?>0 then 'Xung đột cùng phiên bản; giữ bản ghi đã lưu' else null end where id=?
+                        """, inserted, duplicate, rejected, rejected, id);
+            });
+            return true;
+        } catch (Exception error) {
+            if (error instanceof InterruptedException) Thread.currentThread().interrupt();
+            String detail = error instanceof java.io.IOException && error.getClass() == java.io.IOException.class
+                    ? error.getMessage() : "Lượt đồng bộ thất bại; dữ liệu nguồn đã lưu được giữ nguyên";
+            db.update("update data_sync_runs set status='FAILED',finished_at=current_timestamp,detail=? where id=?",
+                    detail, id);
+            return false;
+        }
+    }
+
+    record Mapping(Long occupation, Long skill) {}
+    static Mapping suggestedMapping(SyncProvider.Observation item, Map<String, Mapping> confirmed) {
+        if (item.occupationId() != null) return new Mapping(item.occupationId(), null);
+        Mapping existing = confirmed.get(item.kind() + ":" + item.externalId());
+        if (existing != null) return existing;
+        if ("OCCUPATION_SKILL".equals(item.kind())) {
+            Mapping occupation = confirmed.get("OCCUPATION:" + item.payload().get("occupationCode"));
+            Mapping skill = confirmed.get("SKILL:" + item.payload().get("skillCode"));
+            return new Mapping(occupation == null ? null : occupation.occupation(), skill == null ? null : skill.skill());
+        }
+        return new Mapping(null, null);
+    }
+
+    private String encode(Map<String, Object> payload) {
+        try { return json.writeValueAsString(payload); }
+        catch (JsonProcessingException error) { throw new IllegalArgumentException("Không mã hóa được quan sát", error); }
+    }
+
+    public record ProviderView(String name, boolean enabled, int priority, String status, Instant lastSuccess) {}
+    public record Overview(boolean enabled, boolean busy, String cron, Instant nextRun,
+                           List<ProviderView> providers, List<Map<String, Object>> runs) {}
+
+    Overview overview() {
+        var views = providers.stream().map(provider -> {
+            var last = db.queryForList("select status from data_sync_runs where provider=? order by id desc limit 1", String.class, provider.name());
+            var lastSuccess = db.queryForObject("select max(finished_at) from data_sync_runs where provider=? and status='SUCCESS'",
+                    java.sql.Timestamp.class, provider.name());
+            boolean active = enabled && provider.enabled();
+            return new ProviderView(provider.name(), active, provider.priority(), !active ? "DISABLED"
+                    : last.isEmpty() ? "UNVERIFIED" : last.get(0), lastSuccess == null ? null : lastSuccess.toInstant());
+        }).toList();
+        Instant next = null;
+        if (enabled && providers.stream().anyMatch(SyncProvider::enabled) && !"-".equals(cron)) {
+            var time = CronExpression.parse(cron).next(java.time.ZonedDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
+            if (time != null) next = time.toInstant();
+        }
+        return new Overview(enabled, submitted.get() || Boolean.TRUE.equals(db.queryForObject(
+                "select exists(select 1 from data_sync_runs where status='RUNNING' and started_at > now() - interval '1 day')", Boolean.class)),
+                cron, next, views, db.queryForList("select * from data_sync_runs order by id desc limit 20"));
+    }
+
+    List<Map<String, Object>> observations(String status, long before) {
+        return db.queryForList("""
+                select id, run_id, provider, kind, source_url, external_id, source_version, collected_at,
+                       observed_on, region, occupation_id, skill_id, payload::text as payload, status,
+                       reviewed_by, reviewed_at, growth_rate_pct
+                from data_sync_observations where status=? and id<? order by id desc limit 50
+                """, status, before);
+    }
+
+    boolean review(long id, boolean approved, Long occupationId, Long skillId, String actor) {
+        return Boolean.TRUE.equals(transaction.execute(tx -> {
+            var rows = db.queryForList("select * from data_sync_observations where id=? and status='PENDING' for update", id);
+            if (rows.isEmpty()) return false;
+            Map<String, Object> row = rows.get(0);
+            String kind = (String) row.get("kind");
+            Long mappedOccupation = occupationId != null ? occupationId : (Long) row.get("occupation_id");
+            if (approved && ((List.of("OCCUPATION", "OCCUPATION_SKILL", "SAMPLED_LMI").contains(kind) && mappedOccupation == null)
+                    || (List.of("SKILL", "OCCUPATION_SKILL").contains(kind) && skillId == null))) return false;
+            if ("SAMPLED_LMI".equals(kind) && !java.util.Objects.equals(mappedOccupation, row.get("occupation_id"))) return false;
+            if (approved && (!existsOccupation(mappedOccupation) || !existsSkill(skillId))) return false;
+            java.math.BigDecimal growth = approved && "SAMPLED_LMI".equals(kind) ? sampleGrowth(id) : null;
+            return db.update("""
+                    update data_sync_observations set status=?,occupation_id=?,skill_id=?,reviewed_by=?,
+                        reviewed_at=current_timestamp,growth_rate_pct=?
+                    where id=? and status='PENDING'
+                    """, approved ? "APPROVED" : "REJECTED", approved ? mappedOccupation : row.get("occupation_id"),
+                    approved ? skillId : null, actor, growth, id) == 1;
+        }));
+    }
+
+    private java.math.BigDecimal sampleGrowth(long id) {
+        return db.queryForObject("""
+                select (current.payload->>'openJobPostingsCount')::int as count,
+                    (prior.payload->>'openJobPostingsCount')::int as previous
+                from data_sync_observations current left join data_sync_observations prior
+                  on prior.provider=current.provider and prior.kind=current.kind
+                  and prior.external_id=current.external_id and prior.observed_on=current.observed_on-1
+                  and prior.status='APPROVED'
+                where current.id=?
+                """, (rs, n) -> SampleMetrics.growth(rs.getInt("count"), rs.getObject("previous", Integer.class)), id);
+    }
+
+    private boolean existsOccupation(Long id) {
+        return id == null || Boolean.TRUE.equals(db.queryForObject("select exists(select 1 from occupations where id=?)", Boolean.class, id));
+    }
+
+    private boolean existsSkill(Long id) {
+        return id == null || Boolean.TRUE.equals(db.queryForObject("select exists(select 1 from skills where id=?)", Boolean.class, id));
+    }
+}
