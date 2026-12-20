@@ -194,6 +194,7 @@ export function createSavedJobsController(
       disposed ||
       !enabled ||
       snapshot.isLoading ||
+      snapshot.isRevalidating ||
       snapshot.error !== null ||
       !snapshot.hasLoaded ||
       locks.has(jobId)

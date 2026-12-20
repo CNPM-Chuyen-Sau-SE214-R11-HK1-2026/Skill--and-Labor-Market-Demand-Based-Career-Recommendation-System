@@ -354,12 +354,16 @@ test('RC-03: reload during mutation is queued, stale GET never overwrites, sessi
   // Start a GET (#2) that stays in flight while a mutation (remove) starts.
   controller.reload();
   assert.equal(getCount, 2);
+  assert.equal(controller.getSnapshot().hasLoaded, true);
+  assert.equal(controller.getSnapshot().isLoading, true);
+  assert.equal(await controller.toggle(2), false);
 
   const removePromise = controller.remove(1);
   // Queue a reload while mutation is in flight.
   controller.reload();
   assert.equal(controller.getSnapshot().isRevalidating, true);
   assert.equal(getCount, 2);
+  assert.equal(await controller.toggle(2), false);
 
   // Resolve the stale GET (#2) with old data; must be ignored.
   staleGetDeferred.resolve([makeSavedItem(99)]);

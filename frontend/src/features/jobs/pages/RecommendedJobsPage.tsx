@@ -130,7 +130,7 @@ export default function RecommendedJobsPage() {
           {result.items.map((item) => {
             const saved = savedJobs.isSaved(item.jobId);
             const busy = savedJobs.pendingIds.has(item.jobId);
-            const savedStateLoading = !savedJobs.hasLoaded && savedJobs.isLoading;
+            const savedStateLoading = savedJobs.isLoading || savedJobs.isRevalidating;
             const savedStateError = savedJobs.error !== null;
             const actionError =
               savedJobs.actionErrorJobId === item.jobId ? savedJobs.actionError : null;

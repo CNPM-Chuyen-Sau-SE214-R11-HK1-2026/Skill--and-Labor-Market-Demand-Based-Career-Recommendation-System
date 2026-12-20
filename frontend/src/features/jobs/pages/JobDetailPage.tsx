@@ -67,7 +67,7 @@ export default function JobDetailPage() {
   const saved = job && isCandidate ? savedJobs.isSaved(job.id) : false;
   const busy = job ? savedJobs.pendingIds.has(job.id) : false;
   const safeWebsiteUrl = job ? toSafeHttpUrl(job.company.website) : null;
-  const savedStateLoading = isCandidate && !savedJobs.hasLoaded && savedJobs.isLoading;
+  const savedStateLoading = isCandidate && (savedJobs.isLoading || savedJobs.isRevalidating);
   const savedStateError = isCandidate && savedJobs.error !== null;
   const actionError =
     job && isCandidate && savedJobs.actionErrorJobId === job.id ? savedJobs.actionError : null;

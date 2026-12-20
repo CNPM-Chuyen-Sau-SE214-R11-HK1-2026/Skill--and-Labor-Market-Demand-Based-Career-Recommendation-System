@@ -18,7 +18,7 @@ export function JobCard({ job }: { job: JobSummary }) {
   const isCandidate = isAuthenticated && user?.role === 'ROLE_CANDIDATE';
   const saved = isCandidate && savedJobs.isSaved(job.id);
   const busy = savedJobs.pendingIds.has(job.id);
-  const savedStateLoading = isCandidate && !savedJobs.hasLoaded && savedJobs.isLoading;
+  const savedStateLoading = isCandidate && (savedJobs.isLoading || savedJobs.isRevalidating);
   const savedStateError = isCandidate && savedJobs.error !== null;
   const actionError =
     isCandidate && savedJobs.actionErrorJobId === job.id ? savedJobs.actionError : null;
