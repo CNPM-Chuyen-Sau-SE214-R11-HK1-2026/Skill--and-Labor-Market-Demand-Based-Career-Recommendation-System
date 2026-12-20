@@ -40,16 +40,165 @@ class AuthPostgresIT {
     @org.springframework.boot.test.context.TestConfiguration
     static class TestMailbox {
         static final java.util.concurrent.ConcurrentMap<String,String> codes = new java.util.concurrent.ConcurrentHashMap<>();
+        static final Map<String,Integer> deliveries = new ConcurrentHashMap<>();
+        static final Set<String> failOnce = ConcurrentHashMap.newKeySet();
         @org.springframework.context.annotation.Bean
         @org.springframework.context.annotation.Primary
         org.springframework.mail.javamail.JavaMailSender mailbox() {
             return new org.springframework.mail.javamail.JavaMailSenderImpl() {
                 @Override public void send(org.springframework.mail.SimpleMailMessage message) {
+                    String recipient = message.getTo()[0].toLowerCase(Locale.ROOT);
+                    if (failOnce.remove(recipient)) throw new org.springframework.mail.MailSendException("offline");
+                    deliveries.merge(recipient, 1, Integer::sum);
                     var match = java.util.regex.Pattern.compile("[0-9]{8}").matcher(message.getText());
                     if (!match.find()) throw new AssertionError("Missing verification code");
                     codes.put(message.getTo()[0].toLowerCase(Locale.ROOT), match.group());
                 }
             };
+        }
+    }
+
+    @org.junit.jupiter.api.BeforeEach
+    void resetSourceBudget() {
+        jdbc.update("delete from otp_source_limits");
+    }
+
+    private HttpResponse<byte[]> cv(String token, byte[] data) throws Exception {
+        var req = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/profile/cv"))
+                .header("Authorization", "Bearer " + token).header("Content-Type", "application/pdf")
+                .timeout(Duration.ofSeconds(25));
+        if (data != null) req.PUT(HttpRequest.BodyPublishers.ofByteArray(data));
+        return client.send(req.build(), HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    private byte[] pdf(int pages) throws Exception {
+        try (var doc = new org.apache.pdfbox.pdmodel.PDDocument();
+             var out = new java.io.ByteArrayOutputStream()) {
+            for (int i=0; i<pages; i++) doc.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    @Test
+    void failedCvReplacementsPreserveOriginalDocument() throws Exception {
+        String email = email();
+        register(email, null);
+        String token = token(email);
+        byte[] original = pdf(1);
+        assertThat(cv(token, original).statusCode()).isEqualTo(204);
+        assertThat(cv(token, "%PDF-1.7 broken".getBytes(StandardCharsets.US_ASCII)).statusCode()).isEqualTo(400);
+        assertThat(cv(token, pdf(51)).statusCode()).isEqualTo(400);
+        assertThat(cv(token, new byte[5*1024*1024+1]).statusCode()).isEqualTo(413);
+        assertThat(cv(token, null).body()).isEqualTo(original);
+    }
+
+    private void requestCode(String email, boolean reset) throws Exception {
+        var body = mapper.writeValueAsString(Map.of("email", email, "reset", reset));
+        assertThat(send("POST", "/api/v1/auth/code", body, null).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void consumingVerificationDoesNotResetCooldown() throws Exception {
+        String email = email();
+        register(email, null);
+        requestCode(email, true);
+        assertThat(TestMailbox.codes.containsKey(email)).isFalse();
+    }
+
+    private void allowResend(String email) {
+        jdbc.update("update users set otp_sent_at=now()-interval '60 seconds' where email=?", email);
+    }
+
+    private int confirmReset(String email, String code) throws Exception {
+        var body = mapper.writeValueAsString(Map.of("email", email, "code", code,
+                "reset", true, "password", PASSWORD + "New"));
+        return send("POST", "/api/v1/auth/confirm", body, null).statusCode();
+    }
+
+    @Test
+    void concurrentResetSendsOnceAndRevokesPreviousSession() throws Exception {
+        String email = email();
+        register(email, null);
+        String oldToken = token(email);
+        allowResend(email);
+        var pool = Executors.newFixedThreadPool(2);
+        var gate = new CyclicBarrier(2);
+        Callable<Void> task = () -> {
+            gate.await(10, TimeUnit.SECONDS);
+            requestCode(email, true);
+            return null;
+        };
+        try {
+            for (var result : pool.invokeAll(List.of(task, task))) result.get();
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(TestMailbox.deliveries.get(email)).isEqualTo(2); // registration + one reset
+        String code = TestMailbox.codes.remove(email);
+        assertThat(confirmReset(email, code)).isEqualTo(200);
+        assertThat(confirmReset(email, code)).isEqualTo(400);
+        assertThat(send("GET", "/api/v1/auth/me", null, oldToken).statusCode()).isEqualTo(401);
+        assertThat(login(email, PASSWORD + "New").statusCode()).isEqualTo(200);
+        requestCode(email, true);
+        assertThat(TestMailbox.codes.containsKey(email)).isFalse();
+    }
+
+    @Test
+    void expiryAndFiveFailedAttemptsBlockEvenTheCorrectCode() throws Exception {
+        String email = email();
+        register(email, null);
+        allowResend(email);
+        requestCode(email, true);
+        jdbc.update("""
+            update email_codes set sent=now()-interval '10 minutes'
+            where user_id=(select id from users where email=?)
+            """, email);
+        assertThat(confirmReset(email, TestMailbox.codes.remove(email))).isEqualTo(400);
+        allowResend(email);
+        requestCode(email, true);
+        for (int i = 0; i < 5; i++) assertThat(confirmReset(email, "00000000")).isEqualTo(400);
+        assertThat(confirmReset(email, TestMailbox.codes.remove(email))).isEqualTo(400);
+        assertThat(login(email, PASSWORD).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void smtpFailureLeavesCommittedAccountRecoverable() throws Exception {
+        String email = email();
+        TestMailbox.failOnce.add(email);
+        var body = mapper.writeValueAsString(Map.of("email", email, "password", PASSWORD, "fullName", "Test"));
+        assertThat(send("POST", "/api/v1/auth/register", body, null).statusCode()).isEqualTo(201);
+        assertThat(TestMailbox.failOnce.contains(email)).isFalse();
+        assertThat(login(email, PASSWORD).statusCode()).isEqualTo(403);
+        allowResend(email);
+        requestCode(email, false);
+        verifyEmail(email);
+        assertThat(login(email, PASSWORD).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void sourceBudgetIsSharedAcrossAddresses() throws Exception {
+        requestCode(email(), false);
+        try {
+            jdbc.update("update otp_source_limits set requests=29, started_at=now()");
+            var gate = new CyclicBarrier(2);
+            Callable<Integer> task = () -> {
+                var body = mapper.writeValueAsString(Map.of("email", email(), "reset", true));
+                gate.await(10, TimeUnit.SECONDS);
+                return send("POST", "/api/v1/auth/code", body, null).statusCode();
+            };
+            var pool = Executors.newFixedThreadPool(2);
+            try {
+                var results = pool.invokeAll(List.of(task, task));
+                assertThat(List.of(results.get(0).get(), results.get(1).get()))
+                        .containsExactlyInAnyOrder(200, 429);
+            } finally {
+                pool.shutdownNow();
+            }
+            jdbc.update("update otp_source_limits set started_at=now()-interval '60 seconds'");
+            requestCode(email(), true);
+        } finally {
+            jdbc.update("delete from otp_source_limits");
         }
     }
 

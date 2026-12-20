@@ -5,7 +5,9 @@ import com.cnpm.careerrecommendation.common.validation.Utf8Password;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.security.SecureRandom;
-import java.util.*;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,10 +23,12 @@ public class EmailCodes {
     private final JdbcTemplate db;
     private final JavaMailSender mail;
     private final PasswordEncoder encoder;
+    private final HttpServletRequest request;
     private final SecureRandom random = new SecureRandom();
     @Value("${app.mail.from:no-reply@careerrec.local}") String from;
 
-    public EmailCodes(JdbcTemplate db, JavaMailSender mail, PasswordEncoder encoder) {
+    public EmailCodes(JdbcTemplate db, JavaMailSender mail, PasswordEncoder encoder, HttpServletRequest request) {
+        this.request = request;
         this.db=db;
         this.mail=mail;
         this.encoder=encoder;
@@ -38,25 +42,50 @@ public class EmailCodes {
     @PostMapping("/code")
     @Transactional
     public void request(@Valid @RequestBody Request input) {
-        try {
-            send(input.email(), input.reset());
-        } catch (ApiException unavailable) {
-            // Preserve the previous code and return the same response as an unknown address.
-            org.springframework.transaction.interceptor.TransactionAspectSupport
-                    .currentTransactionStatus().setRollbackOnly();
-            org.slf4j.LoggerFactory.getLogger(EmailCodes.class).warn("Email code delivery unavailable");
-        }
+        send(input.email(), input.reset());
+    }
+
+    // Count every request, including unknown addresses. Never trust a client-supplied forwarding header.
+    private boolean reserveSource() {
+        db.update("delete from otp_source_limits where started_at < now() - interval '1 day'");
+        return db.update("""
+            insert into otp_source_limits as s(source_address, started_at, requests)
+            values (cast(? as inet), clock_timestamp(), 1)
+            on conflict(source_address) do update set
+                started_at = case when s.started_at <= excluded.started_at - interval '1 minute'
+                                  then excluded.started_at else s.started_at end,
+                requests = case when s.started_at <= excluded.started_at - interval '1 minute'
+                                then 1 else s.requests + 1 end
+            where s.requests < 30 or s.started_at <= excluded.started_at - interval '1 minute'
+            """, request.getRemoteAddr()) == 1;
     }
 
     public void send(String email, boolean reset) {
+        if (!reserveSource()) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "OTP_LIMIT", "Vui lòng thử lại sau một phút.");
+        }
         String code = String.valueOf(10000000 + random.nextInt(90000000));
+        // The account cooldown survives consumption of the single-use code.
         int count = db.update("""
-            insert into email_codes(user_id,digest)
-            select id,? from users where lower(email)=lower(?) and verified=? and is_active
-            on conflict(user_id) do update set digest=excluded.digest,sent=now(),attempts=0
-            where email_codes.sent < now()-interval '60 seconds'
-            """,encoder.encode(reset + ":" + code),email,reset);
-        if (count==0) return;
+            with eligible as (
+                update users set otp_sent_at=clock_timestamp()
+                where lower(email)=lower(?) and verified=? and is_active
+                  and (otp_sent_at is null or otp_sent_at <= clock_timestamp() - interval '60 seconds')
+                returning id, otp_sent_at
+            )
+            insert into email_codes(user_id,digest,sent)
+            select id,?,otp_sent_at from eligible
+            on conflict(user_id) do update set digest=excluded.digest,sent=excluded.sent,attempts=0
+            """, email, reset, encoder.encode(reset + ":" + code));
+        if (count == 0) return;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override public void afterCommit() {
+                deliver(email, reset, code);
+            }
+        });
+    }
+
+    private void deliver(String email, boolean reset, String code) {
         var message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(email);
@@ -64,7 +93,8 @@ public class EmailCodes {
         message.setText("Mã của bạn là "+code+". Mã có hiệu lực 10 phút. Không chia sẻ mã này.");
         try { mail.send(message); }
         catch (MailException ex) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"MAIL_FAILED","Không gửi được email. Vui lòng thử lại sau.");
+            // The account is committed. The user can request another code after the cooldown.
+            org.slf4j.LoggerFactory.getLogger(EmailCodes.class).warn("OTP delivery failed after commit");
         }
     }
 

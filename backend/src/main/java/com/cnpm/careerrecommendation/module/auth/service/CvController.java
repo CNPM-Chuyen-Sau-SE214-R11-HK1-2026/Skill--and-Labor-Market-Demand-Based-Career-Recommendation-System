@@ -1,7 +1,7 @@
 package com.cnpm.careerrecommendation.module.auth.service;
 
 import com.cnpm.careerrecommendation.common.security.AuthenticatedUser;
-import org.apache.pdfbox.Loader;
+import java.util.concurrent.Semaphore;
 import java.io.IOException;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -11,23 +11,29 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/profile/cv")
 public class CvController {
+    private final Semaphore checks = new Semaphore(2);
     private final JdbcTemplate db;
     public CvController(JdbcTemplate db) { this.db=db; }
 
     @PutMapping(consumes="application/pdf")
     public ResponseEntity<Void> upload(@AuthenticationPrincipal AuthenticatedUser owner,
             jakarta.servlet.http.HttpServletRequest request) throws java.io.IOException {
-        int limit=5*1024*1024;
-        byte[] data=request.getInputStream().readNBytes(limit+1);
-        if(data.length>limit) return ResponseEntity.status(413).build();
-        if (data.length < 5 || data[0]!='%' || data[1]!='P' || data[2]!='D' || data[3]!='F' || data[4]!='-')
-            return ResponseEntity.badRequest().build();
-        try (var document = Loader.loadPDF(data)) {
-            if (document.isEncrypted() || document.getNumberOfPages() < 1)
-                return ResponseEntity.badRequest().build();
-            document.getPage(0);
-        } catch (IOException | IllegalArgumentException | IllegalStateException invalidPdf) {
-            return ResponseEntity.badRequest().build();
+        if (!checks.tryAcquire()) return ResponseEntity.status(503).build();
+        byte[] data;
+        try {
+            int limit = 5 * 1024 * 1024;
+            if (request.getContentLengthLong() > limit) return ResponseEntity.status(413).build();
+            data = request.getInputStream().readNBytes(limit + 1);
+            if (data.length > limit) return ResponseEntity.status(413).build();
+            if (data.length < 5 || data[0]!='%' || data[1]!='P' || data[2]!='D' || data[3]!='F' || data[4]!='-'
+                    || !CvPdfCheck.valid(data)) return ResponseEntity.badRequest().build();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return ResponseEntity.status(503).build();
+        } catch (IOException unavailable) {
+            return ResponseEntity.status(503).build();
+        } finally {
+            checks.release();
         }
         String name = request.getHeader("X-CV-Name");
         if (name != null) {

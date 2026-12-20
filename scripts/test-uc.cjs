@@ -53,6 +53,7 @@ async function main(){
     await submit();
     await p.waitForURL('**/verify');
     const [id,code]=await mail();
+    const registeredAt=Date.now();
     await checkLayout();
     assert.equal((await post('login',{email,password:pass})).status(),403);
     assert.equal((await post('confirm',{email,code:'00000000',reset:false})).status(),400);
@@ -102,6 +103,8 @@ async function main(){
     await p.waitForURL('**/login');
     await p.getByText('Quên mật khẩu?').click();
     await p.waitForURL('**/forgot-password');
+    // Registration and password reset share the account cooldown.
+    await new Promise(resolve=>setTimeout(resolve,Math.max(0,65000-(Date.now()-registeredAt))));
     await fill('email',email);
     await submit();
     await p.locator('[name=code]').waitFor({timeout:18000}).catch(async e=>{
