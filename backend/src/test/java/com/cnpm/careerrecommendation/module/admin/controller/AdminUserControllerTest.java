@@ -238,7 +238,7 @@ class AdminUserControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void adminCanReadStats() throws Exception {
-        when(adminService.getStats()).thenReturn(new AdminStatsResponse(10, 8, 7, 6, 5, 4));
+        when(adminService.getStats()).thenReturn(new AdminStatsResponse(10, 8, 7, 6, 5, 4, 3));
 
         mockMvc.perform(get("/api/v1/admin/stats"))
                 .andExpect(status().isOk())

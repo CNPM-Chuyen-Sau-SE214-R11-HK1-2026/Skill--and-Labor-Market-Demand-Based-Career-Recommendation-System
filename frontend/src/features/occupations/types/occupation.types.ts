@@ -36,6 +36,7 @@ export interface OccupationMarketIndicators {
 export interface OccupationMarketPoint {
   snapshotDate: string;
   marketEvidence?: MarketEvidence | null;
+  updatedAt?: string | null;
   region: string;
   demandScore: number | null;
   growthRatePct: number | null;

@@ -129,6 +129,8 @@ class AdminPostgresIT {
                             "SELECT COUNT(*) FROM market_demand_indicators", Long.class));
             assertThat(stats.path("totalRecommendationLogs").asLong())
                     .isEqualTo(jdbc.queryForObject("SELECT COUNT(*) FROM recommendation_logs", Long.class));
+            assertThat(stats.path("totalSavedOccupations").asLong())
+                    .isEqualTo(jdbc.queryForObject("SELECT COUNT(*) FROM saved_occupations", Long.class));
         } finally {
             users.deleteById(candidate.getId());
             users.deleteById(admin.getId());
@@ -141,7 +143,7 @@ class AdminPostgresIT {
         audit.record(1L, prefix + "suffix", "TEST", "TEST", null, "decoy");
         audit.record(1L, prefix + "%suffix", "TEST", "TEST", null, "literal wildcard");
 
-        var result = audit.search(null, prefix + "%suffix", null, null, null, 0, 20);
+        var result = audit.search(null, prefix + "%suffix", "TEST", null, null, null, null, 0, 20);
 
         assertThat(result.content()).extracting(AdminAuditEvent::getActorLabel)
                 .containsExactly(prefix + "%suffix");
