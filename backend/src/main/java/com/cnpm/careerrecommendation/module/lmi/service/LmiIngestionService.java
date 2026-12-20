@@ -66,6 +66,16 @@ public class LmiIngestionService {
      */
     @Transactional
     public LmiImportResponse importMarketData(LmiImportRequest request, AuthenticatedUser actor) {
+        List<ResolvedItem> resolvedItems = prepare(request);
+        return importResolved(resolvedItems, actor);
+    }
+
+    @Transactional(readOnly = true)
+    public void validateMarketData(LmiImportRequest request) {
+        prepare(request);
+    }
+
+    private List<ResolvedItem> prepare(LmiImportRequest request) {
         if (request == null || request.items() == null || request.items().isEmpty()) {
             throw invalidRequest("Danh sách chỉ số LMI không được rỗng.");
         }
@@ -78,7 +88,10 @@ public class LmiIngestionService {
             normalizedItems.add(validateAndNormalize(request.items().get(i), i));
         }
 
-        List<ResolvedItem> resolvedItems = resolveOccupations(normalizedItems);
+        return resolveOccupations(normalizedItems);
+    }
+
+    private LmiImportResponse importResolved(List<ResolvedItem> resolvedItems, AuthenticatedUser actor) {
         Map<LmiNaturalKey, MarketDemandIndicator> existingByKey = fetchExistingByNaturalKey(resolvedItems);
         Map<LmiNaturalKey, MarketDemandIndicator> stagedForSave = new LinkedHashMap<>();
 

@@ -7,6 +7,7 @@ type Props = {
     query: string;
     selectedId: string;
     selectedLabel: string;
+    showSelection?: boolean;
     items: Option[];
     loading: boolean;
     error: string;
@@ -50,7 +51,9 @@ export function AdminCombobox(props: Props) {
         <label className={styles.field} htmlFor={id}>{props.label}</label>
         <input ref={input} id={id} role="combobox" aria-autocomplete="list" aria-expanded={open}
             aria-controls={open ? id + '-list' : undefined}
-            aria-activedescendant={active ? id + '-' + active.id : undefined} aria-describedby={id + '-selection'}
+            aria-activedescendant={active ? id + '-' + active.id : undefined}
+            aria-describedby={props.showSelection !== false ? id + '-selection' : undefined}
+            title={!open ? props.selectedLabel : undefined}
             value={draft ?? (open ? props.query : props.selectedLabel)} placeholder="Nhập tên hoặc mã nghề"
             onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
             onCompositionStart={event => { composing.current = true; setDraft(event.currentTarget.value); }}
@@ -80,7 +83,7 @@ export function AdminCombobox(props: Props) {
                     choose(active);
                 }
             }} />
-        <small id={id + '-selection'} title={props.selectedLabel}>{props.selectedLabel ? `Đang xem: ${props.selectedLabel}` : 'Chưa chọn nghề'}</small>
+        {props.showSelection !== false && <small id={id + '-selection'} title={props.selectedLabel}>{props.selectedLabel ? `Đang xem: ${props.selectedLabel}` : 'Chưa chọn nghề'}</small>}
         {open && <div className={styles.comboPopup}>
             {props.loading ? <p role="status">Đang tìm nghề…</p> : props.error ? <p role="alert">Không tải được danh sách nghề. {props.error}</p> : !items.length && <p role="status">Không tìm thấy nghề phù hợp.</p>}
             <ul id={id + '-list'} role="listbox" aria-label="Kết quả nghề nghiệp" aria-busy={props.loading}>

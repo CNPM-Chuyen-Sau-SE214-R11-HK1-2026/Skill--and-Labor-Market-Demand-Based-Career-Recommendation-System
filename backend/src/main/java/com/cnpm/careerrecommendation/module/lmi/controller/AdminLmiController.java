@@ -28,6 +28,12 @@ public class AdminLmiController {
         this.lmiIngestionService = lmiIngestionService;
     }
 
+    @PostMapping("/validate")
+    public ResponseEntity<Void> validateMarketData(@Valid @RequestBody LmiImportRequest request) {
+        lmiIngestionService.validateMarketData(request);
+        return ResponseEntity.noContent().build();
+    }
+
     /**
      * Batch import (upsert) labor market demand indicators for one or more occupations.
      * Restricted to {@code ROLE_ADMIN}.

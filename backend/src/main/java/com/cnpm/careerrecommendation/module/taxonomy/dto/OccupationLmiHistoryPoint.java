@@ -11,10 +11,11 @@ public record OccupationLmiHistoryPoint(
         BigDecimal growthRatePct,
         Integer openJobPostingsCount,
         BigDecimal competitiveIndex,
-        MarketEvidence marketEvidence
+        MarketEvidence marketEvidence,
+        java.time.OffsetDateTime updatedAt
 ) {
     public OccupationLmiHistoryPoint(LocalDate snapshotDate, String region, BigDecimal demandScore,
             BigDecimal growthRatePct, Integer openJobPostingsCount, BigDecimal competitiveIndex) {
-        this(snapshotDate, region, demandScore, growthRatePct, openJobPostingsCount, competitiveIndex, null);
+        this(snapshotDate, region, demandScore, growthRatePct, openJobPostingsCount, competitiveIndex, null, null);
     }
 }

@@ -12,7 +12,7 @@ const navigation: { label: string; items: NavigationItem[] }[] = [
     { to: '/admin/taxonomy', label: 'Danh mục nghề & kỹ năng', icon: 'catalog' },
     { to: '/admin/lmi', label: 'Dữ liệu thị trường', icon: 'chart' },
     { to: '/admin/data-quality', label: 'Chất lượng dữ liệu', icon: 'catalog' },
-    { to: '/admin/data-sync', label: 'Nguồn & đồng bộ dữ liệu', icon: 'catalog' },
+    { to: '/admin/data-sync', label: 'Nguồn & đồng bộ dữ liệu', icon: 'sync' },
   ] },
   { label: 'Vận hành hệ thống', items: [
     { to: '/admin/moderation', label: 'Kiểm duyệt DN & Tin', icon: 'shield' },
@@ -25,6 +25,7 @@ const labels = new Map(navigation.flatMap(group => group.items.map(item => [item
 const iconPaths = {
   overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   account: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+  sync: 'M20 7v5h-5 M4 17v-5h5 M5.1 8a8 8 0 0 1 13-2L20 8 M4 16l1.9 2a8 8 0 0 0 13-2',
   catalog: 'M4 5h16v14H4z M4 10h16 M9 10v9',
   chart: 'M3 3v18h18 M6 15l5-5 4 3 5-7',
   log: 'M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5',

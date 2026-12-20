@@ -6,6 +6,8 @@
 **Chiến lược Hibernate ddl-auto:** `validate` (nghiêm cấm `create`, `create-drop`, `update` trên môi trường chuẩn)<br/>
 **Trạng thái thiết kế** · Baseline V1 gồm 10 bảng. V6 bổ sung nghề đã lưu. V7 bổ sung nhật ký quản trị. V8 đến V10 bổ sung quy trình dữ liệu nguồn.
 
+API Admin khóa hàng đích trước khi kiểm tra tham chiếu để xóa danh mục. Ràng buộc khóa ngoại hiện có giữ nguyên. Chính sách API chặn thao tác làm mất dữ liệu phụ thuộc và yêu cầu hoàn tác trước khi gỡ ánh xạ đang xuất bản.
+
 ---
 
 ## 1. Cơ sở hạ tầng kết nối & Quản trị Migration

@@ -141,16 +141,19 @@ public class AdminTaxonomyService {
     }
 
     /**
-     * Deletes an occupation by ID; dependent mappings, LMI records, and logs cascade in PostgreSQL.
+     * Xóa nghề khi không còn dữ liệu nghiệp vụ hay quan sát nguồn tham chiếu.
      */
     @Transactional
     public void deleteOccupation(Long id, AuthenticatedUser actor) {
         requirePositiveId(id, "occupationId");
-        Occupation occupation = findOccupationOrThrow(id);
+        Occupation occupation = occupationRepository.findForDeletion(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Nghề nghiệp", "id", id));
+        if (occupationRepository.hasDeletionDependencies(id))
+            throw new ApiException(HttpStatus.CONFLICT, "OCCUPATION_IN_USE", "Nghề đang được tham chiếu. Không thể xóa dữ liệu đang sử dụng.");
         String target = occupationLabel(occupation);
         occupationRepository.delete(occupation);
         occupationRepository.flush();
-        audit.record(actor.userId(), actor.email(), "OCCUPATION_DELETED", "OCCUPATION", id, "Xóa nghề " + target + " và dữ liệu phụ thuộc theo quy tắc CSDL");
+        audit.record(actor.userId(), actor.email(), "OCCUPATION_DELETED", "OCCUPATION", id, "Xóa nghề " + target);
     }
 
     /**
@@ -213,16 +216,19 @@ public class AdminTaxonomyService {
     }
 
     /**
-     * Deletes a standardized skill by ID; dependent occupation_skills and user_skills cascade in PostgreSQL.
+     * Xóa kỹ năng khi không còn dữ liệu nghiệp vụ hay quan sát nguồn tham chiếu.
      */
     @Transactional
     public void deleteSkill(Long id, AuthenticatedUser actor) {
         requirePositiveId(id, "skillId");
-        Skill skill = findSkillOrThrow(id);
+        Skill skill = skillRepository.findForDeletion(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Kỹ năng", "id", id));
+        if (skillRepository.hasDeletionDependencies(id))
+            throw new ApiException(HttpStatus.CONFLICT, "SKILL_IN_USE", "Kỹ năng đang được tham chiếu. Không thể xóa dữ liệu đang sử dụng.");
         String target = skillLabel(skill);
         skillRepository.delete(skill);
         skillRepository.flush();
-        audit.record(actor.userId(), actor.email(), "SKILL_DELETED", "SKILL", id, "Xóa kỹ năng " + target + " và dữ liệu phụ thuộc theo quy tắc CSDL");
+        audit.record(actor.userId(), actor.email(), "SKILL_DELETED", "SKILL", id, "Xóa kỹ năng " + target);
     }
 
     /**
@@ -270,7 +276,9 @@ public class AdminTaxonomyService {
         Occupation occupation = findOccupationOrThrow(occupationId);
         Skill skill = findSkillOrThrow(skillId);
 
-        var existingOpt = occupationSkillRepository.findByOccupationIdAndSkillId(occupationId, skillId);
+        occupationSkillRepository.lockPublication();
+        var existingOpt = occupationSkillRepository.findForMutation(occupationId, skillId);
+        existingOpt.ifPresent(this::requireManualMapping);
         boolean created = existingOpt.isEmpty();
         OccupationSkill mapping = existingOpt.orElseGet(() ->
                 new OccupationSkill(occupation, skill, weight, isRequired));
@@ -301,11 +309,13 @@ public class AdminTaxonomyService {
         }
 
         findOccupationOrThrow(occupationId);
-        OccupationSkill mapping = occupationSkillRepository.findByOccupationIdAndSkillId(occupationId, skillId)
+        occupationSkillRepository.lockPublication();
+        OccupationSkill mapping = occupationSkillRepository.findForMutation(occupationId, skillId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         String.format("Ánh xạ kỹ năng không tìm thấy với occupationId='%d', skillId='%d'",
                                 occupationId, skillId)));
 
+        requireManualMapping(mapping);
         String before = mappingValues(mapping);
         if (request.importanceWeight() != null) {
             mapping.setImportanceWeight(validateWeight(request.importanceWeight()));
@@ -329,15 +339,25 @@ public class AdminTaxonomyService {
         requirePositiveId(skillId, "skillId");
         findOccupationOrThrow(occupationId);
 
-        OccupationSkill mapping = occupationSkillRepository.findByOccupationIdAndSkillId(occupationId, skillId)
+        occupationSkillRepository.lockPublication();
+        OccupationSkill mapping = occupationSkillRepository.findForMutation(occupationId, skillId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         String.format("Ánh xạ kỹ năng không tìm thấy với occupationId='%d', skillId='%d'",
                                 occupationId, skillId)));
 
+        requireManualMapping(mapping);
         String details = mappingLabel(mapping) + " · " + mappingValues(mapping);
         occupationSkillRepository.delete(mapping);
         occupationSkillRepository.flush();
         audit.record(actor.userId(), actor.email(), "OCCUPATION_SKILL_REMOVED", "OCCUPATION_SKILL", occupationId + ":" + skillId, details);
+    }
+
+    private void requireManualMapping(OccupationSkill mapping) {
+        // Đọc quyền sở hữu sau khi khóa hàng ánh xạ, cùng hàng Publish/Rollback khóa.
+        if (occupationSkillRepository.hasActivePublication(mapping.getId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "MAPPING_SOURCE_IN_USE",
+                    "Ánh xạ do nguồn quản lý. Hãy hoàn tác lượt xuất bản tương ứng trước khi thay đổi.");
+        }
     }
 
     private static String occupationLabel(Occupation occupation) {

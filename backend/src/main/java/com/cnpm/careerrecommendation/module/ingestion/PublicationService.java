@@ -3,6 +3,7 @@ package com.cnpm.careerrecommendation.module.ingestion;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.common.security.AuthenticatedUser;
 import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService;
+import com.cnpm.careerrecommendation.repository.OccupationSkillRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -22,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class PublicationService {
-    private static final long LOCK = 214_120_009L;
     private static final Set<String> BINDINGS = Set.of("OCCUPATION", "SKILL");
     private static final Set<String> REGIONS = Set.of("HCMC", "HANOI", "DANANG");
     private final JdbcTemplate db;
@@ -86,7 +86,7 @@ class PublicationService {
     }
 
     private void lock() {
-        db.execute("select pg_advisory_xact_lock(" + LOCK + ")");
+        db.execute("select pg_advisory_xact_lock(" + OccupationSkillRepository.PUBLICATION_LOCK + ")");
     }
 
     private List<Plan> plan(List<Long> ids) {

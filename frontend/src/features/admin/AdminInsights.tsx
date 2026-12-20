@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { adminApi } from './adminApi';
 import { ActionButton, OperationNotice } from './AdminActions';
 import { marketNumber, regionLabel } from './marketLabels';
@@ -20,7 +21,7 @@ function DemandRanking() {
             <label className={styles.field}>Khu vực
                 <select required value={region} onChange={e => setRegion(e.target.value)}>
                     <option value="">Chọn khu vực</option>
-                    {regions.data?.map(area => <option key={area} value={area}>{regionLabel(area)}</option>)}
+                    {regions.data?.filter(area => !area.startsWith('TECHJOBS_')).map(area => <option key={area} value={area}>{regionLabel(area)}</option>)}
                 </select>
             </label>
             <label className={styles.field}>Ngày thống kê
@@ -58,6 +59,7 @@ function RecommendationSummary() {
         {summary.data && <>
             <dl className={styles.auditDetails}>
                 <dt>Bản ghi kết quả</dt><dd>{marketNumber(summary.data.loggedResults)}</dd>
+                <dt>Kỳ báo cáo</dt><dd>{new Date(summary.data.from).toLocaleString('vi-VN')} – {new Date(summary.data.to).toLocaleString('vi-VN')}</dd>
                 <dt>Điểm phù hợp trung bình /100</dt><dd>{marketNumber(summary.data.averageScore)}</dd>
             </dl>
             {summary.data.topOccupations.length > 0 ? <>
@@ -70,6 +72,26 @@ function RecommendationSummary() {
     </section>;
 }
 
+function QualitySummary() {
+    const quality = useAdminResource(adminApi.dataQuality);
+    return <section className={styles.panel} aria-labelledby="quality-summary-title">
+        <div className={styles.sectionHeading}>
+            <h2 id="quality-summary-title" className={styles.sectionTitle}>Chất lượng danh mục</h2>
+            <Link className={styles.textButton} to="/admin/data-quality">Xem các mục cần bổ sung</Link>
+        </div>
+        {quality.loading && <p role="status">Đang tải thống kê danh mục…</p>}
+        {quality.error && <OperationNotice tone="error">{quality.error} <ActionButton tone="neutral" onClick={quality.retry}>Thử lại</ActionButton></OperationNotice>}
+        {quality.data && <>
+            <dl className={styles.auditDetails}>
+                <dt>Nghề thiếu kỹ năng</dt><dd>{marketNumber(quality.data.occupationsWithoutSkills)}</dd>
+                <dt>Nghề chưa có LMI</dt><dd>{marketNumber(quality.data.occupationsWithoutLmi)}</dd>
+                <dt>Kỹ năng chưa gắn với nghề</dt><dd>{marketNumber(quality.data.unusedSkills)}</dd>
+            </dl>
+            <p className={styles.muted}>Toàn danh mục · {new Date(quality.data.generatedAt).toLocaleString('vi-VN')}</p>
+        </>}
+    </section>;
+}
+
 export function AdminInsights() {
-    return <div className={styles.insightsGrid}><DemandRanking /><RecommendationSummary /></div>;
+    return <div className={styles.insightsGrid}><DemandRanking /><RecommendationSummary /><QualitySummary /></div>;
 }

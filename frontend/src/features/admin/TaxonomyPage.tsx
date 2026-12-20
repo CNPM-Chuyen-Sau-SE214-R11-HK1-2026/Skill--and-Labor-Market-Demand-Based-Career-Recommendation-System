@@ -165,8 +165,8 @@ export default function TaxonomyPage() {
             {deletion && (
                 <ConfirmDialog title={`Xóa ${labels[deletion.kind]}`} tone="destructive"
                     prompt={deletion.kind === 'occupation'
-                        ? `Xóa nghề nghiệp “${deletion.row.label}” (${deletion.row.code})? Cơ sở dữ liệu sẽ xóa cả ánh xạ kỹ năng, bản ghi LMI, lịch sử gợi ý và nghề đã lưu liên quan.`
-                        : `Xóa kỹ năng “${deletion.row.label}” (${deletion.row.code})? Cơ sở dữ liệu sẽ xóa cả ánh xạ kỹ năng nghề và khai báo kỹ năng hồ sơ ứng viên liên quan.`}
+                        ? `Xóa nghề nghiệp “${deletion.row.label}” (${deletion.row.code})? Chỉ xóa được nghề chưa có dữ liệu phụ thuộc.`
+                        : `Xóa kỹ năng “${deletion.row.label}” (${deletion.row.code})? Chỉ xóa được kỹ năng chưa có dữ liệu phụ thuộc.`}
                     busy={deleting} error={deleteError} onCancel={() => setDeletion(null)}
                     onConfirm={() => void remove()} />
             )}

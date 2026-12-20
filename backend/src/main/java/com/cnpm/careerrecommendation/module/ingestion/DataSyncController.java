@@ -27,8 +27,8 @@ class DataSyncController {
 
     @PostMapping("/runs")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    void run(@RequestBody RunRequest request, Principal principal) {
-        if (!sync.submit(request.provider(), principal.getName()))
+    void run(@RequestBody RunRequest request, @AuthenticationPrincipal AuthenticatedUser actor) {
+        if (!sync.submit(request.provider(), actor))
             throw new ApiException(HttpStatus.CONFLICT, "DATA_SYNC_UNAVAILABLE", "Nguồn đã tắt, chưa cấu hình hoặc đang đồng bộ");
     }
 

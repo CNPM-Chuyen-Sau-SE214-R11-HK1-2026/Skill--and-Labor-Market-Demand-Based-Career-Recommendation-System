@@ -14,8 +14,10 @@ export const adminApi = {
     heartbeat: (signal?: AbortSignal) => apiClient.post('/activity/heartbeat', undefined, { signal }),
     activitySummary: async (signal?: AbortSignal) =>
         (await apiClient.get<{ activeUsers: number; windowMinutes: number; generatedAt: string }>('/activity/admin-summary', { signal })).data,
-    auditEvents: async (params: { page: number; size: number; action?: string; actor?: string; from?: string; to?: string; outcome?: string }, signal?: AbortSignal) =>
+    auditEvents: async (params: { page: number; size: number; action?: string; actor?: string; targetType?: string; targetId?: string; from?: string; to?: string; outcome?: string }, signal?: AbortSignal) =>
         (await apiClient.get<PageResponse<AuditEvent>>('/admin/audit-events', { params, signal })).data,
+    validateLmi: async (items: readonly LmiItem[], signal: AbortSignal) =>
+        void await apiClient.post('/admin/lmi/validate', { items }, { signal }),
     importLmi: async (items: LmiItem[]) =>
         parseLmiResult((await apiClient.post<unknown>('/admin/lmi/import', { items })).data),
     lmiRecords: async (params: { query: string; region: string; snapshotDate?: string; page: number; size: number }, signal?: AbortSignal) =>

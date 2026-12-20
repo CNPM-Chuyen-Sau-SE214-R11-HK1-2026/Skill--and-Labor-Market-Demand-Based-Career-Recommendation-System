@@ -161,7 +161,7 @@ export function OccupationSkillsDialog({ occupation, onClose }: {
                                     <input type="number" min="0" max="1" step="0.01" required value={weight}
                                         onChange={e => setWeight(e.target.value)} />
                                 </label>
-                                <label><input type="checkbox" className={styles.checkbox} checked={required}
+                                <label className={styles.checkboxLabel}><input type="checkbox" className={styles.checkbox} checked={required}
                                     onChange={e => setRequired(e.target.checked)} /> Bắt buộc</label>
                             </fieldset>
                             <div className={styles.actions}>

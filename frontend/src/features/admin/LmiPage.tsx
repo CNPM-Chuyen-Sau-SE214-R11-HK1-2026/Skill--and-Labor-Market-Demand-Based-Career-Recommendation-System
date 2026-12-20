@@ -49,6 +49,8 @@ function LmiImport({ active }: { active: boolean }) {
     const [result, setResult] = useState<LmiResult | null>(null);
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [checking, setChecking] = useState(false);
+    const validation = useRef<AbortController | null>(null);
     const lock = useRef(false);
     const inputRevision = useRef(0);
     const [fileName, setFileName] = useState('');
@@ -59,8 +61,11 @@ function LmiImport({ active }: { active: boolean }) {
     useEffect(() => {
         if (!active && !busy) setConfirmOpen(false);
     }, [active, busy]);
+    useEffect(() => () => validation.current?.abort(), []);
 
     function updateInput(value: string) {
+        validation.current?.abort();
+        setChecking(false);
         inputRevision.current += 1;
         setRaw(value);
         setPreview(null);
@@ -72,6 +77,8 @@ function LmiImport({ active }: { active: boolean }) {
 
     async function selectFile(file?: File) {
         if (!file || lock.current) return;
+        validation.current?.abort();
+        setChecking(false);
         const revision = ++inputRevision.current;
         setRaw('');
         setFileName(file.name); setFileSize(file.size);
@@ -97,15 +104,23 @@ function LmiImport({ active }: { active: boolean }) {
         }
     }
 
-    function validate() {
+    async function validate() {
+        validation.current?.abort();
+        const controller = new AbortController();
+        validation.current = controller;
         setConfirmOpen(false);
         setError('');
         setResult(null);
+        setPreview(null);
+        setChecking(true);
         try {
-            setPreview(createLmiPreview(raw));
+            const next = createLmiPreview(raw);
+            await adminApi.validateLmi(next.items, controller.signal);
+            if (!controller.signal.aborted) setPreview(next);
         } catch (err) {
-            setPreview(null);
-            setError(err instanceof Error ? err.message : adminError(err));
+            if (!controller.signal.aborted) setError(adminError(err));
+        } finally {
+            if (!controller.signal.aborted) setChecking(false);
         }
     }
 
@@ -139,7 +154,7 @@ function LmiImport({ active }: { active: boolean }) {
             <div className={styles.toolbar}>
                 <button type="button" className={styles.secondary} disabled={busy} onClick={() => updateInput(example)}>Chèn JSON mẫu</button>
                 <div className={`${styles.fileDrop} ${dragging?styles.fileDropActive:''}`} onDragOver={event=>{event.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={event=>{event.preventDefault();setDragging(false);void selectFile(event.dataTransfer.files?.[0]);}}>
-                    <span aria-hidden="true">⇧</span><strong>{fileName || 'Chọn hoặc thả tệp JSON vào đây'}</strong><small>{fileName ? `${(fileSize/1024).toLocaleString('vi-VN',{maximumFractionDigits:1})} KB · tối đa 2 MB` : 'Kéo thả là tùy chọn · dữ liệu chưa được gửi lên máy chủ'}</small>
+                    <span aria-hidden="true">⇧</span><strong>{fileName || 'Chọn hoặc thả tệp JSON vào đây'}</strong><small>{fileName ? `${(fileSize/1024).toLocaleString('vi-VN',{maximumFractionDigits:1})} KB · tối đa 2 MB` : 'Tối đa 2 MB · chỉ ghi dữ liệu khi xác nhận nhập'}</small>
                     <label className={styles.fileButton}>Chọn tệp<input type="file" accept=".json,application/json" disabled={busy} onChange={event => {
                     const file = event.currentTarget.files?.[0];
                     void selectFile(file);
@@ -149,7 +164,7 @@ function LmiImport({ active }: { active: boolean }) {
             </div>
             <label className={styles.field}>Nội dung JSON<textarea required value={raw} disabled={busy} onChange={event => updateInput(event.target.value)} placeholder={'{"items": [...]}'}/></label>
             <p className={styles.muted}>Chỉ dùng dữ liệu đã được kiểm duyệt. Mẫu minh họa không phải dữ liệu thị trường thật.</p>
-            <button className={styles.button} disabled={busy || !raw.trim()} type="submit">Kiểm tra và xem trước</button>
+            <button className={styles.button} disabled={busy || checking || !raw.trim()} type="submit">{checking ? 'Đang xác minh…' : 'Kiểm tra và xem trước'}</button>
         </form>
         {!confirmOpen && <OperationNotice tone="error">{error}</OperationNotice>}
             {currentPreview && <section className={styles.panel} aria-label="Xem trước lô LMI đã kiểm tra">

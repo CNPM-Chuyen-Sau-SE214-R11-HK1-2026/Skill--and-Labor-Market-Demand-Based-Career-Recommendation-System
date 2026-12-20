@@ -84,7 +84,7 @@ def seed():
 class App(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
-        if path in ('/admin/data-sync', '/login', '/profile', '/profile/saved') or path.startswith('/recommendations'):
+        if path in ('/admin', '/login', '/profile', '/profile/saved') or path.startswith(('/admin/', '/recommendations')):
             self.path = '/index.html'
         super().do_GET()
 
@@ -207,6 +207,9 @@ try:
                     time.sleep(.5)
                 run = view['runs'][0]
                 assert run['status'] == 'SUCCESS' and run[result_field] == 1, run
+                audit = expect_status(request.get(API + '/admin/audit-events', headers=admin,
+                    params={'action': 'DATA_SYNC_STARTED', 'targetType': 'DATA_SYNC_RUN', 'targetId': str(run['id'])}), 200)
+                assert len(audit['content']) == 1 and audit['content'][0]['actorLabel'] == admin_email
             ids.append(int(sql("select id from data_sync_observations where provider='TECHJOBS' and status='PENDING'")))
         sample_count, feed_count, sample_score = map(float, sql(
             f"select payload->>'openJobPostingsCount',payload->>'providerResultCount',payload->>'demandScore' "
@@ -326,6 +329,11 @@ try:
         assert candidate_get('/recommendations/history') == history
         gap = candidate_get(f'/recommendations/{occupation}/skill-gap')
         assert any(row['skillId'] == skill and row['importanceWeight'] == .70 for row in gap['missingOptionalSkills'])
+        evidence_dir = os.environ.get('CAREERREC_ADMIN_UC_EVIDENCE')
+        if evidence_dir:
+            from admin_uc_browser import verify_admin_flows
+            verify_admin_flows(browser, sessions[0], web, API, request, admin, candidate,
+                               occupation, other, sample, sql, Path(evidence_dir), expect_status)
         candidate_context = browser.new_context(viewport={'width': 390, 'height': 844})
         candidate_context.add_init_script('localStorage.setItem("token",' + json.dumps(sessions[1]['accessToken'])
                                           + ');localStorage.setItem("user",' + json.dumps(json.dumps(sessions[1]['user'])) + ');')

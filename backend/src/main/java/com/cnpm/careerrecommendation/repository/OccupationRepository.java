@@ -17,6 +17,19 @@ import java.util.Optional;
  */
 @Repository
 public interface OccupationRepository extends JpaRepository<Occupation, Long> {
+    @Query(value = "select * from occupations where id = :id for update", nativeQuery = true)
+    Optional<Occupation> findForDeletion(@Param("id") Long id);
+
+    @Query(value = """
+            select exists (
+                select 1 from occupation_skills where occupation_id=:id
+                union all select 1 from market_demand_indicators where occupation_id=:id
+                union all select 1 from recommendation_logs where occupation_id=:id
+                union all select 1 from saved_occupations where occupation_id=:id
+                union all select 1 from data_sync_observations where occupation_id=:id
+            )
+            """, nativeQuery = true)
+    boolean hasDeletionDependencies(@Param("id") Long id);
 
     interface GroupOption {
         Long getId();

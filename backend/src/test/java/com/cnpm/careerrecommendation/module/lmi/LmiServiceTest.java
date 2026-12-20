@@ -70,6 +70,21 @@ class LmiServiceTest {
     }
 
     @Test
+    void validationResolvesOccupationsAndNeverWritesOrAudits() {
+        LocalDate snapshot = LocalDate.of(2026, 11, 1);
+        var valid = new LmiBatchItemDto(BigDecimal.valueOf(101), null, "HCMC", BigDecimal.valueOf(80),
+                null, null, null, snapshot);
+        var unknown = new LmiBatchItemDto(BigDecimal.valueOf(999), null, "HANOI", BigDecimal.ZERO,
+                null, null, null, snapshot);
+        when(occupationRepository.findAllById(any())).thenReturn(List.of(softwareDev));
+
+        lmiIngestionService.validateMarketData(new LmiImportRequest(List.of(valid)));
+        assertThatThrownBy(() -> lmiIngestionService.validateMarketData(new LmiImportRequest(List.of(valid, unknown))))
+                .isInstanceOf(ApiException.class).extracting("errorCode").isEqualTo("INVALID_OCCUPATION");
+        org.mockito.Mockito.verifyNoInteractions(marketDemandIndicatorRepository, audit);
+    }
+
+    @Test
     @DisplayName("importMarketData: inserts new records by ID and code with normalized defaults")
     void importMarketData_InsertsNewIndicatorsSuccessfully() {
         LocalDate snapshot = LocalDate.of(2026, 11, 1);

@@ -6,6 +6,7 @@ public record AdminStatsResponse(
         long totalOccupations,
         long totalSkills,
         long totalLmiRecords,
-        long totalRecommendationLogs
+        long totalRecommendationLogs,
+        long totalSavedOccupations
 ) {
 }

@@ -48,13 +48,14 @@ class AdminServiceTest {
     @Mock MarketDemandIndicatorRepository marketDemandIndicatorRepository;
     @Mock RecommendationLogRepository recommendationLogRepository;
     @Mock AdminAuditService audit;
+    @Mock com.cnpm.careerrecommendation.module.profile.repository.SavedOccupationRepository savedOccupations;
 
     private AdminService service;
 
     @BeforeEach
     void setUp() {
         service = new AdminServiceImpl(userRepository, candidateProfileRepository, occupationRepository,
-                skillRepository, marketDemandIndicatorRepository, recommendationLogRepository, audit);
+                skillRepository, marketDemandIndicatorRepository, recommendationLogRepository, audit, savedOccupations);
     }
 
     @Test
@@ -275,13 +276,13 @@ class AdminServiceTest {
 
         AdminStatsResponse stats = service.getStats();
 
-        assertEquals(new AdminStatsResponse(10, 8, 7, 6, 5, 4), stats);
+        assertEquals(new AdminStatsResponse(10, 8, 7, 6, 5, 4, 0), stats);
     }
 
     @Test
     void statsReturnsZerosForEmptyDatabase() {
         AdminStatsResponse stats = service.getStats();
-        assertEquals(new AdminStatsResponse(0, 0, 0, 0, 0, 0), stats);
+        assertEquals(new AdminStatsResponse(0, 0, 0, 0, 0, 0, 0), stats);
     }
 
     @Test
