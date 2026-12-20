@@ -360,6 +360,31 @@ không phụ thuộc việc đã khởi tạo `candidate_profiles`.
 `idx_saved_occupations_user_created(user_id, created_at DESC, id DESC)` hỗ trợ danh sách chính chủ mới nhất trước;
 `idx_saved_occupations_occupation(occupation_id)` hỗ trợ FK cascade. DDL dùng IF NOT EXISTS để chạy lại an toàn.
 
+### 3.12. Mở rộng `job_postings`, bảng `job_posting_skills` và `saved_jobs` (`V16` — UC-21..24)
+
+Migration `V16__job_discovery_and_saved_jobs.sql` kế thừa `companies` và `job_postings` từ `V11` (không sửa đổi `V1–V15`):
+
+> **Phân bổ phiên bản Flyway:** Đã đổi tên từ `V12` sang `V16` sau khi PR `#42` merge `V12__verification_cv.sql`, `V13__cv_metadata.sql`, `V14__otp_rate_limits.sql` vào `main`, và để tránh xung đột với PR `#43` đang mở (`V15__candidate_profile_preferences.sql`).
+
+1. **Mở rộng `job_postings`:**
+   * `occupation_id BIGINT REFERENCES occupations(id) ON DELETE SET NULL` — liên kết nghề chuẩn hóa (phục vụ lọc và FR-28).
+   * `experience_level VARCHAR(30)` — `CHECK (experience_level IN ('INTERN','FRESHER','JUNIOR','MID','SENIOR','LEAD'))`.
+   * `benefits TEXT`, `application_deadline DATE`.
+   * `job_status VARCHAR(20) NOT NULL DEFAULT 'OPEN'` — `CHECK (job_status IN ('OPEN','CLOSED'))`, tách biệt với `moderation_status`.
+   * Chỉ mục: `idx_job_postings_active_search (moderation_status, job_status, application_deadline, created_at DESC, id DESC)` và `idx_job_postings_occupation_id (occupation_id)`.
+2. **Bảng `job_posting_skills`:**
+   * `id BIGSERIAL PRIMARY KEY`
+   * `job_posting_id BIGINT NOT NULL REFERENCES job_postings(id) ON DELETE CASCADE`
+   * `skill_id BIGINT NOT NULL REFERENCES skills(id) ON DELETE RESTRICT` (chặn xóa kỹ năng đang được tin tuyển dụng tham chiếu — `ADM-03` / `409 SKILL_IN_USE`)
+   * `is_required BOOLEAN NOT NULL DEFAULT TRUE`, `created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP`
+   * `CONSTRAINT uq_job_posting_skills UNIQUE (job_posting_id, skill_id)` và chỉ mục `idx_job_posting_skills_skill_id (skill_id)`.
+3. **Bảng `saved_jobs`:**
+   * `id BIGSERIAL PRIMARY KEY`
+   * `user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE`
+   * `job_posting_id BIGINT NOT NULL REFERENCES job_postings(id) ON DELETE CASCADE`
+   * `created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP`
+   * `CONSTRAINT uq_saved_jobs_user_job UNIQUE (user_id, job_posting_id)`, `idx_saved_jobs_user_created (user_id, created_at DESC, id DESC)`, `idx_saved_jobs_job_posting (job_posting_id)`.
+
 ## 4. Chiến lược chỉ mục (Indexing Strategy)
 
 Để tối ưu hiệu năng truy vấn cho thuật toán gợi ý và các truy vấn tìm kiếm phổ biến:

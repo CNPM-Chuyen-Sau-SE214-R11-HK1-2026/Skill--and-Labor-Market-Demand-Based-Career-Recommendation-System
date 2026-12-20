@@ -80,7 +80,7 @@ jobs:
         run: npm ci
 
       - name: Test frontend regression suites
-        run: node --test tests/admin-*.test.cjs tests/occupation-comparison-hook.test.cjs tests/qa-fixes.test.cjs
+        run: node --test tests/admin-*.test.cjs tests/occupation-comparison-hook.test.cjs tests/qa-fixes.test.cjs tests/jobs-uc21-24.test.cjs
 
       - name: Build frontend
         run: npm run build
@@ -226,6 +226,16 @@ jobs:
         run: |
           set -euo pipefail
           python -B scripts/test-week5-e2e.py --skip-week4
+
+      - name: Run UC-21 to UC-24 job discovery E2E
+        shell: bash
+        env:
+          W4_DEMO_CANDIDATE_PASSWORD: "CandidateDemoW4!2026"
+          W4_DEMO_ADMIN_PASSWORD: "AdminDemoW4!2026"
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/test-jobs-uc21-24-e2e.py
+          python -B scripts/test-jobs-uc21-24-e2e.py
       # Diagnostics when a CI step fails
       - name: Show Docker logs on failure
         if: failure()
