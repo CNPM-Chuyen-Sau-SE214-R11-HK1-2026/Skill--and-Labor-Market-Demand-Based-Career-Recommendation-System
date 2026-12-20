@@ -1,5 +1,6 @@
 """Pilot tren PostgreSQL co lap, API Spring va giao dien Vite that."""
 import json
+import hashlib
 import os
 import secrets
 import subprocess
@@ -8,6 +9,7 @@ import threading
 import time
 import zipfile
 from functools import partial
+from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -17,7 +19,13 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[2]
 API = 'http://127.0.0.1:18087/api/v1'
 DATABASE = 'career_publication_browser_' + secrets.token_hex(4)
-SCOPE = 'fixture-software-developer:hcm:20'
+LIVE_TECHJOBS = '--techjobs' in sys.argv[3:]
+REFERENCE_COUNT = 6
+PILOT_OCCUPATION = 6
+ALIASES = 'full stack developer|software developer'
+ALIAS_HASH = hashlib.sha256(b'[full stack developer, software developer]').hexdigest()
+SCOPE = (f'{PILOT_OCCUPATION}:hcm:{REFERENCE_COUNT}:7:{ALIAS_HASH}:Software Developer'
+         if LIVE_TECHJOBS else 'fixture-software-developer:hcm:20')
 PG = ['psql.exe', '-X', '-h', '127.0.0.1', '-p', '15487', '-U', 'sync_test']
 ARCHIVE = Path(sys.argv[1])
 LOG = Path(sys.argv[2])
@@ -43,10 +51,11 @@ def seed():
         relation = next(row for row in rows('Essential Skills.txt') if row[:2] == ['15-1252.00', '2.A.1.a'] and row[3] == 'IM')
     assert relation[2] == 'Reading Comprehension' and relation[4] == '3.50' and relation[9] == 'N'
     occupation_id = int(sql("select id from occupations where code='SOC-15-1252'"))
+    if LIVE_TECHJOBS:
+        assert occupation_id == PILOT_OCCUPATION, 'Cấu hình pilot phải khớp ID nghề của cơ sở cô lập'
     skill_id = int(sql("insert into skills(code,name,skill_type) values('PILOT-READING','Đọc hiểu văn bản','SOFT') returning id"))
     onet = 'https://www.onetcenter.org/dl_files/database/db_30_3_text.zip'
     onet_run = int(sql("insert into data_sync_runs(provider,status,requested_by) values('ONET','SUCCESS','Pilot cô lập') returning id"))
-    sample_run = int(sql("insert into data_sync_runs(provider,status,requested_by) values('TECHJOBS','SUCCESS','Fixture cô lập') returning id"))
     records = [
         (onet_run, 'ONET', 'OCCUPATION', onet, occupation[0], '30.3', 'null', 'null', 'null',
          {'title': occupation[1], 'description': occupation[2]}),
@@ -54,10 +63,14 @@ def seed():
          {'name': relation[2]}),
         (onet_run, 'ONET', 'OCCUPATION_SKILL', onet, occupation[0] + ':' + relation[1], '30.3', 'null', 'null', 'null',
          {'occupationCode': occupation[0], 'skillCode': relation[1], 'importance': float(relation[4]), 'period': relation[11]}),
-        (sample_run, 'TECHJOBS', 'SAMPLED_LMI', 'https://techjobs.vn/developers', SCOPE, '2026-12-20',
-         "'2026-12-20'", "'HCMC'", str(occupation_id),
-         {'sampled': True, 'demandScore': 50, 'referenceCount': 20, 'openJobPostingsCount': 20, 'fixture': True}),
     ]
+    if not LIVE_TECHJOBS:
+        today = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+        sample_run = int(sql("insert into data_sync_runs(provider,status,requested_by) values('TECHJOBS','SUCCESS','Fixture cô lập') returning id"))
+        records.append((sample_run, 'TECHJOBS', 'SAMPLED_LMI', 'https://techjobs.vn/api/v1/jobs', SCOPE, today,
+                        quoted(today), "'HCMC'", str(occupation_id), {'sampled': True, 'demandScore': 50,
+                        'referenceCount': 20, 'openJobPostingsCount': 20, 'observationWindowDays': 7,
+                        'providerResultCount': 20, 'matchedIdsDigest': 'a' * 64, 'fixture': True}))
     ids = []
     for run, provider, kind, source, external, version, date, region, mapped, data in records:
         values = [str(run), *map(quoted, [provider, kind, source, external, version]), date, region, mapped,
@@ -89,6 +102,12 @@ env = {**os.environ, 'SPRING_DATASOURCE_URL': 'jdbc:postgresql://127.0.0.1:15487
        'CORS_ALLOWED_ORIGINS': web, 'CAREERREC_DATA_SYNC_ENABLED': 'false',
        'CAREERREC_DATA_PUBLICATION_ENABLED': 'true', 'CAREERREC_DATA_SAMPLE_PUBLICATION_ENABLED': 'true',
        'CAREERREC_DATA_VERIFIED_SAMPLE_SCOPE': SCOPE, 'CAREERREC_RECOMMENDATION_SAMPLE_ENABLED': 'true'}
+if LIVE_TECHJOBS:
+    env.update({'CAREERREC_DATA_SYNC_ENABLED': 'true', 'CAREERREC_DATA_SYNC_CRON': '-', 'CAREERREC_ONET_ENABLED': 'false',
+                'CAREERREC_TECHJOBS_ENABLED': 'true', 'TECHJOBS_API_KEY': '', 'CAREERREC_TECHJOBS_QUERY': 'Software Developer',
+                'CAREERREC_TECHJOBS_CITY': 'hcm', 'CAREERREC_TECHJOBS_OCCUPATION_ID': str(PILOT_OCCUPATION),
+                'CAREERREC_TECHJOBS_WINDOW_DAYS': '7', 'CAREERREC_TECHJOBS_TITLE_ALIASES': ALIASES,
+                'CAREERREC_TECHJOBS_REFERENCE_COUNT': str(REFERENCE_COUNT)})
 
 
 def expect_status(response, *expected):
@@ -127,6 +146,20 @@ try:
                     for email in [admin_email, candidate_email]]
         admin, candidate = [{'Authorization': 'Bearer ' + session['accessToken']} for session in sessions]
         sync = API + '/admin/data-sync'
+        if LIVE_TECHJOBS:
+            for result_field in ('inserted_count', 'duplicate_count'):
+                expect_status(request.post(sync + '/runs', headers=admin, data={'provider': 'TECHJOBS'}), 202)
+                for _ in range(80):
+                    view = expect_status(request.get(sync, headers=admin), 200)
+                    if view['runs'] and view['runs'][0]['provider'] == 'TECHJOBS' and not view['busy']:
+                        break
+                    time.sleep(.5)
+                run = view['runs'][0]
+                assert run['status'] == 'SUCCESS' and run[result_field] == 1, run
+            ids.append(int(sql("select id from data_sync_observations where provider='TECHJOBS' and status='PENDING'")))
+        sample_count, feed_count, sample_score = map(float, sql(
+            f"select payload->>'openJobPostingsCount',payload->>'providerResultCount',payload->>'demandScore' "
+            f"from data_sync_observations where id={ids[3]}").split('|'))
         compare = API + f'/recommendations/compare?occupationIds={occupation},{other}'
         def candidate_get(path):
             return expect_status(request.get(API + path, headers=candidate), 200)
@@ -173,9 +206,10 @@ try:
         def preview(items):
             return expect_status(request.post(sync + '/publications/preview', headers=admin, data={'ids': items}), 200)
 
-        def publish(items, expected_count, evidence):
+        def publish(items, expected_count, evidence, expected_updates=0):
             view = preview(items)
             assert view['inserted'] == expected_count and view['rejected'] == view['conflicting'] == 0, view
+            assert view['updated'] == expected_updates, view
             data = {'ids': items, 'token': view['token'], 'evidence': evidence}
             result = expect_status(request.post(sync + '/publications', headers=admin, data=data), 200)
             assert expect_status(request.post(sync + '/publications', headers=admin, data=data), 200) == result
@@ -194,6 +228,22 @@ try:
         expect(page.get_by_text('Đã xuất bản lượt ', exact=False)).to_be_visible()
         pub_relation = int(sql(f'select publication_id from data_publication_items where observation_id={ids[2]}'))
         assert sql(f"select importance_weight,is_required from occupation_skills where occupation_id={occupation} and skill_id={skill}") == '0.70|f'
+        target_link = int(sql(f"select id from occupation_skills where occupation_id={occupation} and skill_id={skill}"))
+        # Phiên bản giả lập chỉ kiểm thử cập nhật và hoàn tác, không đại diện cho một công bố O*NET.
+        revision = int(sql("insert into data_sync_observations(run_id,provider,kind,source_url,external_id,source_version,"
+                           "occupation_id,skill_id,payload) select run_id,provider,kind,source_url,external_id,'99.1',"
+                           "occupation_id,skill_id,payload || '{\"importance\":4.05,\"fixture\":true}'::jsonb "
+                           f"from data_sync_observations where id={ids[2]} returning id"))
+        approve(revision, occupationId=occupation, skillId=skill)
+        sql(f'update occupation_skills set importance_weight=0.72 where id={target_link}')
+        assert preview([revision])['conflicting'] == 1
+        sql(f'update occupation_skills set importance_weight=0.70 where id={target_link}')
+        revised = publish([revision], 0, 'Phiên bản giả lập kiểm thử cập nhật dữ liệu do nguồn quản lý', expected_updates=1)
+        assert sql(f'select importance_weight,is_required from occupation_skills where id={target_link}') == '0.81|f'
+        assert preview([ids[2]])['unchanged'] == 1
+        expect_status(request.post(sync + f'/publications/{pub_relation}/rollback', headers=admin), 409)
+        expect_status(request.post(sync + f'/publications/{revised}/rollback', headers=admin), 204)
+        assert sql(f'select importance_weight,is_required from occupation_skills where id={target_link}') == '0.70|f'
         rejected = preview([ids[3]])
         assert rejected['rejected'] == 1
         approve(ids[3], occupationId=occupation)
@@ -210,14 +260,16 @@ try:
         sql('drop trigger pilot_fail on data_publication_items')
         sample = publish([ids[3]], 1, 'Mẫu giả lập cô lập, phép thử tích hợp điểm theo phạm vi nghề')
         after_sample = target()
-        assert after_sample['lmi']['region'] == 'TECHJOBS_HCMC' and after_sample['lmi']['demandScore'] == 50
+        assert after_sample['lmi']['region'] == 'TECHJOBS_HCMC' and after_sample['lmi']['demandScore'] == sample_score
         market = expect_status(request.get(API + '/admin/lmi/records?region=TECHJOBS_HCMC', headers=admin), 200)
-        assert any(row['occupationId'] == occupation and row['demandScore'] == 50 for row in market['content'])
+        assert any(row['occupationId'] == occupation and row['demandScore'] == sample_score
+                   and row['marketEvidence']['windowDays'] == 7 for row in market['content'])
         old_demand = before_sample['lmi']['demandScore']
-        assert abs(after_sample['finalScore'] - before_sample['finalScore'] - .30 * (50 - old_demand)) <= .11
+        assert abs(after_sample['finalScore'] - before_sample['finalScore'] - .30 * (sample_score - old_demand)) <= .11
         recommendation = next(row for row in candidate_get('/recommendations/preview?limit=50')
                               if row['occupationId'] == occupation)
-        assert recommendation['scoreBreakdown']['demandScore'] == 50
+        assert abs(recommendation['scoreBreakdown']['demandScore'] - sample_score) <= .05
+        assert recommendation['marketEvidence']['origin'] == 'SAMPLE'
         assert candidate_get('/profile/saved-occupations') == saved
         assert candidate_get('/profile') == profile
         assert candidate_get('/recommendations/history') == history
@@ -249,9 +301,10 @@ try:
         expect_status(request.post(sync + f'/publications/{sample}/rollback', headers=admin), 204)
         expect_status(request.post(sync + f'/publications/{aliases}/rollback', headers=admin), 204)
         assert target() == baseline
-        assert sql("select count(*) from admin_audit_events where action_code in ('DATA_PUBLICATION_CREATED','DATA_PUBLICATION_ROLLED_BACK')") == '6'
+        assert sql("select count(*) from admin_audit_events where action_code in ('DATA_PUBLICATION_CREATED','DATA_PUBLICATION_ROLLED_BACK')") == '8'
         print('PASS Chromium / Spring / PostgreSQL; O*NET approved 3, published 3, rolled back 3')
-        print(f'PASS LMI fixture: demand {old_demand} -> 50.00 -> {old_demand}; comparison score'
+        print(f'PASS LMI {"TechJobs thật" if LIVE_TECHJOBS else "fixture"}: {sample_count:g}/{feed_count:g} tin khớp; '
+              f'nhu cầu {old_demand} -> {sample_score} -> {old_demand}; điểm so sánh'
               f' {before_sample["finalScore"]} -> {after_sample["finalScore"]}; saved/profile/history preserved')
         browser.close()
 finally:

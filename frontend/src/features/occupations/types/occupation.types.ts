@@ -1,3 +1,4 @@
+import type { MarketEvidence } from '../../../types/marketEvidence';
 export interface PageResponse<T> {
   content: T[];
   pageNumber: number;
@@ -34,6 +35,7 @@ export interface OccupationMarketIndicators {
 
 export interface OccupationMarketPoint {
   snapshotDate: string;
+  marketEvidence?: MarketEvidence | null;
   region: string;
   demandScore: number | null;
   growthRatePct: number | null;

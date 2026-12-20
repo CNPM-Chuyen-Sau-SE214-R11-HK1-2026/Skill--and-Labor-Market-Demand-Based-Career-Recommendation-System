@@ -131,6 +131,8 @@ class RecommendationEngineTest {
   void sampledDemandRequiresFlagAndExactRegionAndYieldsToManualRegionalData() {
     var occupation = new Occupation("X", "X", null, null);
     var sampled = mdi(occupation, "TECHJOBS_HCMC", 80);
+    var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+    sampled.setSnapshotDate(today);
     org.springframework.test.util.ReflectionTestUtils.setField(sampled, "sourceObservationId", 42L);
     var national = mdi(occupation, "NATIONAL", 60);
     var regional = mdi(occupation, "HCMC", 70);
@@ -140,6 +142,9 @@ class RecommendationEngineTest {
     assertEquals(national, pilot.selectIndicator(profile, List.of(sampled, national)));
     org.springframework.test.util.ReflectionTestUtils.setField(pilot, "sampledDemandEnabled", true);
     assertEquals(sampled, pilot.selectIndicator(profile, List.of(sampled, national)));
+    sampled.setSnapshotDate(today.minusDays(3));
+    assertEquals(national, pilot.selectIndicator(profile, List.of(sampled, national)));
+    sampled.setSnapshotDate(today);
     assertEquals(regional, pilot.selectIndicator(profile, List.of(sampled, national, regional)));
     profile.setPreferredLocation("HANOI");
     assertEquals(national, pilot.selectIndicator(profile, List.of(sampled, national)));

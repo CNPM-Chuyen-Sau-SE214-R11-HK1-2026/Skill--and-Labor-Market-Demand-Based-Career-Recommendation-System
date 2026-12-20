@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiClient } from '../../api/client';
 import { adminError } from './adminApi';
+import { regionLabel, snapshotLabel } from './marketLabels';
 import styles from './Admin.module.css';
 
 const root = '/admin/data-sync/publications';
@@ -14,7 +15,8 @@ type Preview = { enabled: boolean; token: string; inserted: number; updated: num
 type Published = { id: number; evidence: string; actor_label: string; published_at: string;
     rolled_back_at: string | null; item_count: number; source_stale: boolean };
 type Source = { observation_id: number; provider: string; external_id: string; source_version: string;
-    source_url: string; target_id: number };
+    source_url: string; target_id: number; region: string | null; observed_on: string | null;
+    previous_publication_id: number | null };
 
 function Provenance({ id }: { id: number }) {
     const [items, setItems] = useState<Source[]>();
@@ -33,6 +35,9 @@ function Provenance({ id }: { id: number }) {
     return <ul>{items.map(item => <li key={item.observation_id}>
         <a href={item.source_url} target="_blank" rel="noreferrer">{item.provider} · {item.external_id}</a>
         {' · phiên bản ' + item.source_version + ' · ID đích ' + item.target_id}
+        {item.region && ' · ' + regionLabel(item.region)}
+        {item.observed_on && ' · ' + snapshotLabel(item.observed_on)}
+        {item.previous_publication_id && ' · Cập nhật từ lượt ' + item.previous_publication_id}
     </li>)}</ul>;
 }
 
@@ -99,7 +104,7 @@ export default function DataPublicationPanel({ ids, open }: { ids: number[]; ope
                 <label className={styles.field}>Bằng chứng đối chiếu
                     <textarea required minLength={12} maxLength={2000} value={evidence} onChange={event => setEvidence(event.target.value)} />
                 </label>
-                <button className={styles.button} disabled={busy || !preview.enabled || !preview.inserted ||
+                <button className={styles.button} disabled={busy || !preview.enabled || !(preview.inserted + preview.updated) ||
                     !!(preview.conflicting + preview.rejected) || evidence.trim().length < 12}>Xác nhận xuất bản</button>
             </form>
         </>}
@@ -115,7 +120,7 @@ export default function DataPublicationPanel({ ids, open }: { ids: number[]; ope
                 {!item.rolled_back_at && <button className={styles.secondary} onClick={() => setRollback(item.id)}>Hoàn tác lượt {item.id}</button>}
             </div>
             {rollback === item.id && <div role="group" aria-label="Xác nhận hoàn tác">
-                <p>Gỡ các bản ghi do lượt này tạo nếu chúng vẫn nguyên vẹn. Hệ thống chặn khi có chỉnh sửa hoặc phụ thuộc.</p>
+                <p>Gỡ các bản ghi do lượt này tạo hoặc khôi phục giá trị trước lần cập nhật. Hệ thống chặn khi đích đã được chỉnh sửa hoặc còn lượt phụ thuộc.</p>
                 <button className={styles.secondary} disabled={busy} onClick={() => void execute(async () => {
                     await apiClient.post(root + '/' + item.id + '/rollback');
                     setRollback(undefined);

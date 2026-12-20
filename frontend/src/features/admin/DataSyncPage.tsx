@@ -25,7 +25,9 @@ const fields: Record<string, string> = { title: 'Tên gốc', description: 'Mô 
     observationPeriod: 'Kỳ quan sát gốc', sourceTable: 'Bảng nguồn', attribution: 'Ghi công', license: 'Giấy phép',
     openJobPostingsCount: 'Số tin đang mở', coverage: 'Phạm vi mẫu', query: 'Truy vấn', city: 'Mã thành phố',
     sampled: 'Dữ liệu mẫu', demandScore: 'Điểm nhu cầu trong mẫu', growthRatePct: 'Tăng trưởng (%)',
-    competitiveIndex: 'Chỉ số cạnh tranh', referenceCount: 'Số tin tham chiếu' };
+    competitiveIndex: 'Chỉ số cạnh tranh', referenceCount: 'Số tin tham chiếu',
+    observationWindowDays: 'Cửa sổ lấy mẫu (ngày)', titleAliases: 'Tên chức danh đối chiếu',
+    providerResultCount: 'Tổng tin đã rà soát', matchedIdsDigest: 'Mã kiểm tra tập tin đã đếm' };
 const time = (value: string | null) => value ? new Date(value).toLocaleString('vi-VN') : 'Chưa có';
 
 function ReviewForm({ row, submit, pending }: {

@@ -146,7 +146,9 @@ public class RecommendationServiceImpl implements RecommendationService {
                   + RecommendationEngine.round1(score.demandScore())
                   + " and "
                   + RecommendationEngine.round1(score.preferenceMatchPct())
-                  + "."));
+                  + ".",
+              com.cnpm.careerrecommendation.module.lmi.dto.MarketEvidence.describe(score.indicator(),
+                  profile == null ? null : profile.getPreferredLocation())));
     }
     if (recordHistory && !ranked.isEmpty()) saveLog(userId, limit, mine, ranked);
     return result;

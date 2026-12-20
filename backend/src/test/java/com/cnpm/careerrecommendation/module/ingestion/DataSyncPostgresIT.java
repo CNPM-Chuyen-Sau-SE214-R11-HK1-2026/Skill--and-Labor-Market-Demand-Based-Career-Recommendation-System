@@ -29,7 +29,7 @@ class DataSyncPostgresIT {
         String user = System.getenv("AUTH_TEST_DATABASE_USER"), password = System.getenv("AUTH_TEST_DATABASE_PASSWORD");
         String schema = "sync_" + UUID.randomUUID().toString().replace("-", "");
         assertThat(Flyway.configure().dataSource(url, user, password).schemas(schema).load().migrate().migrationsExecuted)
-                .isEqualTo(9);
+                .isEqualTo(10);
         var source = new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password);
         var db = new JdbcTemplate(source);
         var archive = Path.of(System.getenv("ONET_VALIDATION_ARCHIVE"));
@@ -65,6 +65,7 @@ class DataSyncPostgresIT {
         var occupations = catalog(db);
         assertThat(base.target("8").load().migrate().migrationsExecuted).isEqualTo(1);
         assertThat(base.target("9").load().migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(base.target("10").load().migrate().migrationsExecuted).isEqualTo(1);
         var good = new SyncProvider.Observation("OCCUPATION", URI.create("https://example.invalid/taxonomy"),
                 "11-1011.00", "1", null, null, null, Map.of("title", "Fixture"));
         var started = new CountDownLatch(1);

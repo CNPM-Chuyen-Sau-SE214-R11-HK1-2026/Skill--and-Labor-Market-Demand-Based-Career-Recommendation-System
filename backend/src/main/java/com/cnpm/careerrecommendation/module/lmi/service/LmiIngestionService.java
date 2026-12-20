@@ -307,6 +307,7 @@ public class LmiIngestionService {
     }
 
     private void applyMetrics(MarketDemandIndicator indicator, NormalizedItem item) {
+        indicator.markManualImport();
         indicator.setRegion(item.region());
         indicator.setDemandScore(item.demandScore());
         indicator.setGrowthRatePct(item.growthRatePct());

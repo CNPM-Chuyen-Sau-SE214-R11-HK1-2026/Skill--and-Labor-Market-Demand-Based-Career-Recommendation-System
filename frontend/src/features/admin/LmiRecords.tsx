@@ -2,6 +2,7 @@ import { useCallback, useId, useState } from 'react';
 import { adminApi, type AdminLmiRecord } from './adminApi';
 import { ActionButton, OperationNotice } from './AdminActions';
 import { marketNumber, regionLabel, snapshotLabel } from './marketLabels';
+import { marketEvidenceLabel } from '../../types/marketEvidence';
 import { useModalDialog } from './useModalDialog';
 import { useAdminResource } from './useAdminResource';
 import styles from './Admin.module.css';
@@ -20,6 +21,7 @@ function LmiDetails({ item, close }: { item: AdminLmiRecord; close: () => void }
             <dt>Nghề nghiệp</dt><dd>{item.occupationTitle} ({item.occupationCode})</dd>
             <dt>Khu vực</dt><dd>{regionLabel(item.region)}</dd>
             <dt>Ngày thống kê</dt><dd>{snapshotLabel(item.snapshotDate)}</dd>
+            {item.marketEvidence && <><dt>Nguồn và phạm vi</dt><dd>{marketEvidenceLabel(item.marketEvidence)}</dd></>}
             <dt>Điểm nhu cầu /100</dt><dd>{marketNumber(item.demandScore)}</dd>
             <dt>Tin tuyển dụng</dt><dd>{marketNumber(item.openJobPostingsCount)} tin</dd>
             <dt>Tăng trưởng (%)</dt><dd>{marketNumber(item.growthRatePct)}</dd>

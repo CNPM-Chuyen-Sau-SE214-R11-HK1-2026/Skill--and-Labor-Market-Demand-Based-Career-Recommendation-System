@@ -48,7 +48,8 @@ class PublicationService {
                 String outcome, String reason, String target, BigDecimal value) {}
     record Preview(boolean enabled, String token, long inserted, long updated, long unchanged,
                    long conflicting, long rejected, List<Item> items) {}
-    private record Plan(Item item, Map<String, Object> row, JsonNode payload, String fingerprint) {}
+    private record Revision(long target, long publication, String before) {}
+    private record Plan(Item item, Map<String, Object> row, JsonNode payload, String fingerprint, Revision revision) {}
 
     Preview preview(List<Long> ids) {
         return previewOf(plan(validIds(ids)));
@@ -70,17 +71,17 @@ class PublicationService {
         var plans = plan(ids);
         Preview preview = previewOf(plans);
         if (!preview.token().equals(expectedToken)) throw conflict("Dữ liệu đã thay đổi, cần xem trước lại");
-        if (preview.conflicting() + preview.rejected() > 0 || preview.inserted() == 0)
+        if (preview.conflicting() + preview.rejected() > 0 || preview.inserted() + preview.updated() == 0)
             throw conflict("Lô có xung đột, bị từ chối hoặc không có dữ liệu mới");
         long publication = db.queryForObject("""
                 insert into data_publications(preview_token,evidence,actor_id,actor_label) values(?,?,?,?) returning id
                 """, Long.class, expectedToken, evidence.strip(), actor.userId(), actor.email());
         for (Plan next : plans) {
-            if (!"INSERTED".equals(next.item().outcome())) continue;
+            if (!changesData(next.item())) continue;
             apply(publication, next);
         }
         audit.record(actor.userId(), actor.email(), "DATA_PUBLICATION_CREATED", "DATA_PUBLICATION", publication,
-                "Đã xuất bản " + preview.inserted() + " bản ghi nguồn");
+                "Đã thêm " + preview.inserted() + " và cập nhật " + preview.updated() + " bản ghi nguồn");
         return publication;
     }
 
@@ -96,7 +97,7 @@ class PublicationService {
             var rows = db.queryForList("select *,payload::text as payload_text from data_sync_observations where id=?", id);
             if (rows.isEmpty()) {
                 result.add(new Plan(new Item(id, "", "", "", "", "REJECTED", "Không tìm thấy quan sát", "", null),
-                        Map.of(), null, ""));
+                        Map.of(), null, "", null));
                 continue;
             }
             var row = rows.get(0);
@@ -105,7 +106,7 @@ class PublicationService {
             catch (java.io.IOException error) { throw new IllegalStateException("Không đọc được quan sát đã lưu", error); }
             Plan choice = classify(id, row, payload);
             Item item = choice.item();
-            if ("INSERTED".equals(item.outcome())) {
+            if (changesData(item)) {
                 String identity = switch (item.kind()) {
                     case "OCCUPATION", "SKILL" -> item.provider() + "/" + item.externalId();
                     case "SAMPLED_LMI" -> row.get("occupation_id") + "/" + item.target() + "/" + row.get("observed_on");
@@ -133,9 +134,14 @@ class PublicationService {
                 case "SAMPLED_LMI" -> "market_demand_indicators";
                 default -> null;
             };
-            boolean same = table == null
+            boolean superseded = "OCCUPATION_SKILL".equals(kind) && Boolean.TRUE.equals(db.queryForObject("""
+                    select exists(select 1 from data_publication_items i join data_publications p on p.id=i.publication_id
+                    where i.previous_publication_id=? and i.target_kind='OCCUPATION_SKILL'
+                      and i.target_id=? and p.rolled_back_at is null)
+                    """, Boolean.class, active.get("publication_id"), target));
+            boolean same = superseded || (table == null
                     ? Long.valueOf(target).equals(row.get("OCCUPATION".equals(kind) ? "occupation_id" : "skill_id"))
-                    : java.util.Objects.equals(active.get("row_image"), snapshot(table, target, false));
+                    : java.util.Objects.equals(active.get("row_image"), snapshot(table, target, false)));
             return result(id, row, payload, same ? "UNCHANGED" : "CONFLICT",
                     same ? "Quan sát đã xuất bản" : "Đích đã thay đổi sau khi xuất bản", String.valueOf(target), null);
         }
@@ -159,12 +165,33 @@ class PublicationService {
             if (importance.compareTo(BigDecimal.ONE) < 0 || importance.compareTo(BigDecimal.valueOf(5)) > 0)
                 return result(id, row, payload, "REJECTED", "Mức quan trọng ngoài thang 1–5", "", null);
             BigDecimal weight = importance.divide(BigDecimal.valueOf(5), 2, RoundingMode.HALF_UP);
-            var matches = db.queryForList("select importance_weight,is_required from occupation_skills where occupation_id=? and skill_id=?",
+            var matches = db.queryForList("select id,importance_weight,is_required from occupation_skills where occupation_id=? and skill_id=?",
                     occupation, skill);
             String target = occupation + " / " + skill;
             if (matches.isEmpty()) return result(id, row, payload, "INSERTED", "Thêm liên kết bổ trợ", target, weight);
             var old = matches.get(0);
             boolean same = ((BigDecimal) old.get("importance_weight")).compareTo(weight) == 0 && Boolean.FALSE.equals(old.get("is_required"));
+            long targetId = (Long) old.get("id");
+            var owners = db.queryForList("""
+                    select i.publication_id,i.published_row::text as row_image,o.provider,o.external_id,o.source_version
+                    from data_publication_items i join data_publications p on p.id=i.publication_id
+                    join data_sync_observations o on o.id=i.observation_id
+                    where i.target_kind='OCCUPATION_SKILL' and i.target_id=? and p.rolled_back_at is null
+                    order by p.id desc limit 1
+                    """, targetId);
+            if (!owners.isEmpty()) {
+                var owner = owners.get(0);
+                String before = snapshot("occupation_skills", targetId, false);
+                if (!provider.equals(owner.get("provider")) || !row.get("external_id").equals(owner.get("external_id"))
+                        || before == null || !before.equals(owner.get("row_image")))
+                    return result(id, row, payload, "CONFLICT", "Quyền sở hữu nguồn hoặc dữ liệu hiện tại đã thay đổi", target, weight);
+                if (Boolean.FALSE.equals(old.get("is_required"))
+                        && newerVersion((String) row.get("source_version"), (String) owner.get("source_version"))) {
+                    Plan update = result(id, row, payload, "UPDATED", "Cập nhật phiên bản nguồn, giữ nguyên mã liên kết", target, weight);
+                    return new Plan(update.item(), row, payload, update.fingerprint() + "/" + owner.get("publication_id") + "/" + before,
+                            new Revision(targetId, (Long) owner.get("publication_id"), before));
+                }
+            }
             return result(id, row, payload, same ? "UNCHANGED" : "CONFLICT", "Giữ liên kết hiện hữu", target, weight);
         }
         if ("SAMPLED_LMI".equals(kind) && "TECHJOBS".equals(provider)) {
@@ -177,9 +204,16 @@ class PublicationService {
         String region = (String) row.get("region");
         var score = data.path("demandScore");
         var count = data.path("openJobPostingsCount");
+        var date = row.get("observed_on") instanceof java.sql.Date sqlDate ? sqlDate.toLocalDate() : row.get("observed_on");
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        var window = data.path("observationWindowDays");
         if (!sampledEnabled || verifiedSampleScope.isBlank() || !verifiedSampleScope.equals(row.get("external_id"))
                 || occupation == null || region == null || !REGIONS.contains(region)
-                || row.get("observed_on") == null || !data.path("sampled").asBoolean(false)
+                || !(date instanceof java.time.LocalDate observed) || observed.isAfter(today) || observed.isBefore(today.minusDays(2))
+                || !techJobsSource(row.get("source_url")) || !data.path("sampled").asBoolean(false)
+                || !window.isIntegralNumber() || window.asInt() < 1 || window.asInt() > 90
+                || !data.path("providerResultCount").isIntegralNumber() || data.path("providerResultCount").asInt() < count.asInt()
+                || !data.path("matchedIdsDigest").asText().matches("[a-f0-9]{64}")
                 || !score.isNumber() || score.decimalValue().compareTo(BigDecimal.ZERO) < 0
                 || score.decimalValue().compareTo(BigDecimal.valueOf(100)) > 0
                 || !count.isIntegralNumber() || !count.canConvertToInt() || count.intValue() < 0
@@ -219,7 +253,7 @@ class PublicationService {
 
     private Map<String, Object> activeItem(long id) {
         var rows = db.queryForList("""
-                select i.target_id,i.published_row::text as row_image
+                select i.target_id,i.publication_id,i.published_row::text as row_image
                 from data_publication_items i join data_publications p on p.id=i.publication_id
                 where i.observation_id=? and p.rolled_back_at is null
                 """, id);
@@ -240,6 +274,15 @@ class PublicationService {
                 if (snapshot(parent, target, true) == null) throw conflict("Bản ghi danh mục không còn tồn tại");
             }
             case "OCCUPATION_SKILL" -> {
+                if (plan.revision() != null) {
+                    Revision revision = plan.revision();
+                    target = revision.target();
+                    if (!revision.before().equals(snapshot("occupation_skills", target, true)))
+                        throw conflict("Liên kết đã thay đổi trong khi xuất bản");
+                    db.update("update occupation_skills set importance_weight=?,updated_at=clock_timestamp() where id=?", item.value(), target);
+                    snapshot = snapshot("occupation_skills", target, false);
+                    break;
+                }
                 var inserted = db.queryForList("""
                         insert into occupation_skills(occupation_id,skill_id,importance_weight,is_required)
                         values(?,?,?,false) on conflict(occupation_id,skill_id) do nothing returning id
@@ -256,10 +299,10 @@ class PublicationService {
                 if (growth != null && growth.abs().compareTo(new BigDecimal("999.99")) > 0) growth = null;
                 var inserted = db.queryForList("""
                         insert into market_demand_indicators(occupation_id,region,snapshot_date,demand_score,
-                            open_job_postings_count,growth_rate_pct,source_observation_id)
-                        values(?,?,?,?,?,?,?) on conflict(occupation_id,region,snapshot_date) do nothing returning id
+                            open_job_postings_count,growth_rate_pct,source_observation_id,data_origin,sample_window_days)
+                        values(?,?,?,?,?,?,?,'SAMPLE',?) on conflict(occupation_id,region,snapshot_date) do nothing returning id
                         """, Long.class, row.get("occupation_id"), item.target(), row.get("observed_on"), item.value(),
-                        plan.payload().path("openJobPostingsCount").intValue(), growth, item.id());
+                        plan.payload().path("openJobPostingsCount").intValue(), growth, item.id(), plan.payload().path("observationWindowDays").intValue());
                 if (inserted.isEmpty()) throw conflict("Ngày quan sát đã thay đổi trong khi xuất bản");
                 target = inserted.get(0);
                 snapshot = snapshot("market_demand_indicators", target, false);
@@ -267,9 +310,11 @@ class PublicationService {
             default -> throw conflict("Loại quan sát chưa hỗ trợ");
         }
         db.update("""
-                insert into data_publication_items(publication_id, observation_id,target_kind,target_id,published_row)
-                values(?,?,?,?,cast(? as jsonb))
-                """, publication, item.id(), item.kind(), target, snapshot);
+                insert into data_publication_items(publication_id, observation_id,target_kind,target_id,published_row,
+                    previous_row,previous_publication_id)
+                values(?,?,?,?,cast(? as jsonb),cast(? as jsonb),?)
+                """, publication, item.id(), item.kind(), target, snapshot, plan.revision() == null ? null : plan.revision().before(),
+                plan.revision() == null ? null : plan.revision().publication());
     }
 
     @Transactional
@@ -279,7 +324,7 @@ class PublicationService {
         if (rows.isEmpty()) throw invalid("Không tìm thấy lượt xuất bản");
         if (rows.get(0).get("rolled_back_at") != null) return;
         var items = db.queryForList("""
-                select target_kind,target_id,published_row::text as row_image
+                select target_kind,target_id,published_row::text as row_image,previous_row::text as before_image
                 from data_publication_items where publication_id=? order by observation_id desc
                 """, id);
         for (var item : items) {
@@ -297,7 +342,14 @@ class PublicationService {
             }
             if (!java.util.Objects.equals(item.get("row_image"), snapshot(table, target, true)))
                 throw conflict("Bản ghi đã được chỉnh sửa hoặc xóa sau khi xuất bản");
-            db.update("delete from " + table + " where id=?", target);
+            if (item.get("before_image") == null) {
+                db.update("delete from " + table + " where id=?", target);
+            } else {
+                db.update("""
+                        update occupation_skills t set importance_weight=b.importance_weight,updated_at=b.updated_at
+                        from jsonb_populate_record(null::occupation_skills, cast(? as jsonb)) b where t.id=?
+                        """, item.get("before_image"), target);
+            }
         }
         db.update("update data_publications set rolled_back_at=current_timestamp,rollback_actor_id=? where id=?", actor.userId(), id);
         audit.record(actor.userId(), actor.email(), "DATA_PUBLICATION_ROLLED_BACK", "DATA_PUBLICATION", id,
@@ -323,7 +375,8 @@ class PublicationService {
         return db.queryForList("""
                 select p.id,p.evidence,p.actor_label,p.published_at,p.rolled_back_at,p.rollback_actor_id,
                     count(i.observation_id) as item_count,
-                    coalesce(bool_or(l.status='FAILED'), false) as source_stale
+                    coalesce(bool_or(l.status='FAILED' or (i.target_kind='SAMPLED_LMI'
+                        and o.observed_on < (current_timestamp at time zone 'Asia/Ho_Chi_Minh')::date - 2)), false) as source_stale
                 from data_publications p left join data_publication_items i on i.publication_id=p.id
                     left join data_sync_observations o on o.id=i.observation_id
                     left join lateral (select r.status from data_sync_runs r where r.provider=o.provider
@@ -335,7 +388,8 @@ class PublicationService {
     List<Map<String, Object>> historyItems(long id) {
         return db.queryForList("""
                 select i.target_kind,i.target_id,o.id as observation_id,o.provider,o.external_id,
-                    o.source_version,o.source_url,o.collected_at,o.observed_on,o.region
+                    o.source_version,o.source_url,o.collected_at,o.observed_on,o.region,
+                    i.previous_publication_id
                 from data_publication_items i join data_sync_observations o on o.id=i.observation_id
                 where i.publication_id=? order by o.id
                 """, id);
@@ -372,7 +426,7 @@ class PublicationService {
                                String reason, String target, BigDecimal value) {
         return new Plan(new Item(id, (String) row.get("provider"), (String) row.get("kind"), (String) row.get("external_id"),
                 (String) row.get("source_version"), outcome, reason, target, value), row, payload,
-                row.get("occupation_id") + "/" + row.get("skill_id") + "/" + row.get("reviewed_at") + "/" + payload);
+                row.get("occupation_id") + "/" + row.get("skill_id") + "/" + row.get("reviewed_at") + "/" + payload, null);
     }
 
     private Preview previewOf(List<Plan> plans) {
@@ -380,13 +434,37 @@ class PublicationService {
         String revision = plans.stream().map(p -> p.item() + "|" + p.fingerprint()).collect(java.util.stream.Collectors.joining("\n"));
         try {
             String token = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(revision.getBytes(StandardCharsets.UTF_8)));
-            return new Preview(enabled, token, count(items, "INSERTED"), 0, count(items, "UNCHANGED"),
+            return new Preview(enabled, token, count(items, "INSERTED"), count(items, "UPDATED"), count(items, "UNCHANGED"),
                     count(items, "CONFLICT"), count(items, "REJECTED"), items);
         } catch (java.security.NoSuchAlgorithmException error) { throw new IllegalStateException(error); }
     }
 
     private static long count(List<Item> items, String outcome) {
         return items.stream().filter(item -> outcome.equals(item.outcome())).count();
+    }
+
+    private static boolean changesData(Item item) {
+        return "INSERTED".equals(item.outcome()) || "UPDATED".equals(item.outcome());
+    }
+
+    private static boolean techJobsSource(Object value) {
+        if (!(value instanceof String url)) return false;
+        try {
+            var uri = java.net.URI.create(url);
+            return "https".equals(uri.getScheme()) && "techjobs.vn".equals(uri.getRawAuthority())
+                    && "/api/v1/jobs".equals(uri.getPath());
+        } catch (IllegalArgumentException error) {
+            return false;
+        }
+    }
+
+    private static boolean newerVersion(String next, String previous) {
+        String release = "[0-9]{1,4}\\.[0-9]{1,4}";
+        if (next == null || previous == null || !next.matches(release) || !previous.matches(release)) return false;
+        String[] a = next.split("\\.");
+        String[] b = previous.split("\\.");
+        int major = Integer.compare(Integer.parseInt(a[0]), Integer.parseInt(b[0]));
+        return major > 0 || (major == 0 && Integer.parseInt(a[1]) > Integer.parseInt(b[1]));
     }
 
     private static List<Long> validIds(List<Long> ids) {

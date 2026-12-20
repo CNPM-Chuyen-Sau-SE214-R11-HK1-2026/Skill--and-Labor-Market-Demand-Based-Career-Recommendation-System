@@ -108,7 +108,7 @@ public class RecommendationEngine {
       if (sampledDemandEnabled) {
         String sampleRegion = MarketDemandIndicator.SAMPLE_REGION_PREFIX + location.trim();
         for (MarketDemandIndicator i : indicators)
-          if (i.isSampled() && sampleRegion.equalsIgnoreCase(i.getRegion())) return i;
+          if (i.isSampled() && !i.isSampleStale() && sampleRegion.equalsIgnoreCase(i.getRegion())) return i;
       }
     }
     for (MarketDemandIndicator i : indicators)

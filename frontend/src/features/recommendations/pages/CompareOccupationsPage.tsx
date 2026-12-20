@@ -1,3 +1,4 @@
+import { marketEvidenceLabel } from '../../../types/marketEvidence';
 import { useComparisonSelection } from '../components/ComparisonSelection';
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -278,6 +279,10 @@ function ComparisonTable({ items }: { items: CareerComparisonItem[] }) {
                     <div>
                       <dt>Cập nhật</dt>
                       <dd>{formatSnapshotDate(item.lmi.snapshotDate)}</dd>
+                      {item.lmi.marketEvidence && <>
+                        <dt>Nguồn và phạm vi</dt>
+                        <dd>{marketEvidenceLabel(item.lmi.marketEvidence)}</dd>
+                      </>}
                     </div>
                   </dl>
                 ) : (
