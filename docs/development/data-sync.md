@@ -30,3 +30,50 @@ ESCO cung cấp [bảng đối chiếu nghề với O*NET chính thức](https:/
 Để kiểm thử live, dùng lệnh trình duyệt ở trên với tham số thứ ba `--techjobs`; script gọi API TechJobs công khai trong hạn mức khách và không lưu dữ liệu tin riêng lẻ. Không đặt lại lịch hoặc cờ hoạt động của hệ thống đang phục vụ. Chỉ bật cờ thí điểm trong môi trường được phép.
 
 Phiên bản V10 giữ nguồn gốc bản ghi và ảnh trước cập nhật. Để hoàn tác trọng số do nguồn quản lý, hoàn tác từ phiên bản mới nhất. Nếu có xung đột với chỉnh sửa thủ công hoặc ánh xạ hiện có, xem lại dữ liệu và giữ bản ghi hiện hành. Migration nâng cấp giữ mẫu có cờ nguồn đã biết, còn dữ liệu lịch sử chưa có bằng chứng phân loại tiếp tục hiển thị là dữ liệu có sẵn.
+
+## Đối chiếu danh mục V3 và chuẩn bị dữ liệu trình diễn
+
+Đã đối chiếu theo bảng `Occupation Data.txt` của [O*NET 30.3](https://www.onetcenter.org/dl_files/database/db_30_3_text.zip).
+Mã `SOC-*` do CareerRec seed là mã nội bộ. Bảng dưới đây ghi kết quả so sánh phần mã
+và tên, chưa cấp quyền tự động duyệt cho bất kỳ bản ghi nào.
+
+| Nghề nội bộ | Kết quả đối chiếu |
+|---|---|
+| Software Developer, 15-1252 | Khớp trực tiếp với Software Developers, 15-1252.00 |
+| Data Scientist, 15-2051 | Khớp trực tiếp với Data Scientists, 15-2051.00 |
+| Frontend Engineer, 15-1253 | Mã khớp nghề kiểm thử phần mềm, cần đối chiếu lại |
+| Backend Engineer, 15-1254 | Mã khớp Web Developers, cần đối chiếu phạm vi công việc |
+| Fullstack Developer, 15-1255 | Mã khớp nghề thiết kế giao diện và thiết kế trò chơi, cần đối chiếu lại |
+| QA / Automation Test Engineer, 15-1251 | Mã khớp Computer Programmers, cần đối chiếu lại |
+| Mobile Developer, DevOps, Cloud Architect, Security Engineer, Data Engineer, AI/ML Engineer | Phần mã V3 không có mục tương ứng trực tiếp trong gói 30.3. Giữ chờ duyệt |
+
+V3/V4 là dữ liệu seed trình diễn, kể cả các điểm nhu cầu và giá trị lương seed.
+Chỉ gắn nguồn ngoài khi có bản ghi nguồn và bằng chứng xuất bản. Dữ liệu nhập thủ công
+giữ nguồn thủ công. Dữ liệu cũ thiếu nguồn giữ nhãn dữ liệu có sẵn. Các mục lương,
+tăng trưởng và cạnh tranh thiếu bằng chứng tiếp tục để trống.
+
+Để chuẩn bị một lô trình diễn, tải gói đúng phiên bản từ O*NET, bật đồng bộ thủ công
+trên PostgreSQL QA cô lập, lọc theo mã nghề đã đối chiếu rồi duyệt và xuất bản ánh xạ
+nghề/kỹ năng trước khi duyệt quan hệ. Bản xem trước cho biết xung đột và lô phải có
+bằng chứng. Trọng số quan hệ dùng importance hợp lệ trong khoảng 1–5 chia cho 5
+và làm tròn tới hai chữ số thập phân. Kỹ năng bổ sung được ghi là tùy chọn.
+
+Điểm nhu cầu thí điểm dùng `100 × số tin khớp / (số tin khớp + mốc tham chiếu)`.
+Mốc phải dương và có bằng chứng riêng cho phạm vi. Mốc 6 trong script chỉ phục vụ
+kiểm thử. Khi thiếu mốc đã thẩm định, không suy diễn điểm thị trường cho khu vực mới.
+
+Để tái hiện thí điểm PostgreSQL/Chromium hiện có trên Windows, dùng PostgreSQL riêng
+cổng 15487 với user kiểm thử `sync_test`, build frontend và chạy:
+
+```powershell
+$env:CAREERREC_PUBLICATION_TEST_PORT = '18088'
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:18088/api/v1'
+Push-Location frontend
+npm run build
+Pop-Location
+python frontend/tests/admin-publication-live.py <onet-30-3-zip> <local-log-path> --techjobs
+```
+
+Đặt `PGPASSWORD` của PostgreSQL kiểm thử trong phiên terminal. Bỏ `--techjobs` để
+dùng fixture LMI khi nguồn ngoài không khả dụng. Script tạo một DB thử nghiệm riêng.
+Khi thí điểm thủ công, hoàn tác từ lịch sử xuất bản theo thứ tự mới nhất trước.

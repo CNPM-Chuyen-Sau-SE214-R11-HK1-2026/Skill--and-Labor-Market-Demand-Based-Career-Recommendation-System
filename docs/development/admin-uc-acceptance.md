@@ -79,3 +79,11 @@ Kết quả bên dưới thuộc bộ sửa review 6429185662. Các ca ghi dữ 
 | UI-02 | Dùng biểu tượng đồng bộ của hệ SVG hiện có. | PASS |
 
 Xem [DevLog xử lý review](../devlogs/2026-12-20-pr40-review-6429185662.md).
+## Nghiệm thu cập nhật ngày 20-12-2026
+
+| Ca sử dụng | Bằng chứng lượt cuối | Phần còn mở |
+|---|---|---|
+| UC-26 | PASS · PostgreSQL CRUD, kiểm tra khóa ngoại và bảo vệ ánh xạ đã xuất bản | Đối chiếu đủ ngữ nghĩa cho 10 nghề chưa khớp trực tiếp |
+| UC-27 | PASS · Kiểm thử API LMI và nhập lô nguyên tử bằng fixture | Hủy đồng bộ, CSV import, mở rộng phạm vi mẫu thật |
+| UC-30 | PASS · Bộ hồi quy frontend về KPI, lọc kỳ, thứ tự thời gian và CSV export | Nghiệm thu trực quan toàn dashboard trong bản demo sạch |
+| UC-31 | PASS · PostgreSQL về audit/RBAC và test nhãn frontend | Theo dõi các trạng thái hủy khi có hợp đồng hủy |

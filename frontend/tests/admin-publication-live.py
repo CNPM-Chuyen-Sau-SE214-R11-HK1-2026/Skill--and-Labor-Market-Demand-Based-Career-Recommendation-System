@@ -18,7 +18,9 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[2]
-API = 'http://127.0.0.1:18087/api/v1'
+BACKEND_PORT = int(os.environ.get('CAREERREC_PUBLICATION_TEST_PORT', '18087'))
+BACKEND = f'http://127.0.0.1:{BACKEND_PORT}'
+API = BACKEND + '/api/v1'
 DATABASE = 'career_publication_browser_' + secrets.token_hex(4)
 LIVE_TECHJOBS = '--techjobs' in sys.argv[3:]
 REFERENCE_COUNT = 6
@@ -99,7 +101,7 @@ subprocess.run([*PG, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', 'create da
                check=True, capture_output=True)
 env = {**os.environ, 'SPRING_DATASOURCE_URL': 'jdbc:postgresql://127.0.0.1:15487/' + DATABASE,
        'POSTGRES_USER': 'sync_test', 'POSTGRES_PASSWORD': 'fixture-only',
-       'JWT_SECRET': secrets.token_hex(32), 'BACKEND_PORT': '18087', 'SERVER_ADDRESS': '127.0.0.1',
+       'JWT_SECRET': secrets.token_hex(32), 'BACKEND_PORT': str(BACKEND_PORT), 'SERVER_ADDRESS': '127.0.0.1',
        'CORS_ALLOWED_ORIGINS': web, 'CAREERREC_DATA_SYNC_ENABLED': 'false',
        'CAREERREC_DATA_PUBLICATION_ENABLED': 'true', 'CAREERREC_DATA_SAMPLE_PUBLICATION_ENABLED': 'true',
        'CAREERREC_DATA_VERIFIED_SAMPLE_SCOPE': SCOPE, 'CAREERREC_RECOMMENDATION_SAMPLE_ENABLED': 'true'}
@@ -176,7 +178,7 @@ try:
             if process.poll() is not None:
                 raise AssertionError('Backend không khởi động. Xem log cô lập.')
             try:
-                if request.get('http://127.0.0.1:18087/api/health', timeout=1000).ok:
+                if request.get(BACKEND + '/api/health', timeout=1000).ok:
                     break
             except Exception:
                 pass
@@ -244,12 +246,13 @@ try:
         page.goto(web + '/admin/data-sync')
         expect(page.get_by_role('heading', name='Nguồn & đồng bộ dữ liệu')).to_be_visible()
         expect(page.get_by_text('Đã tắt hoặc chưa cấu hình', exact=False)).to_be_visible()
-        for observation, summary, target_field, target_id in [
-                (ids[0], 'O*NET® · Nghề · 15-1252.00', 'ID nghề nội bộ', occupation),
-                (ids[1], 'O*NET® · Kỹ năng · 2.A.1.a', 'ID kỹ năng nội bộ', skill)]:
+        for observation, summary, label, target_code in [
+                (ids[0], 'O*NET® · Nghề · 15-1252.00', 'Nghề nghiệp nội bộ', 'SOC-15-1252'),
+                (ids[1], 'O*NET® · Kỹ năng · 2.A.1.a', 'Kỹ năng nội bộ', 'PILOT-READING')]:
             row = page.get_by_text(summary, exact=True).locator('..')
             row.locator('summary').click()
-            row.get_by_label(target_field).fill(str(target_id))
+            row.get_by_role('combobox', name=label).fill(target_code)
+            row.get_by_role('option', name=re.compile(r' · ' + re.escape(target_code) + r'$')).click()
             row.get_by_role('button', name='Duyệt dữ liệu nguồn').click()
             expect(page.get_by_text(f'Đã duyệt bản ghi {observation}', exact=True)).to_be_visible()
 
