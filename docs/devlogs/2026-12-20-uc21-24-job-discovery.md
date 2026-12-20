@@ -50,3 +50,21 @@ Chỉ đánh số lại migration chưa xuất bản dựa trên thứ tự merg
 * **Không** chỉnh sửa tài liệu Google Doc báo cáo trước khi hoàn tất kiểm toán mã nguồn cuối cùng và chốt thứ tự merge/đánh số Flyway giữa các PR `#42`, `#43`, `#45`.
 * Toàn bộ chỉnh sửa hậu kiểm toán (P1-01, P1-02, P1-03, nâng cấp `V11`, IDOR `DELETE`, rút/duyệt lại tin) đã được bổ sung và xác minh runtime thực tế trên PostgreSQL 16, Docker Compose và trình duyệt sống.
 * Ghi chú nhỏ: cấu hình CORS mặc định của `docker-compose.yml` cho phép `http://localhost:3000` (không gồm `http://127.0.0.1:3000`), và script Playwright `frontend/tests/jobs-fr28-browser.py` được giữ sẵn cho môi trường có `playwright`.
+
+## 5. Xử lý Request Changes trên PR #49 (2026-12-20)
+
+* **Đồng bộ nhánh & xử lý xung đột:**
+  * `a77fb0e` — Đồng bộ PR `#47` (`684b3f8`) và PR `#48` (`d1de07d`).
+  * `081d7dd` — Merge `origin/main` (`fd8c315`, gồm PR `#43`, `#44`, `#45`, `#51`), giải quyết xung đột tại `Header.tsx`, `OccupationDetailPage.tsx`, `CandidateLayout.tsx` (giữ nguyên toàn bộ UI v3 sidebar/tray của PR `#43` và liên kết FR-28 công khai).
+  * `d2d080f` — Đổi tên `V16__job_discovery_and_saved_jobs.sql` → `V17__job_discovery_and_saved_jobs.sql` để tránh va chạm với `V16__data_sync_lifecycle.sql` của PR `#51`.
+* **Khắc phục các hạng mục review (`RC-01..RC-06` & `@Zelrious` `#1..#4`):**
+  * `c89f314` — Thêm `savedJobsController.ts` và cập nhật `SavedJobsContext.tsx`, `JobCard.tsx`, `JobListPage.tsx`, `JobDetailPage.tsx`, `RecommendedJobsPage.tsx`, `SavedJobsPage.tsx` (bắt lỗi mutation, đồng bộ nút khi GET lỗi, hàng đợi `pendingRevalidation`, chặn response GET cũ, chặn flash cache cũ khi vào `SavedJobsPage`).
+  * `67958c3` — Thêm `inspectJobSearchParams()` chuẩn hóa tham số URL và chặn truy vấn khi lương âm/đảo ngược (`RC-04`), thêm `toSafeHttpUrl()` chặn URL không phải `http:`/`https:` (`#1`), hiển thị `unmatchedOrMissingNotes` trên `JobScoreBreakdown.tsx` (`#2`).
+  * `ca30a9f` — Đổi mặc định `E2E_WEB_URL` sang `http://localhost:3000` và chỉ bỏ lưu ở `finally` nếu test là người lưu ban đầu (`#3`), sinh `taxCode` duy nhất bằng UUID + `AtomicInteger` trong `JobsPostgresIT`, `JobDiscoveryPostgresIT` và `JobRecommendationPostgresIT` (`#4`).
+  * `5706d0f` — Bổ sung kiểm thử hành vi bất đồng bộ thực trong `frontend/tests/jobs-uc21-24.test.cjs` (`RC-05`).
+  * Đổi base PR `#49` sang `main` và cập nhật mô tả PR phản ánh đúng phạm vi (`RC-06`).
+* **Xác minh cục bộ mới nhất:**
+  * `node --test tests/admin-*.test.cjs tests/occupation-comparison-hook.test.cjs tests/qa-fixes.test.cjs tests/jobs-uc21-24.test.cjs` → **76/76 PASS** (0 fail, 0 skipped).
+  * `npm.cmd --prefix frontend run build` (`tsc -b && vite build`) → **PASS** (`built in 23.00s`).
+  * `python -m py_compile frontend/tests/jobs-fr28-browser.py scripts/test-jobs-uc21-24-e2e.py` → **PASS**.
+  * `git diff --check` → **PASS**.
