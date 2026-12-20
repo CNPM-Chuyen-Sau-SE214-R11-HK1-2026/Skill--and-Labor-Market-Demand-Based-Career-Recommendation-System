@@ -192,6 +192,8 @@ try:
         admin_email, candidate_email = 'phase2-admin@example.test', 'phase2-candidate@example.test'
         for email in [admin_email, candidate_email]:
             expect_status(request.post(API + '/auth/register', data={'email': email, 'password': password, 'fullName': 'Kiểm thử Phase 2'}), 200, 201)
+        # Chỉ xác nhận hai tài khoản mới tạo trong database QA ngẫu nhiên của script.
+        sql('update users set verified=true where email in (' + quoted(admin_email) + ',' + quoted(candidate_email) + ')')
         sql('update users set role=\'ROLE_ADMIN\' where email=' + quoted(admin_email))
         sql("insert into candidate_profiles(user_id,headline,preferred_location) select id,'Kiểm thử','HCMC' from users where email="
             + quoted(candidate_email) + " on conflict(user_id) do update set preferred_location='HCMC'")

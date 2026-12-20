@@ -8,6 +8,7 @@ import { AuditLog } from './AuditPage';
 import { LmiRecords } from './LmiRecords';
 import type { LmiItem, LmiResult } from './model';
 import { createLmiPreview, isCurrentLmiPreview, type ValidatedLmiPreview } from './lmiPreview';
+import { lmiCsvTemplate, lmiCsvToJson } from './lmiCsv';
 import styles from './Admin.module.css';
 
 const example = JSON.stringify({ items: [{ occupationCode: 'SOC-15-1252', region: 'HCMC', demandScore: 80, openJobPostingsCount: 120, snapshotDate: '2026-11-01' }] }, null, 2);
@@ -93,7 +94,7 @@ function LmiImport({ active }: { active: boolean }) {
         try {
             const content = await file.text();
             if (revision === inputRevision.current) {
-                setRaw(content);
+                setRaw(/\.csv$/i.test(file.name) ? lmiCsvToJson(content) : content);
                 setPreview(null);
                 setConfirmOpen(false);
                 setError('');
@@ -105,6 +106,7 @@ function LmiImport({ active }: { active: boolean }) {
     }
 
     async function validate() {
+        if (lock.current || checking) return;
         validation.current?.abort();
         const controller = new AbortController();
         validation.current = controller;
@@ -153,9 +155,11 @@ function LmiImport({ active }: { active: boolean }) {
         <form className={styles.panel} onSubmit={event => { event.preventDefault(); validate(); }}>
             <div className={styles.toolbar}>
                 <button type="button" className={styles.secondary} disabled={busy} onClick={() => updateInput(example)}>Chèn JSON mẫu</button>
+                <a className={styles.secondary} download="mau-nhap-lmi.csv"
+                    href={`data:text/csv;charset=utf-8,${encodeURIComponent(lmiCsvTemplate)}`}>Tải mẫu CSV</a>
                 <div className={`${styles.fileDrop} ${dragging?styles.fileDropActive:''}`} onDragOver={event=>{event.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={event=>{event.preventDefault();setDragging(false);void selectFile(event.dataTransfer.files?.[0]);}}>
-                    <span aria-hidden="true">⇧</span><strong>{fileName || 'Chọn hoặc thả tệp JSON vào đây'}</strong><small>{fileName ? `${(fileSize/1024).toLocaleString('vi-VN',{maximumFractionDigits:1})} KB · tối đa 2 MB` : 'Tối đa 2 MB · chỉ ghi dữ liệu khi xác nhận nhập'}</small>
-                    <label className={styles.fileButton}>Chọn tệp<input type="file" accept=".json,application/json" disabled={busy} onChange={event => {
+                    <span aria-hidden="true">⇧</span><strong>{fileName || 'Chọn hoặc thả tệp JSON hoặc CSV vào đây'}</strong><small>{fileName ? `${(fileSize/1024).toLocaleString('vi-VN',{maximumFractionDigits:1})} KB · tối đa 2 MB` : 'Tối đa 2 MB · chỉ ghi dữ liệu khi xác nhận nhập'}</small>
+                    <label className={styles.fileButton}>Chọn tệp<input type="file" accept=".json,.csv,application/json,text/csv" disabled={busy} onChange={event => {
                     const file = event.currentTarget.files?.[0];
                     void selectFile(file);
                     event.currentTarget.value = '';

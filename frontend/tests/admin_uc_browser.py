@@ -86,14 +86,18 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     page.get_by_role('button', name='Kiểm tra và xem trước').click()
     expect(page.get_by_role('alert')).to_contain_text('Không tìm thấy nghề nghiệp')
     expect(page.get_by_role('region', name='Bảng xem trước LMI')).to_have_count(0)
-    page.get_by_label('Nội dung JSON').fill(json.dumps(data))
+    csv_fields = ['occupationId', 'region', 'snapshotDate', 'demandScore', 'openJobPostingsCount']
+    csv_rows = [','.join(csv_fields)] + [','.join(str(row[key]) for key in csv_fields) for row in data['items']]
+    page.locator('input[type=file]').set_input_files({
+        'name': 'qa-lmi.csv', 'mimeType': 'text/csv', 'buffer': '\r\n'.join(csv_rows).encode(),
+    })
     page.get_by_role('button', name='Kiểm tra và xem trước').click()
     expect(page.get_by_role('region', name='Bảng xem trước LMI')).to_be_visible()
     assert sql("select count(*) from market_demand_indicators where region like 'UC27_TEST_%'") == '0'
     layouts('uc27-xem-truoc')
     page.get_by_role('button', name='Xác nhận nhập 5 bản ghi').click()
     page.get_by_role('dialog').get_by_role('button', name='Xác nhận', exact=True).click()
-    expect(page.get_by_text('Đã nhập lô LMI từ JSON', exact=True)).to_be_visible()
+    expect(page.get_by_text('Đã nhập lô LMI “qa-lmi.csv”', exact=True)).to_be_visible()
     assert sql("select count(*) from market_demand_indicators where region like 'UC27_TEST_%'") == '5'
     page.goto(web + '/admin/lmi?tab=history')
     expect(page.get_by_text('Không có sự kiện phù hợp')).to_have_count(0)
@@ -118,6 +122,11 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     ):
         page.goto(web + '/admin')
         expect(page.get_by_text('Đang tải số lượt lưu nghề…', exact=False)).to_be_visible()
+        for _ in range(80):
+            if waiting:
+                break
+            page.wait_for_timeout(25)
+        assert waiting, 'Dashboard chưa gửi yêu cầu thống kê cần giữ phản hồi.'
         waiting.pop().fulfill(status=response, json=content, headers=response_headers)
         expect(page.get_by_text(message, exact=False)).to_be_visible()
     page.unroute(status_route, hold_stats)
