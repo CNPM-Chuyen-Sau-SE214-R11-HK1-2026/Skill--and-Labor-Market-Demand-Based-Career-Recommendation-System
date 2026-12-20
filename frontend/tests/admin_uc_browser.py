@@ -16,11 +16,19 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
                             + ');localStorage.setItem("user",' + json.dumps(json.dumps(session['user'])) + ');')
     page = context.new_page()
 
-    def layouts(key):
+    def layouts(key, table_name=None):
         for width in (1440, 768, 390):
             page.set_viewport_size({'width': width, 'height': 960})
             page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), (key, width)
+            if table_name and width <= 768:
+                table = page.get_by_role('region', name=table_name, exact=False)
+                expect(table).to_have_attribute('tabindex', '0')
+                assert table.evaluate('(el) => el.scrollWidth > el.clientWidth'), (key, width)
+                table.focus()
+                table.press('ArrowRight')
+                page.wait_for_function('(el) => el.scrollLeft > 0', arg=table.element_handle())
+                table.evaluate('(el) => { el.scrollLeft = 0; el.blur(); }')
             if width == 1440 or key == 'uc30-phan-tich':
                 page.screenshot(path=output / f'{key}-{width}.png', full_page=True)
         page.set_viewport_size({'width': 1440, 'height': 960})
@@ -39,11 +47,15 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     status(request.delete(f'{api}/admin/occupations/{fixture}', headers=admin), 204)
     status(request.delete(f'{api}/admin/occupations/{occupation}', headers=admin), 409)
 
-    today = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
-    data = {'items': [{'occupationId': job, 'region': region, 'snapshotDate': today,
+    current_date = datetime.now(timezone(timedelta(hours=7))).date()
+    today = current_date.isoformat()
+    previous = (current_date - timedelta(days=30)).isoformat()
+    data = {'items': [{'occupationId': job, 'region': region, 'snapshotDate': date,
                        'demandScore': score, 'openJobPostingsCount': postings}
-                      for job, region, score, postings in ((occupation, 'UC27_TEST_A', 80, 24),
-                          (occupation, 'UC27_TEST_B', 66, 16), (other, 'UC27_TEST_B', 71, 28))]}
+                      for job, region, date, score, postings in (
+                          (occupation, 'UC27_TEST_A', today, 80, 24), (occupation, 'UC27_TEST_A', previous, 68, 19),
+                          (occupation, 'UC27_TEST_B', today, 66, 16), (occupation, 'UC27_TEST_B', previous, 70, 20),
+                          (other, 'UC27_TEST_B', today, 71, 28))]}
     page.goto(web + '/admin/lmi?tab=import')
     invalid = {'items': [dict(data['items'][0], occupationId=99999999)]}
     page.get_by_label('Nội dung JSON').fill(json.dumps(invalid))
@@ -55,10 +67,10 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     expect(page.get_by_role('region', name='Bảng xem trước LMI')).to_be_visible()
     assert sql("select count(*) from market_demand_indicators where region like 'UC27_TEST_%'") == '0'
     layouts('uc27-xem-truoc')
-    page.get_by_role('button', name='Xác nhận nhập 3 bản ghi').click()
+    page.get_by_role('button', name='Xác nhận nhập 5 bản ghi').click()
     page.get_by_role('dialog').get_by_role('button', name='Xác nhận', exact=True).click()
     expect(page.get_by_text('Đã nhập lô LMI từ JSON', exact=True)).to_be_visible()
-    assert sql("select count(*) from market_demand_indicators where region like 'UC27_TEST_%'") == '3'
+    assert sql("select count(*) from market_demand_indicators where region like 'UC27_TEST_%'") == '5'
     page.goto(web + '/admin/lmi?tab=history')
     expect(page.get_by_text('Không có sự kiện phù hợp')).to_have_count(0)
     expect(page.get_by_text('Nhập lô dữ liệu thị trường', exact=True).first).to_be_visible()
@@ -72,19 +84,28 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     picker.fill('SOC-15-1252')
     section.get_by_role('option', name='SOC-15-1252', exact=False).first.click()
     section.locator('label').filter(has_text=re.compile(r'^Khu vực')).locator('select').select_option('UC27_TEST_A')
-    expect(section.get_by_role('button', name='Xuất CSV (1 bản ghi)')).to_be_visible()
+    expect(section.get_by_role('button', name='Xuất CSV (2 bản ghi)')).to_be_visible()
     section.get_by_label('Chế độ phân tích').select_option('region')
     section.get_by_label('Thêm khu vực').select_option('UC27_TEST_B')
-    export = section.get_by_role('button', name='Xuất CSV (2 bản ghi)')
+    export = section.get_by_role('button', name='Xuất CSV (4 bản ghi)')
     expect(export).to_be_visible()
     expect(section.get_by_text('Δ với chuỗi chính -14', exact=False)).to_be_visible()
     section.get_by_role('button', name='Cột', exact=True).click()
-    layouts('uc30-phan-tich')
+    chart = section.locator('svg[aria-label="Điểm nhu cầu (/100)"]')
+    earlier = chart.get_by_role('button', name=re.compile(r'· 68(?:\s|$)'))
+    latest = chart.get_by_role('button', name=re.compile(r'· 80(?:\s|$)'))
+    assert float(earlier.locator('rect').get_attribute('x')) < float(latest.locator('rect').get_attribute('x'))
+    assert chart.locator('text').filter(has_text=re.compile(r'\b[0-9]{4}\b')).count() > 2
+    earlier.focus()
+    expect(section.locator('p[aria-live="polite"]')).to_contain_text('68')
+    layouts('uc30-phan-tich', 'Bảng lịch sử nhu cầu')
     with page.expect_download() as download:
         export.click()
     records = list(csv.DictReader(io.StringIO(download.value.path().read_text(encoding='utf-8-sig'))))
-    assert {row['Khu vực']: row['Điểm nhu cầu (/100)'] for row in records} == {'UC27_TEST_A': '80', 'UC27_TEST_B': '66'}
-    assert all(row['Ngày thống kê'] == today and 'Nhập thủ công' in row['Nguồn và phạm vi'] for row in records)
+    assert {(row['Khu vực'], row['Ngày thống kê']): row['Điểm nhu cầu (/100)'] for row in records} == {
+        ('UC27_TEST_A', today): '80', ('UC27_TEST_A', previous): '68',
+        ('UC27_TEST_B', today): '66', ('UC27_TEST_B', previous): '70'}
+    assert all('SOC-15-1252' in row['Nghề / kỳ'] and 'Nhập thủ công' in row['Nguồn và phạm vi'] for row in records)
 
     audit = api + '/admin/audit-events'
     status(request.get(audit, headers=candidate), 403)
@@ -100,6 +121,6 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     page.get_by_label('Loại đối tượng').select_option('DATA_PUBLICATION')
     page.get_by_label('Mã đối tượng').fill(str(publication))
     expect(page.get_by_text('1 sự kiện', exact=True)).to_be_visible()
-    layouts('uc31-nhat-ky')
+    layouts('uc31-nhat-ky', 'Bảng nhật ký')
     context.close()
     print('PASS · UC-26/27/30/31 qua Chromium thật ở 1440/768/390, đối chiếu PostgreSQL và CSV')

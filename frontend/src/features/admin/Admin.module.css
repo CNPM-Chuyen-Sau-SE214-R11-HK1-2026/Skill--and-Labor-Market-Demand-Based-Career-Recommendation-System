@@ -42,6 +42,7 @@
 .gridLine { stroke: var(--cr-border); stroke-width: 1; }.axisLabel { fill: var(--cr-muted); font-size: 11px; }.chartLine { fill: none; stroke: var(--cr-primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }.chartPoint { fill: var(--cr-primary); stroke: white; stroke-width: 2; }
 .chartLegend { display: flex; align-items: center; gap: 8px; margin: 3px 0 17px; color: var(--admin-muted); font-size: .78rem; }.chartLegend span { width: 8px; height: 8px; border-radius: 50%; background: var(--cr-primary); }
 .tableWrap { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; border: 1px solid var(--cr-border); border-radius: 12px; }
+.tableWrap[tabindex]:focus-visible { outline: 2px solid var(--cr-primary); outline-offset: 2px; }
 .table { width: 100%; min-width: 540px; border-collapse: collapse; text-align: left; font-size: .86rem; }
 .table th, .table td { padding: 12px 13px; border-bottom: 1px solid var(--cr-border); vertical-align: top; overflow-wrap: anywhere; }
 .table th { background: var(--cr-surface); color: var(--cr-muted); font-size: .75rem; font-weight: 700; white-space: nowrap; }

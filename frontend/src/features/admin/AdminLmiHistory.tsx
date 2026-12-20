@@ -10,7 +10,7 @@ import { contiguous, csvCell, dateLabel, day, filterHistory, format, iso, metric
 import type { HistoryMetric, Range } from './lmiAnalytics';
 import styles from './Admin.module.css';
 
-type Series = { label: string; region: string; points: OccupationMarketPoint[]; shift?: number; tone?: number };
+type Series = { label: string; tableLabel?: string; region: string; points: OccupationMarketPoint[]; shift?: number; tone?: number };
 type Mode = 'single' | 'occupation' | 'region' | 'period';
 const colors = ['#1762bc', '#9a410e', '#167663'];
 const signed = (value: number) => (value > 0 ? '+' : '') + number(value);
@@ -145,7 +145,7 @@ function Records({ series }: { series: Series[] }) {
         ...metricKeys.flatMap(metric => [metricLabels[metric], 'Δ ' + metricLabels[metric]]), 'Nguồn và phạm vi', 'Cập nhật'];
     const rows = series.flatMap(item => {
         const previous = new Map<HistoryMetric, number>();
-        return item.points.map(point => [point.snapshotDate, item.label, regionLabel(item.region),
+        return item.points.map(point => [point.snapshotDate, item.tableLabel ?? item.label, regionLabel(item.region),
             ...metricKeys.flatMap(metric => {
                 const value = point[metric];
                 const prior = previous.get(metric);
@@ -170,7 +170,7 @@ function Records({ series }: { series: Series[] }) {
     }
     return <>
         <div className={styles.actions}><button className={styles.secondary} disabled={!rows.length} onClick={download}>Xuất CSV ({rows.length} bản ghi)</button></div>
-        <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bảng lịch sử nhu cầu">
+        <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bảng lịch sử nhu cầu, dùng phím mũi tên để cuộn ngang">
             <table className={`${styles.table} ${styles.historyTable}`}><caption>Δ so với quan sát hợp lệ trước đó trong cùng chuỗi đã lọc. Δ tăng trưởng tính theo điểm phần trăm.</caption>
                 <thead><tr>{headers.map((label, column) => <th key={label} scope="col"
                     aria-sort={sort.column === column ? sort.direction === 1 ? 'ascending' : 'descending' : undefined}>
@@ -213,7 +213,8 @@ export function AdminLmiHistory({ points, occupation, occupationId, region, regi
         points: filterHistory(points, region, previous), shift: range.start - previous.start });
     for (const choice of choices) {
         const data = records[choice.id + ':' + choice.region];
-        if (data) series.push({ label: choice.label, region: choice.region, points: filterHistory(data, choice.region, range) });
+        if (data) series.push({ label: choice.label, tableLabel: mode === 'region' ? occupation : undefined,
+            region: choice.region, points: filterHistory(data, choice.region, range) });
     }
     const demand = summarize(current, 'demandScore'), jobs = summarize(current, 'openJobPostingsCount');
     const coverage = monthlyCoverage(current, range);

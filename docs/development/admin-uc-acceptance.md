@@ -34,6 +34,14 @@
 
 Thư mục bằng chứng của phiên `admin-uc-evidence/real/` chứa `uc26-danh-muc-1440.png`, `uc27-xem-truoc-1440.png`, `uc30-phan-tich-{1440,768,390}.png` và `uc31-nhat-ky-1440.png`. Danh mục và nhập LMI trong ảnh dùng fixture. Thư mục `fixture/` lưu các ảnh kiểm tra ba chế độ so sánh. Các ảnh lưu bên ngoài Git.
 
+## Nghiệm thu lại sau tích hợp bản sửa review
+
+- Nền PR #38 được cập nhật lên `010c907`; năm commit UC ban đầu giữ nguyên. PR #39 đặt V11. Bản tích hợp chỉ dùng V8–V10.
+- Đã chạy lại toàn bộ 302 ca backend, 82 tích hợp PostgreSQL, 75 frontend, TypeScript và production build. Toàn bộ 12 dòng quy tắc giữ kết quả **PASS** trong phạm vi đã kiểm.
+- Chromium chạy ứng dụng thật ở 1440, 768 và 390 px. Kịch bản mở bảng lịch sử và Audit với focus bàn phím, xác minh cuộn ngang ở 768 và 390 px, so sánh hai vùng qua hai mốc, xem tooltip và đối chiếu từng dòng CSV theo vùng–ngày. Năm bản ghi nhập tay là fixture, tách khỏi kết quả TechJobs thật đã ghi trong DevLog cũ.
+- Ảnh mới nằm ở thư mục bằng chứng `admin-uc-final-evidence/real/`. Thư mục `candidate/` lưu bố cục nguồn LMI và thẻ gợi ý. Thư mục `fixture/` lưu các chế độ so sánh bằng phản hồi giả lập.
+- [DevLog giao bản tích hợp](../devlogs/2026-12-20-admin-uc-final-delivery.md) và [DevLog xử lý review PR #38](../devlogs/2026-12-20-pr38-market-evidence-review.md).
+
 ## Bản nháp PR
 
 **Tiêu đề đề xuất** · `feat(admin): hoàn thiện UC-26, UC-27, UC-30 và UC-31`
