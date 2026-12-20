@@ -131,11 +131,11 @@ export const CvSkillExtractor: React.FC<CvSkillExtractorProps> = ({
   };
 
   return (
-    <section className={styles.sectionCard} aria-labelledby="uc10-cv-extract-heading">
+    <section className={styles.sectionCard} aria-labelledby="cv-extract-heading">
       <div className={styles.sectionHeader}>
         <div>
-          <h2 id="uc10-cv-extract-heading" className={styles.sectionTitle}>
-            Trích xuất kỹ năng từ CV (UC-10)
+          <h2 id="cv-extract-heading" className={styles.sectionTitle}>
+            Trích xuất kỹ năng từ CV
           </h2>
           <p className={styles.sectionSubtitle}>
             Tải tệp CV tạm thời (.pdf, .docx, .txt tối đa 5 MB) hoặc dán nội dung văn bản để nhận diện kỹ năng và xác nhận trước khi lưu.

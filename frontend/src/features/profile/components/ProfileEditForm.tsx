@@ -298,7 +298,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
 
         <div className={styles.fieldGroup}>
           <label htmlFor="profile-priority" className={styles.label}>
-            Ưu tiên gợi ý nghề nghiệp (UC-11)
+            Ưu tiên gợi ý nghề nghiệp
           </label>
           <select
             id="profile-priority"

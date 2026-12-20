@@ -96,7 +96,7 @@ export default function ModerationPage() {
         <div className={styles.page}>
             <div className={styles.pageHeader}>
                 <div>
-                    <h1 className={styles.pageTitle}>Kiểm duyệt doanh nghiệp &amp; tin tuyển dụng (UC-28)</h1>
+                    <h1 className={styles.pageTitle}>Kiểm duyệt doanh nghiệp &amp; tin tuyển dụng</h1>
                     <p className={styles.pageSubtitle}>
                         Xem xét, chấp thuận, yêu cầu bổ sung, từ chối hoặc tạm ẩn hồ sơ doanh nghiệp và tin tuyển dụng trước khi công khai.
                     </p>
