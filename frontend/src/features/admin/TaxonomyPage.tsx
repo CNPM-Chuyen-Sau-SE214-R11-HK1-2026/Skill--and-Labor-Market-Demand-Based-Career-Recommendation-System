@@ -97,18 +97,20 @@ export default function TaxonomyPage() {
 
     return (
         <div className={styles.page}>
-            <header className={styles.heading}><h1>Nghề nghiệp & kỹ năng</h1></header>
+            <header className={styles.heading}><h1>Nghề nghiệp & kỹ năng</h1><p>Quản lý danh mục nghề chuẩn, kỹ năng và liên kết kỹ năng theo nghề.</p></header>
             <section className={styles.panel} aria-label="Danh mục chuẩn hóa">
                 <div className={styles.toolbar}>
+                    <div className={styles.segmented} role="group" aria-label="Loại danh mục">
                     {(['occupation', 'skill'] as const).map(value => (
-                        <button key={value} type="button" className={kind === value ? styles.button : styles.secondary}
+                        <button key={value} type="button"
                             aria-pressed={kind === value}
                             onClick={() => { if (value !== kind) { setFilters({ routeKey: '', query: '', page: 0 }); setSearchParams(value === 'skill' ? { tab: 'skills' } : {}); setMessage(''); } }}>
                             {value === 'occupation' ? 'Nghề nghiệp' : 'Kỹ năng'}
                         </button>
                     ))}
+                    </div>
                     <label className={styles.field}>Tìm kiếm
-                        <input value={query} onChange={e => { setFilters({ routeKey, query: e.target.value, page: 0 }); }} />
+                        <input type="search" value={query} placeholder={kind === 'occupation' ? 'VD: Data Engineer hoặc SOC-15-2052' : 'VD: Python hoặc SQL'} onChange={e => { setFilters({ routeKey, query: e.target.value, page: 0 }); }} />
                     </label>
                     <button type="button" className={styles.secondary}
                         onClick={() => setVersion(v => v + 1)}>Tải lại</button>
@@ -123,11 +125,11 @@ export default function TaxonomyPage() {
                     <>
                         <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bảng danh mục">
                             <table className={styles.table}>
-                                <thead><tr><th>Mã</th><th>Tên</th><th>Nhóm</th><th>Thao tác</th></tr></thead>
+                                <thead><tr><th>Mã</th><th>Tên</th><th>Nhóm</th><th className={styles.actionsCell}>Thao tác</th></tr></thead>
                                 <tbody>{rows.map(row => (
                                     <tr key={row.id}>
-                                        <td>{row.code}</td><td>{row.label}</td><td>{row.group ?? '—'}</td>
-                                        <td><div className={styles.actions}>
+                                        <td className={styles.code}>{row.code}</td><td><strong>{row.label}</strong></td><td className={styles.mutedCell}>{row.group ?? '—'}</td>
+                                        <td className={styles.actionsCell}><div className={styles.rowActions}>
                                             <ActionButton tone="edit"
                                                 onClick={() => { setMessage(''); setEdit({ kind, row }); }}>Sửa</ActionButton>
                                             {kind === 'occupation' && (

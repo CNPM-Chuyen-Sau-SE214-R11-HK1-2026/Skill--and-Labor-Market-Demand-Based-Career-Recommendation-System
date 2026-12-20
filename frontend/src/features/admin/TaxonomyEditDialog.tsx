@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Select } from '../../components/common/Select';
 import type { FormEvent } from 'react';
 import { adminApi, adminError } from './adminApi';
 import type { CatalogItem, CatalogOption, SkillInput } from './model';
@@ -173,12 +174,7 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
                         <label className={styles.field}>Mô tả
                             <textarea value={draft.description} onChange={e => field('description', e.target.value)} />
                         </label>
-                        <label className={styles.field}>{isOccupation ? 'Nhóm nghề' : 'Danh mục kỹ năng'}
-                            <select value={draft.groupId} onChange={e => field('groupId', e.target.value)}>
-                                <option value="">Không phân nhóm</option>
-                                {options.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
-                            </select>
-                        </label>
+                        <Select className={styles.field} label={isOccupation ? 'Nhóm nghề' : 'Danh mục kỹ năng'} value={String(draft.groupId)} onChange={value => field('groupId', value)} options={[{ value: '', label: 'Không phân nhóm' }, ...options.map(option => ({ value: String(option.id), label: option.name }))]} />
                         {isOccupation ? (
                             <>
                                 <label className={styles.field}>Ngành
@@ -194,13 +190,7 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
                                 </label>
                             </>
                         ) : (
-                            <label className={styles.field}>Loại kỹ năng
-                                <select value={draft.skillType} onChange={e => field('skillType', e.target.value as SkillInput['skillType'])}>
-                                    {Object.entries(skillTypes).map(([value, label]) => (
-                                        <option key={value} value={value}>{label}</option>
-                                    ))}
-                                </select>
-                            </label>
+                            <Select className={styles.field} label="Loại kỹ năng" value={draft.skillType} onChange={value => field('skillType', value as SkillInput['skillType'])} options={Object.entries(skillTypes).map(([value, label]) => ({ value, label }))} />
                         )}
                     </fieldset>
                 )}

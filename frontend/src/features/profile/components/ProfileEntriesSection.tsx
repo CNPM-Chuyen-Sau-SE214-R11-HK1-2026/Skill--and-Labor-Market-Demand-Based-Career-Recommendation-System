@@ -14,6 +14,7 @@ import type {
 } from '../types/profile.types';
 import { PROFILE_ENTRY_TYPE_OPTIONS } from '../types/profile.types';
 import styles from './ProfileExtras.module.css';
+import { Select } from '../../../components/common/Select';
 
 interface ProfileEntriesSectionProps {
   onNotify: (type: 'success' | 'error' | 'info', message: string) => void;
@@ -194,17 +195,9 @@ export const ProfileEntriesSection: React.FC<ProfileEntriesSectionProps> = ({ on
           {formError && <div className={`${styles.errorText} ${styles.fieldFull}`}>{formError}</div>}
 
           <div className={styles.field}>
-            <label className={styles.label} htmlFor="entry-type">Loại mục *</label>
-            <select
-              id="entry-type"
-              className={styles.select}
-              value={form.entryType}
-              onChange={(e) => setForm((p) => ({ ...p, entryType: e.target.value as ProfileEntryType }))}
-            >
-              {PROFILE_ENTRY_TYPE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
+            <Select id="entry-type" label="Loại mục *" value={form.entryType}
+              onChange={(next) => setForm((p) => ({ ...p, entryType: next as ProfileEntryType }))}
+              options={PROFILE_ENTRY_TYPE_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))} />
           </div>
 
           <div className={styles.field}>

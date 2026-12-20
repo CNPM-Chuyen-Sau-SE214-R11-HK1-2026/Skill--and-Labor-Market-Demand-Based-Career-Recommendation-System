@@ -58,6 +58,7 @@ import {
   SingleSelectCombobox,
 } from './ProfileCombobox';
 import styles from './ProfileEditForm.module.css';
+import { Select } from '../../../components/common/Select';
 
 export interface ProfileEditFormProps {
   profile: CandidateProfile | null;
@@ -788,21 +789,9 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
         </div>
 
         <div className={styles.fieldGroup}>
-          <label htmlFor="profile-workmode" className={styles.label}>
-            Chế độ làm việc mong muốn
-          </label>
-          <select
-            id="profile-workmode"
-            className={styles.select}
-            value={values.workMode}
-            onChange={(e) => updateField('workMode', e.target.value as WorkMode)}
-          >
-            {WORK_MODE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <Select id="profile-workmode" label="Chế độ làm việc mong muốn" value={values.workMode}
+            onChange={(next) => updateField('workMode', next as WorkMode)}
+            options={WORK_MODE_OPTIONS.map((option) => ({ value: option.value, label: option.label }))} />
         </div>
       </div>
 
@@ -1119,23 +1108,9 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
           Mục tiêu &amp; ưu tiên gợi ý
         </h3>
         <div className={styles.fieldGroup}>
-          <label htmlFor="profile-priority" className={styles.label}>
-            Ưu tiên gợi ý nghề nghiệp
-          </label>
-          <select
-            id="profile-priority"
-            className={styles.input}
-            value={values.recommendationPriority ?? 'BALANCED'}
-            onChange={(e) =>
-              updateField('recommendationPriority', e.target.value as RecommendationPriority)
-            }
-          >
-            {RECOMMENDATION_PRIORITY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+          <Select id="profile-priority" label="Ưu tiên gợi ý nghề nghiệp" value={values.recommendationPriority ?? 'BALANCED'}
+            onChange={(next) => updateField('recommendationPriority', next as RecommendationPriority)}
+            options={RECOMMENDATION_PRIORITY_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))} />
         </div>
 
         <div className={styles.fieldGroup}>

@@ -12,7 +12,7 @@
   flex-direction: column;
 }
 
-.layoutWrapper { --color-primary:#075fcb;--color-primary-hover:#064da8;--color-bg:#f6f9fe;--color-border:#dce6f2;--color-text-main:#102947;--color-text-muted:#526981;--radius-lg:16px;--radius-md:9px;background:#edf3fb;padding:10px;gap:12px;color:var(--color-text-main); }
+.layoutWrapper { background:var(--color-canvas);padding:10px;gap:12px;color:var(--color-text-main); }
 
 .layoutWrapper :is(a, button, input, select, textarea, summary):focus-visible {
   outline: 3px solid var(--color-primary);

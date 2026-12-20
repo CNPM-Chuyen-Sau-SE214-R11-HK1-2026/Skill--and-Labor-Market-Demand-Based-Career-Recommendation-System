@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { formatDateTimeVi } from '../../utils/formatters';
 import { Link } from 'react-router-dom';
 import { adminApi, type AdminDataQuality, type AggregateCount, type QualityIssue } from './adminApi';
 import { ActionButton, OperationNotice } from './AdminActions';
@@ -14,7 +15,7 @@ const issues = [
 const skillTypes: Record<string, string> = { TECHNICAL: 'Kỹ thuật', SOFT: 'Kỹ năng mềm', DOMAIN: 'Chuyên ngành' };
 
 function Distribution({ title, rows, skills = false }: { title: string; rows: AggregateCount[]; skills?: boolean }) {
-    return <section>
+    return <section className={styles.qualityCard}>
         <h3>{title}</h3>
         {rows.length ? <dl className={styles.auditDetails}>{rows.map(row => <div key={row.code ?? 'ungrouped'} className={styles.distributionRow}>
             <dt>{(skills && row.code ? skillTypes[row.code] ?? row.label : row.label) ?? 'Chưa phân nhóm'}</dt>
@@ -45,27 +46,30 @@ export default function DataQualityPage() {
             </div>
             {summary.loading && <p role="status">Đang tính chỉ số…</p>}
             {summary.error && <OperationNotice tone="error">{summary.error}</OperationNotice>}
-            <div className={styles.settingsFields}>{issues.map(item => <ActionButton key={item.code}
-                tone={issue === item.code ? 'primary' : 'neutral'} aria-pressed={issue === item.code} onClick={() => choose(item.code)}>
-                {item.label} · {count(item.field)}
-            </ActionButton>)}</div>
+            <div className={styles.segmented} role="group" aria-label="Loại vấn đề">{issues.map(item => <button type="button" key={item.code}
+                aria-pressed={issue === item.code} onClick={() => choose(item.code)}>
+                {item.label} <span className={styles.segmentCount}>{count(item.field)}</span>
+            </button>)}</div>
             {summary.data && <>
-                <div className={styles.settingsFields}>
+                <div className={styles.qualityGrid}>
                     <Distribution title="Nghề theo nhóm" rows={summary.data.occupationGroups} />
                     <Distribution title="Kỹ năng theo loại" rows={summary.data.skillTypes} skills />
+                    <section className={styles.qualityCard}>
+                        <h3>Độ phủ thời gian LMI</h3>
+                        {summary.data.oldestSnapshot && summary.data.newestSnapshot ? <>
+                            <p className={styles.qualityFigure}>{marketNumber(summary.data.lmiRecords)} <small>bản ghi</small></p>
+                            <p className={styles.muted}>Từ {snapshotLabel(summary.data.oldestSnapshot)} đến {snapshotLabel(summary.data.newestSnapshot)}</p>
+                        </> : <p>Chưa có bản ghi LMI.</p>}
+                    </section>
                 </div>
-                <h3>Độ phủ thời gian của LMI</h3>
-                <p>{summary.data.oldestSnapshot && summary.data.newestSnapshot
-                    ? `${marketNumber(summary.data.lmiRecords)} bản ghi từ ${snapshotLabel(summary.data.oldestSnapshot)} đến ${snapshotLabel(summary.data.newestSnapshot)}.`
-                    : 'Chưa có bản ghi LMI.'}</p>
-                <p className={styles.muted}>Tính lúc {new Date(summary.data.generatedAt).toLocaleString('vi-VN')}.</p>
+                <p className={`${styles.muted} ${styles.qualityStamp}`}>Tính lúc {formatDateTimeVi(summary.data.generatedAt)}.</p>
             </>}
         </section>
         <section className={styles.panel} aria-labelledby="quality-issue-heading">
             <h2 id="quality-issue-heading" className={styles.sectionTitle}>{issues.find(item => item.code === issue)?.label}</h2>
-            <form className={styles.toolbar} onSubmit={e => { e.preventDefault(); setQuery(draft.trim()); setPage(0); }}>
+            <form className={`${styles.toolbar} ${styles.searchBar}`} onSubmit={e => { e.preventDefault(); setQuery(draft.trim()); setPage(0); }}>
                 <label className={styles.field}>Tên hoặc mã
-                    <input type="search" maxLength={200} value={draft} onChange={e => setDraft(e.target.value)} />
+                    <input type="search" maxLength={200} placeholder="VD: Backend Engineer hoặc SOC-15-1254" value={draft} onChange={e => setDraft(e.target.value)} />
                 </label>
                 <ActionButton type="submit">Tìm</ActionButton>
             </form>
@@ -73,11 +77,11 @@ export default function DataQualityPage() {
             {detail.error && <OperationNotice tone="error">{detail.error} <ActionButton tone="neutral" onClick={detail.retry}>Thử lại</ActionButton></OperationNotice>}
             {detail.data && <>
                 {detail.data.content.length === 0 ? <p role="status">Không có mục phù hợp.</p> : <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bảng mục cần bổ sung">
-                    <table className={styles.table}><thead><tr><th scope="col">Mã</th><th scope="col">Tên</th><th scope="col">Thao tác</th></tr></thead>
+                    <table className={styles.table}><thead><tr><th scope="col">Mã</th><th scope="col">Tên</th><th scope="col" className={styles.actionsCell}>Thao tác</th></tr></thead>
                         <tbody>{detail.data.content.map(item => {
                             const params = new URLSearchParams({ q: item.code });
                             if (issue === 'SKILL_WITHOUT_OCCUPATIONS') params.set('tab', 'skills');
-                            return <tr key={item.id}><td>{item.code}</td><td>{item.label}</td><td>
+                            return <tr key={item.id}><td className={styles.code}>{item.code}</td><td><strong>{item.label}</strong></td><td className={styles.actionsCell}>
                                 {issue === 'OCCUPATION_WITHOUT_LMI'
                                     ? <Link className={styles.textButton} to="/admin/lmi?tab=import">Nhập LMI</Link>
                                     : issue === 'SKILL_WITHOUT_OCCUPATIONS'

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from '../../../components/common/Button';
+import { FileDropzone } from '../../../components/common/FileDropzone';
 import {
   confirmExtractedSkills,
   extractProfileErrorMessage,
@@ -12,6 +13,7 @@ import type {
 } from '../types/profile.types';
 import { PROFICIENCY_LEVEL_OPTIONS } from '../types/profile.types';
 import styles from './ProfileExtras.module.css';
+import { Select } from '../../../components/common/Select';
 
 interface CvSkillExtractorProps {
   onSkillsSaved: () => Promise<void>;
@@ -150,33 +152,38 @@ export const CvSkillExtractor: React.FC<CvSkillExtractorProps> = ({
       {error && <div className={styles.errorText}>{error}</div>}
 
       <div className={styles.extractGrid}>
-        <div className={styles.fileDrop}>
-          <label className={styles.label} htmlFor="cv-extract-file">
-            Cách 1: Chọn tệp CV (.pdf, .docx, .txt)
-          </label>
-          <input
-            id="cv-extract-file"
-            type="file"
-            accept=".pdf,.docx,.txt"
-            onChange={(e) => setCvFile(e.target.files?.[0] ?? null)}
-          />
+        <div className={styles.method}>
+          <div className={styles.methodHead}>
+            <span className={styles.methodStep}>1</span>
+            <span><strong>Tải tệp CV</strong><small>PDF, DOCX hoặc TXT, tối đa 5 MB</small></span>
+          </div>
+          <div className={styles.methodBody}>
+            <FileDropzone kinds={['pdf', 'docx', 'txt']} maxBytes={5 * 1024 * 1024} file={cvFile}
+              onFile={setCvFile} onError={problem => { if (problem) setCvFile(null); }}
+              disabled={isExtracting} label="Chọn tệp CV" />
+          </div>
           <Button type="button" onClick={() => void handleExtractFile()} disabled={isExtracting || !cvFile}>
             {isExtracting ? 'Đang phân tích...' : 'Trích xuất từ tệp'}
           </Button>
         </div>
 
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="cv-extract-text">
-            Cách 2: Dán nội dung văn bản CV
-          </label>
-          <textarea
-            id="cv-extract-text"
-            className={styles.textarea}
-            placeholder="Dán phần kỹ năng, kinh nghiệm hoặc mô tả dự án từ CV của bạn..."
-            value={cvText}
-            onChange={(e) => setCvText(e.target.value)}
-          />
-          <Button type="button" variant="outline" onClick={() => void handleExtractText()} disabled={isExtracting || !cvText.trim()}>
+        <div className={styles.method}>
+          <div className={styles.methodHead}>
+            <span className={styles.methodStep}>2</span>
+            <span><strong>Dán nội dung CV</strong><small>Phần kỹ năng, kinh nghiệm hoặc dự án</small></span>
+          </div>
+          <div className={styles.methodBody}>
+            <label className={styles.srOnly} htmlFor="cv-extract-text">Nội dung văn bản CV</label>
+            <textarea
+              id="cv-extract-text"
+              className={`${styles.textarea} ${styles.methodText}`}
+              placeholder="Dán phần kỹ năng, kinh nghiệm hoặc mô tả dự án từ CV của bạn..."
+              value={cvText}
+              maxLength={50000}
+              onChange={(e) => setCvText(e.target.value)}
+            />
+          </div>
+          <Button type="button" onClick={() => void handleExtractText()} disabled={isExtracting || !cvText.trim()}>
             {isExtracting ? 'Đang phân tích...' : 'Trích xuất từ văn bản'}
           </Button>
         </div>
@@ -224,23 +231,16 @@ export const CvSkillExtractor: React.FC<CvSkillExtractorProps> = ({
                     <td>{row.categoryName ?? '—'}</td>
                     <td>{row.alreadyAdded ? 'Đã có trong hồ sơ' : 'Mới'}</td>
                     <td>
-                      <select
-                        className={styles.select}
+                      <Select className={styles.levelSelect} label={`Mức thành thạo của ${row.skillName}`} hideLabel
                         value={row.proficiencyLevel}
-                        onChange={(e) =>
+                        onChange={(next) =>
                           setRows((prev) =>
                             prev.map((r, i) =>
-                              i === idx ? { ...r, proficiencyLevel: e.target.value as ProficiencyLevel } : r
+                              i === idx ? { ...r, proficiencyLevel: next as ProficiencyLevel } : r
                             )
                           )
                         }
-                      >
-                        {PROFICIENCY_LEVEL_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.shortLabel}
-                          </option>
-                        ))}
-                      </select>
+                        options={PROFICIENCY_LEVEL_OPTIONS.map((opt) => ({ value: opt.value, label: opt.shortLabel }))} />
                     </td>
                     <td>
                       <input

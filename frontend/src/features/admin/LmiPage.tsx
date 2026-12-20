@@ -31,10 +31,10 @@ export default function LmiPage() {
                 ? <p>Các lô đã nhập thành công từ nhật ký hệ thống.</p>
                 : importing && <p>Nạp theo lô tối đa 500 bản ghi. Máy chủ kiểm tra và cập nhật nguyên tử theo nghề, khu vực, ngày thống kê.</p>}
         </header>
-        <nav className={styles.toolbar} aria-label="Quản lý dữ liệu thị trường">
-            <Link to="/admin/lmi" className={list ? styles.button : styles.secondary} aria-current={list ? 'page' : undefined}>Danh sách dữ liệu</Link>
-            <Link to="/admin/lmi?tab=import" className={importing ? styles.button : styles.secondary} aria-current={importing ? 'page' : undefined}>Nhập dữ liệu</Link>
-            <Link to="/admin/lmi?tab=history" className={history ? styles.button : styles.secondary} aria-current={history ? 'page' : undefined}>Lịch sử nhập</Link>
+        <nav className={`${styles.segmented} ${styles.pageNav}`} aria-label="Quản lý dữ liệu thị trường">
+            <Link to="/admin/lmi" aria-current={list ? 'page' : undefined}>Danh sách dữ liệu</Link>
+            <Link to="/admin/lmi?tab=import" aria-current={importing ? 'page' : undefined}>Nhập dữ liệu</Link>
+            <Link to="/admin/lmi?tab=history" aria-current={history ? 'page' : undefined}>Lịch sử nhập</Link>
         </nav>
         {list && <LmiRecords />}
         <div hidden={!importing}><LmiImport active={importing} /></div>

@@ -1,0 +1,33 @@
+.root { position: relative; display: grid; gap: .35rem; min-width: 0; }
+.label { font-size: .875rem; font-weight: 600; color: var(--color-text-main); }
+.control { position: relative; display: flex; align-items: center; min-height: 42px; border: 1px solid var(--color-border-strong, var(--color-border)); border-radius: var(--radius-md); background: var(--color-surface); }
+.control:focus-within { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-focus-ring); }
+.control[data-invalid] { border-color: var(--color-error-border); }
+.control .input { flex: 1; min-width: 0; min-height: 40px; padding: 0 .75rem; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--color-text-main); font: inherit; font-size: .9rem; font-variant-numeric: tabular-nums; outline: none; }
+.control .calendar { display: grid; place-items: center; width: 38px; min-width: 38px !important; height: 38px; min-height: 38px !important; margin-right: 2px; padding: 0 !important; border: 0 !important; border-radius: var(--radius-md) !important; background: transparent !important; color: var(--color-text-muted); cursor: pointer; transform: none !important; }
+.control .calendar:hover:not(:disabled) { background: var(--color-primary-light) !important; color: var(--color-primary); }
+.calendar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.error { font-size: .8rem; color: var(--color-error-text); }
+.control[data-open] { border-color: var(--color-primary); }
+
+/* Calendar popover */
+.popover { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: 288px; padding: 12px; box-sizing: border-box; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); box-shadow: 0 16px 36px rgb(16 41 71 / 16%); }
+.popHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.popHead strong { color: var(--color-text-main); font-size: .92rem; font-weight: 700; }
+.popover .navButton { display: grid; place-items: center; width: 32px; min-width: 32px !important; height: 32px; min-height: 32px !important; padding: 0 !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; color: var(--color-text-muted); cursor: pointer; transform: none !important; box-shadow: none !important; }
+.popover .navButton:hover:not(:disabled) { background: var(--color-primary-light) !important; color: var(--color-primary); }
+.popover .navButton:disabled { opacity: .35; cursor: not-allowed; }
+.navButton svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.weekdays, .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.weekdays span { padding: 4px 0; color: var(--color-text-muted); font-size: .72rem; font-weight: 650; text-align: center; }
+.popover .day { height: 34px; min-height: 34px !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; color: var(--color-text-main); font: inherit; font-size: .85rem; font-variant-numeric: tabular-nums; cursor: pointer; transform: none !important; box-shadow: none !important; }
+.popover .day[data-outside] { color: var(--color-text-muted); opacity: .55; }
+.popover .day:hover:not(:disabled):not([aria-selected='true']) { background: var(--color-primary-light) !important; color: var(--color-primary); }
+.popover .day[data-today] { box-shadow: inset 0 0 0 1px var(--color-primary) !important; font-weight: 700; }
+.popover .day[aria-selected='true'] { background: var(--color-primary-fill) !important; color: var(--color-on-primary-fill); font-weight: 700; }
+.popover .day:disabled { color: var(--color-text-muted); opacity: .3; text-decoration: line-through; cursor: not-allowed; }
+.popover .day:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.popFoot { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--color-border); }
+.popover .footButton { min-height: 30px !important; padding: 0 10px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; color: var(--color-primary); font: inherit; font-size: .82rem; font-weight: 650; cursor: pointer; transform: none !important; box-shadow: none !important; }
+.popover .footButton:hover:not(:disabled) { background: var(--color-primary-light) !important; }
+.popover .footButton:disabled { color: var(--color-text-muted); opacity: .5; cursor: not-allowed; }

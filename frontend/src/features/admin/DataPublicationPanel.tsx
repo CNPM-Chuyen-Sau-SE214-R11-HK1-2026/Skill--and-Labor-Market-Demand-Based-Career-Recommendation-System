@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatDateTimeVi } from '../../utils/formatters';
 import { apiClient } from '../../api/client';
 import { adminError } from './adminApi';
 import { regionLabel, snapshotLabel } from './marketLabels';
@@ -111,7 +112,7 @@ export default function DataPublicationPanel({ ids, open }: { ids: number[]; ope
         <h3>Lịch sử xuất bản</h3>
         {history?.length === 0 && <p>Chưa có lượt xuất bản.</p>}
         {history?.map(item => <article key={item.id}>
-            <p>Lượt {item.id} · {item.item_count} bản ghi · {item.actor_label} · {new Date(item.published_at).toLocaleString('vi-VN')}
+            <p>Lượt {item.id} · {item.item_count} bản ghi · {item.actor_label} · {formatDateTimeVi(item.published_at)}
                 {item.rolled_back_at ? ' · Đã hoàn tác' : item.source_stale ? ' · Nguồn cập nhật lỗi, đang giữ bản đã xuất bản' : ''}</p>
             <p>{item.evidence}</p>
             <div className={styles.actions}>

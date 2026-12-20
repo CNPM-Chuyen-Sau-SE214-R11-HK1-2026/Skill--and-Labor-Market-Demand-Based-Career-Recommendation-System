@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Select } from '../../components/common/Select';
+import { DateInput } from '../../components/common/DateInput';
 import { adminApi, adminError } from './adminApi';
 import type { AuditEvent } from './adminApi';
 import { actionLabel, auditActions, auditDateBounds, auditTargets, targetLabel } from './auditLabels';
@@ -43,13 +45,13 @@ export function AuditLog({ fixedAction }: { fixedAction?: string }) {
     return <>
         <section className={styles.panel} aria-label="Bộ lọc nhật ký">
             <div className={`${styles.toolbar} ${styles.auditFilters}`}>
-                <label className={styles.field}>Người thực hiện<input value={actor} onChange={e => { setActor(e.target.value); setPage(0); }} placeholder="Email hoặc admin#ID trong nhật ký" /></label>
-                {!fixedAction && <label className={styles.field}>Hành động<select value={action} onChange={e => { setAction(e.target.value); setPage(0); }}><option value="">Tất cả hành động</option>{auditActions.map(x => <option key={x} value={x}>{actionLabel(x)}</option>)}</select></label>}
-                {!fixedAction && <label className={styles.field}>Loại đối tượng<select value={targetType} onChange={e => { setTargetType(e.target.value); setPage(0); }}><option value="">Tất cả đối tượng</option>{auditTargets.map(type => <option key={type} value={type}>{targetLabel(type)}</option>)}</select></label>}
-                {!fixedAction && <label className={styles.field}>Mã đối tượng<input value={targetId} maxLength={80} onChange={e => { setTargetId(e.target.value); setPage(0); }} /></label>}
-                <label className={styles.field}>Từ ngày<input type="date" aria-invalid={Boolean(bounds.error)} value={from} onChange={e=>{setFrom(e.target.value);setPage(0);}} /></label>
-                <label className={styles.field}>Đến ngày<input type="date" aria-invalid={Boolean(bounds.error)} value={to} onChange={e=>{setTo(e.target.value);setPage(0);}} /></label>
-                {!fixedAction && <label className={styles.field}>Kết quả<select value={outcome} onChange={e=>{setOutcome(e.target.value);setPage(0);}}><option value="">Tất cả kết quả</option><option value="SUCCESS">Thành công</option></select></label>}
+                <label className={styles.field}>Người thực hiện<input value={actor} onChange={e => { setActor(e.target.value); setPage(0); }} placeholder="VD: admin@gmail.com hoặc admin#1" /></label>
+                {!fixedAction && <Select className={styles.field} label="Hành động" value={action} onChange={value => { setAction(value); setPage(0); }} options={[{ value: '', label: 'Tất cả hành động' }, ...auditActions.map(x => ({ value: x, label: actionLabel(x) }))]} />}
+                {!fixedAction && <Select className={styles.field} label="Loại đối tượng" value={targetType} onChange={value => { setTargetType(value); setPage(0); }} options={[{ value: '', label: 'Tất cả đối tượng' }, ...auditTargets.map(type => ({ value: type, label: targetLabel(type) }))]} />}
+                {!fixedAction && <label className={styles.field}>Mã đối tượng<input placeholder="VD: 12" value={targetId} maxLength={80} onChange={e => { setTargetId(e.target.value); setPage(0); }} /></label>}
+                <DateInput label="Từ ngày" value={from} max={to || undefined} onChange={value => { setFrom(value); setPage(0); }} />
+                <DateInput label="Đến ngày" value={to} min={from || undefined} onChange={value => { setTo(value); setPage(0); }} />
+                {!fixedAction && <Select className={styles.field} label="Kết quả" value={outcome} onChange={value => { setOutcome(value); setPage(0); }} options={[{ value: '', label: 'Tất cả kết quả' }, { value: 'SUCCESS', label: 'Thành công' }]} />}
                 <button className={styles.secondary} type="button" disabled={loading || Boolean(bounds.error)} onClick={() => setAttempt(x => x + 1)}>Làm mới</button>
             </div>
             {bounds.error && <p className={styles.error} role="alert">{bounds.error}</p>}
@@ -60,14 +62,14 @@ export function AuditLog({ fixedAction }: { fixedAction?: string }) {
                 <p className={styles.muted}>{total.toLocaleString('vi-VN')} sự kiện</p>
                 <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bảng nhật ký hệ thống">
                     <table className={`${styles.table} ${styles.auditTable}`}>
-                        <thead><tr><th scope="col">Thời gian</th><th scope="col">Người thực hiện</th><th scope="col">Hành động</th><th scope="col">Đối tượng</th><th scope="col">Kết quả</th><th scope="col">Chi tiết</th></tr></thead>
+                        <thead><tr><th scope="col">Thời gian</th><th scope="col">Người thực hiện</th><th scope="col">Hành động</th><th scope="col">Đối tượng</th><th scope="col" className={styles.center}>Kết quả</th><th scope="col" className={styles.actionsCell}>Chi tiết</th></tr></thead>
                         <tbody>{events.map(event => <tr key={event.id}>
-                            <td><AuditTime value={event.occurredAt} /></td>
+                            <td className={styles.nowrap}><AuditTime value={event.occurredAt} /></td>
                             <td>{event.actorLabel}</td>
                             <td><AuditAction code={event.actionCode} /></td>
                             <td>{auditTarget(event)}</td>
-                            <td><AuditOutcome event={event} /></td>
-                            <td><button type="button" className={styles.secondary} aria-label={`Xem chi tiết sự kiện #${event.id}`}
+                            <td className={styles.center}><AuditOutcome event={event} /></td>
+                            <td className={styles.actionsCell}><button type="button" aria-label={`Xem chi tiết sự kiện #${event.id}`}
                                 onClick={() => setSelected(event)}>Xem</button></td>
                         </tr>)}</tbody>
                     </table>
@@ -81,7 +83,7 @@ export function AuditLog({ fixedAction }: { fixedAction?: string }) {
 
 export default function AuditPage() {
     return <div className={styles.page}>
-        <header className={styles.heading}><h1>Nhật ký hệ thống</h1></header>
+        <header className={styles.heading}><h1>Nhật ký hệ thống</h1><p>Tra cứu thao tác quản trị theo người thực hiện, hành động, đối tượng và thời gian.</p></header>
         <AuditLog />
     </div>;
 }

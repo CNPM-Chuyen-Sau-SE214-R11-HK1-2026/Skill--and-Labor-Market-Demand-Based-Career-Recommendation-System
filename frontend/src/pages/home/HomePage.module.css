@@ -113,23 +113,18 @@
   color: var(--color-text-main);
 }
 
-.searchBox select {
-  border: 0;
+.searchGroup {
+  flex: 0 0 210px;
+  min-width: 0;
   border-left: 1px solid var(--color-border);
-  background-color: transparent;
-  padding: 10px 2.5rem 10px 12px;
-  font-size: 14px;
-  color: var(--color-text-muted);
-  font-weight: 600;
-  min-height: 44px;
-  max-width: 210px;
-  cursor: pointer;
 }
 
-:global([data-theme='dark'][data-candidate-theme]) .searchBox select {
-  background-color: transparent;
-  border-left-color: var(--color-border);
-  color: var(--color-text-muted);
+/* The shared combobox sits inside the search pill: drop its own frame. */
+.searchGroup [class*='controlWrap'],
+.searchGroup [class*='controlWrap']:focus-within {
+  border-color: transparent;
+  box-shadow: none;
+  background: transparent;
 }
 
 .searchSubmit {
@@ -889,10 +884,10 @@
     align-items: stretch;
   }
 
-  .searchBox select {
+  .searchGroup {
+    flex-basis: auto;
     border-left: 0;
     border-top: 1px solid var(--color-border);
-    max-width: none;
   }
 
   .searchSubmit {

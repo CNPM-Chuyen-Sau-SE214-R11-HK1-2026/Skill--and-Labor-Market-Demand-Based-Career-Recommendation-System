@@ -75,3 +75,12 @@
 .cardLink:hover { border-color: var(--color-primary); text-decoration: none; }
 .savedFooter { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .6rem; border-top: 1px solid var(--color-border); }
 .savedFooter :global(.career-choice) { min-height: 40px; }
+
+/* Compact page header: title on the left, action on the right */
+.pageHead { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: 1rem 1.25rem; }
+.pageHead h1 { margin: 0; font-size: 1.5rem; }
+.pageHead p { margin: .15rem 0 0; }
+.refreshButton { display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; padding: 0 .9rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-primary); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; }
+.refreshButton:hover:not(:disabled) { border-color: var(--color-primary); background: var(--color-primary-light); }
+.refreshButton:disabled { opacity: .55; cursor: not-allowed; }
+.refreshButton svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

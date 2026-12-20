@@ -7,7 +7,10 @@ import com.cnpm.careerrecommendation.module.lmi.service.AdminLmiReadRepository;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.JpaSort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,6 +25,13 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasRole('ADMIN')")
 @Transactional(readOnly = true)
 public class AdminLmiRecordsController {
+    /** Sortable columns, mapped to fixed JPQL paths so the client never supplies query text. */
+    private static final Map<String, String> SORT_PATHS = Map.of(
+            "occupation", "o.title",
+            "region", "m.region",
+            "snapshotDate", "m.snapshotDate",
+            "demandScore", "m.demandScore",
+            "openJobPostings", "m.openJobPostingsCount");
     private final AdminLmiReadRepository records;
 
     public AdminLmiRecordsController(AdminLmiReadRepository records) {
@@ -33,13 +43,20 @@ public class AdminLmiRecordsController {
             @RequestParam(defaultValue = "") String query,
             @RequestParam(defaultValue = "") String region,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate snapshotDate,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "snapshotDate") String sort, @RequestParam(defaultValue = "desc") String direction) {
         String term = query.trim();
         String area = normalizeRegion(region);
         if (term.length() > 200 || page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
             throw invalidFilter();
         }
-        return PageResponse.from(records.search(term, area, snapshotDate, PageRequest.of(page, size)));
+        String path = SORT_PATHS.get(sort);
+        Sort.Direction order = Sort.Direction.fromOptionalString(direction).orElse(null);
+        if (path == null || order == null) {
+            throw invalidFilter();
+        }
+        Sort ordering = JpaSort.unsafe(order, path).and(JpaSort.unsafe(Sort.Direction.DESC, "m.snapshotDate", "m.id"));
+        return PageResponse.from(records.search(term, area, snapshotDate, PageRequest.of(page, size, ordering)));
     }
 
     @GetMapping("/regions")

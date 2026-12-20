@@ -1,7 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
-import { Footer } from '../components/layout/Footer';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import { SavedOccupationsProvider } from '../features/profile/context/SavedOccupationsContext';
@@ -25,7 +24,7 @@ export function useIsInsideCandidateLayout(): boolean {
 
 /**
  * Primary layout for candidates and public browsing pages.
- * Integrates standard Header, candidate quick navigation, responsive Main content area, and Footer.
+ * Integrates standard Header, candidate quick navigation, and responsive Main content area.
  */
 export const CandidateLayout: React.FC = () => {
   const { token } = useAuth();
@@ -276,7 +275,6 @@ function CandidateShell() {
         </main>
       </div>
       {isCandidate && <ComparisonTray />}
-      <Footer />
     </div>
   );
 }

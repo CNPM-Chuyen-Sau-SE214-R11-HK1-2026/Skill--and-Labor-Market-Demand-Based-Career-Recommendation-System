@@ -30,6 +30,7 @@ import {
   type WheelRow,
 } from './taxonomyWheel';
 import styles from './HomePage.module.css';
+import { Select } from '../../components/common/Select';
 
 function CandidateProfilePreview({ fullName }: { fullName: string }) {
   const profileState = useCandidateProfile();
@@ -271,18 +272,9 @@ export const HomePage: React.FC = () => {
                   placeholder="Tìm theo tên hoặc mã nghề (vd: Backend, Data)..."
                 />
               </div>
-              <select
-                value={selectedGroupId}
-                onChange={(e) => setSelectedGroupId(e.target.value)}
-                aria-label="Lọc theo nhóm nghề"
-              >
-                <option value="">Tất cả nhóm nghề</option>
-                {groups.map((g) => (
-                  <option key={g.id} value={String(g.id)}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
+              <Select className={styles.searchGroup} label="Lọc theo nhóm nghề" hideLabel value={selectedGroupId}
+                onChange={setSelectedGroupId}
+                options={[{ value: '', label: 'Tất cả nhóm nghề' }, ...groups.map((g) => ({ value: String(g.id), label: g.name }))]} />
               <button type="submit" className={styles.searchSubmit}>
                 Khám phá nghề →
               </button>

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Select } from '../../components/common/Select';
 import type { FormEvent } from 'react';
 import { adminApi, adminError } from './adminApi';
 import type { CatalogItem, OccupationSkillMapping, SkillOption } from './model';
@@ -148,13 +149,7 @@ export function OccupationSkillsDialog({ occupation, onClose }: {
                             <fieldset disabled={busy}>
                                 {!editing && (
                                     <div className={styles.field}>
-                                        <label htmlFor={skillInputId}>Kỹ năng</label>
-                                        <select id={skillInputId} required value={skillId} onChange={e => setSkillId(e.target.value)}>
-                                            <option value="">Chọn kỹ năng</option>
-                                            {available.map(skill => (
-                                                <option key={skill.id} value={skill.id}>{skill.name} ({skill.code})</option>
-                                            ))}
-                                        </select>
+                                        <Select id={skillInputId} label="Kỹ năng" placeholder="Chọn kỹ năng" value={skillId} onChange={setSkillId} searchable options={available.map(skill => ({ value: String(skill.id), label: skill.name, subtitle: skill.code }))} />
                                     </div>
                                 )}
                                 <label className={styles.field}>Trọng số (0–1)
@@ -167,7 +162,7 @@ export function OccupationSkillsDialog({ occupation, onClose }: {
                             <div className={styles.actions}>
                                 {editing && <button type="button" className={styles.secondary} disabled={busy}
                                     onClick={() => edit(null)}>Hủy sửa</button>}
-                                <button type="submit" className={styles.button} disabled={busy}>
+                                <button type="submit" className={styles.button} disabled={busy || (!editing && !skillId)}>
                                     {editing ? 'Lưu ánh xạ' : 'Gán kỹ năng'}
                                 </button>
                             </div>

@@ -12,12 +12,15 @@ import styles from '../../../layouts/CandidateTools.module.css';
 export default function SavedOccupationsPage() {
   const { items, isLoading, error, pendingIds, reload } = useSavedOccupations();
   return <div className={`container ${styles.page}`}>
-    <header className={styles.panel}>
-      <h1>Nghề đã lưu</h1>
-      <p className={styles.muted}>Những nghề bạn quan tâm, sắp xếp mới lưu trước.</p>
-      <div className={styles.actions}>
-        <Button variant="outline" disabled={isLoading || pendingIds.size > 0} onClick={reload}>Tải lại danh sách</Button>
+    <header className={`${styles.panel} ${styles.pageHead}`}>
+      <div>
+        <h1>Nghề đã lưu</h1>
+        <p className={styles.muted}>Những nghề bạn quan tâm, sắp xếp mới lưu trước.</p>
       </div>
+      <button type="button" className={styles.refreshButton} disabled={isLoading || pendingIds.size > 0} onClick={reload}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
+        Tải lại
+      </button>
     </header>
     {isLoading ? <LoadingSpinner text="Đang tải nghề đã lưu..." /> : error ?
       <section className={styles.panel}><Alert type="error" message={error} /><Button onClick={reload}>Thử lại</Button></section> :
