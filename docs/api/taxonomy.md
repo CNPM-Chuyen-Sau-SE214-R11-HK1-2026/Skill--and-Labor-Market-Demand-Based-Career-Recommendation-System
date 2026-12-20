@@ -174,7 +174,7 @@ Bộ lọc từ khóa đối chiếu tên, mã nghề hoặc mô tả, không ph
 * **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_PARAMETER` / `INVALID_OCCUPATION_REQUEST`), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `409 Conflict` (`OCCUPATION_CODE_ALREADY_EXISTS`).
 
 ### 3.3. `DELETE /api/v1/admin/occupations/{id}`
-* **Mô tả:** Xóa nghề nghiệp theo `id` (`ON DELETE CASCADE` tự động dọn `occupation_skills`, `market_demand_indicators`, `recommendation_logs`).
+* **Mô tả** · Chỉ xóa nghề chưa được ánh xạ kỹ năng, LMI, lịch sử gợi ý, nghề đã lưu hoặc quan sát nguồn tham chiếu. Trả `409 OCCUPATION_IN_USE` khi nghề đang được dùng.
 * **Phản hồi thành công (`204 No Content`)**.
 * **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_PARAMETER`), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
 
@@ -204,7 +204,7 @@ Bộ lọc từ khóa đối chiếu tên, mã nghề hoặc mô tả, không ph
 * **Mã lỗi dự kiến:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `409 Conflict` (`SKILL_CODE_ALREADY_EXISTS`).
 
 ### 3.7. `DELETE /api/v1/admin/skills/{id}`
-* **Mô tả:** Xóa kỹ năng theo `id` (`ON DELETE CASCADE` dọn `occupation_skills` và `user_skills`).
+* **Mô tả** · Chỉ xóa kỹ năng chưa được nghề, hồ sơ ứng viên hoặc quan sát nguồn tham chiếu. Trả `409 SKILL_IN_USE` khi kỹ năng đang được dùng.
 * **Phản hồi thành công (`204 No Content`)**.
 * **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_PARAMETER`), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
 
@@ -237,6 +237,8 @@ Bộ lọc từ khóa đối chiếu tên, mã nghề hoặc mô tả, không ph
 * **Mã lỗi dự kiến:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
 
 ### 3.12. `DELETE /api/v1/admin/occupations/{id}/skills/{skillId}` *(hỗ trợ alias `?skillId={skillId}` tại `/api/v1/admin/occupations/{id}/skills`)*
+
+Ánh xạ thuộc lượt xuất bản đang hiệu lực trả `409 MAPPING_SOURCE_IN_USE`. Hoàn tác lượt xuất bản theo quy tắc nguồn để gỡ an toàn.
 * **Mô tả:** Gỡ bỏ kỹ năng `{skillId}` khỏi nghề nghiệp `{id}`.
 * **Phản hồi thành công (`204 No Content`)**.
 * **Mã lỗi dự kiến:** `400 Bad Request` (`INVALID_PARAMETER`), `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (nếu nghề nghiệp hoặc ánh xạ không tồn tại).
@@ -252,6 +254,8 @@ Bộ lọc từ khóa đối chiếu tên, mã nghề hoặc mô tả, không ph
 ## 4. Chuỗi thời gian và khu vực LMI công khai (`W5-T3`)
 
 ### 4.1. Lịch sử nhu cầu theo nghề (`GET /api/v1/occupations/{id}/lmi-history`)
+
+Mỗi điểm có thể kèm `marketEvidence` và `updatedAt`, dùng để trình bày nguồn, cửa sổ lấy mẫu, phạm vi, độ mới và thời điểm cập nhật bản ghi. `snapshotDate` vẫn là ngày quan sát.
 
 * **Mã thao tác (Operation ID):** `getLmiHistory`
 * **Quyền truy cập:** Công khai (`Public`, `permitAll`).

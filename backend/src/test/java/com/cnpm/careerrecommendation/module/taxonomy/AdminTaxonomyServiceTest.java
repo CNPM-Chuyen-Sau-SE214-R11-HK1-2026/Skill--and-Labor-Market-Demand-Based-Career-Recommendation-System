@@ -231,8 +231,8 @@ class AdminTaxonomyServiceTest {
     void deleteOccupation_SuccessAndNotFound() {
         Occupation existing = new Occupation("SOC-DEL", "Delete Me", "IT", null);
         existing.setId(77L);
-        when(occupationRepository.findById(77L)).thenReturn(Optional.of(existing));
-        when(occupationRepository.findById(88L)).thenReturn(Optional.empty());
+        when(occupationRepository.findForDeletion(77L)).thenReturn(Optional.of(existing));
+        when(occupationRepository.findForDeletion(88L)).thenReturn(Optional.empty());
 
         service.deleteOccupation(77L, actor);
         verify(occupationRepository).delete(existing);
@@ -312,11 +312,12 @@ class AdminTaxonomyServiceTest {
         assertEquals("TECHNICAL", updated.skillType());
         assertEquals("O*NET", updated.standardSource());
 
+        when(skillRepository.findForDeletion(15L)).thenReturn(Optional.of(existing));
         service.deleteSkill(15L, actor);
         verify(skillRepository).delete(existing);
         verify(skillRepository).flush();
 
-        when(skillRepository.findById(404L)).thenReturn(Optional.empty());
+        when(skillRepository.findForDeletion(404L)).thenReturn(Optional.empty());
         assertThrows(ResourceNotFoundException.class, () -> service.deleteSkill(404L, actor));
     }
 
@@ -391,11 +392,15 @@ class AdminTaxonomyServiceTest {
         assertEquals(new BigDecimal("0.45"), updated.importanceWeight());
         assertFalse(updated.isRequired());
 
+        when(occupationSkillRepository.findForRemoval(1L, 2L)).thenReturn(Optional.of(mapping));
+        when(occupationSkillRepository.hasActivePublication(300L)).thenReturn(true, false);
+        ApiException protectedMapping = assertThrows(ApiException.class, () -> service.removeOccupationSkill(1L, 2L, actor));
+        assertEquals(HttpStatus.CONFLICT, protectedMapping.getStatus());
         service.removeOccupationSkill(1L, 2L, actor);
         verify(occupationSkillRepository).delete(mapping);
         verify(occupationSkillRepository).flush();
 
-        when(occupationSkillRepository.findByOccupationIdAndSkillId(1L, 99L)).thenReturn(Optional.empty());
+        when(occupationSkillRepository.findForRemoval(1L, 99L)).thenReturn(Optional.empty());
         assertThrows(ResourceNotFoundException.class, () -> service.removeOccupationSkill(1L, 99L, actor));
     }
 

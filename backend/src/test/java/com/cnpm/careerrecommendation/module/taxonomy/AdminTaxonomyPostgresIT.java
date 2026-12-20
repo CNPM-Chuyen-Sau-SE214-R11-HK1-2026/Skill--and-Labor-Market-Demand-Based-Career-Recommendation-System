@@ -423,22 +423,20 @@ class AdminTaxonomyPostgresIT {
         assertThat(logsBefore).isGreaterThanOrEqualTo(1);
 
         HttpResponse<String> deleteOccResp = send("DELETE", "/api/v1/admin/occupations/" + occId, null, adminUser);
-        assertThat(deleteOccResp.statusCode()).isEqualTo(204);
-        assertThat(send("GET", "/api/v1/occupations/" + occId, null, null).statusCode()).isEqualTo(404);
-        assertThat(send("DELETE", "/api/v1/admin/occupations/" + occId, null, adminUser).statusCode()).isEqualTo(404);
+        assertThat(deleteOccResp.statusCode()).isEqualTo(409);
+        assertThat(send("GET", "/api/v1/occupations/" + occId, null, null).statusCode()).isEqualTo(200);
 
         Integer logsAfter = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM recommendation_logs WHERE occupation_id = ?", Integer.class, occId);
-        assertThat(logsAfter).isZero();
+        assertThat(logsAfter).isEqualTo(logsBefore);
 
-        // 6. Delete skill -> cascades user_skills cleanly
+        // 6. Chặn xóa kỹ năng đang dùng và giữ khai báo của ứng viên.
         HttpResponse<String> deleteSkillResp = send("DELETE", "/api/v1/admin/skills/" + skillId, null, adminUser);
-        assertThat(deleteSkillResp.statusCode()).isEqualTo(204);
-        assertThat(send("DELETE", "/api/v1/admin/skills/" + skillId, null, adminUser).statusCode()).isEqualTo(404);
+        assertThat(deleteSkillResp.statusCode()).isEqualTo(409);
 
         Integer userSkillsAfter = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM user_skills WHERE skill_id = ?", Integer.class, skillId);
-        assertThat(userSkillsAfter).isZero();
+        assertThat(userSkillsAfter).isGreaterThanOrEqualTo(1);
 
         // 7. Admin taxonomy groups & categories list endpoints
         HttpResponse<String> groupsResp = send("GET", "/api/v1/admin/occupation-groups", null, adminUser);

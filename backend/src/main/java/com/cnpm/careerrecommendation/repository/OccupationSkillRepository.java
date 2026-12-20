@@ -19,6 +19,17 @@ public interface OccupationSkillRepository extends JpaRepository<OccupationSkill
 
     Optional<OccupationSkill> findByOccupationIdAndSkillId(Long occupationId, Long skillId);
 
+    @Query(value = "select * from occupation_skills where occupation_id=:occupationId and skill_id=:skillId for update",
+            nativeQuery = true)
+    Optional<OccupationSkill> findForRemoval(@Param("occupationId") Long occupationId, @Param("skillId") Long skillId);
+
+    @Query(value = """
+            select exists(select 1 from data_publication_items i
+                join data_publications p on p.id=i.publication_id
+                where i.target_kind='OCCUPATION_SKILL' and i.target_id=:id and p.rolled_back_at is null)
+            """, nativeQuery = true)
+    boolean hasActivePublication(@Param("id") Long id);
+
     boolean existsByOccupationIdAndSkillId(Long occupationId, Long skillId);
 
     void deleteByOccupationIdAndSkillId(Long occupationId, Long skillId);
