@@ -2,7 +2,7 @@
 
 Mở **Nguồn & đồng bộ dữ liệu** trong Admin. Tất cả nguồn và công tắc tổng mặc định tắt. Đặt `CAREERREC_DATA_SYNC_ENABLED=true` và bật riêng nguồn đã xác minh trong môi trường được phép. Để lịch tự động chạy, cấu hình `CAREERREC_DATA_SYNC_CRON` theo cú pháp Spring gồm sáu trường, giờ Việt Nam. Ví dụ `0 0 4 * * *` chạy lúc 04:00. Dấu `-` tắt lịch và vẫn cho phép chạy tay khi công tắc tổng và nguồn đã bật.
 
-- **O*NET** dùng bản tải được cố định ở 30.3. Nâng phiên bản sau khi kiểm tra lại cấu trúc, giấy phép và bộ đọc. API Web Services không được gọi trực tiếp.
+- **O*NET** mặc định dùng 30.3. Đặt `CAREERREC_ONET_VERSION=31.1` để lấy ba bảng JSON chính thức. Dự phòng tùy chọn với `CAREERREC_ONET_FALLBACK_DIR` và `CAREERREC_ONET_FALLBACK_HASHES` (ba SHA-256 cách nhau bằng dấu phẩy, thứ tự `occupation_data.json`, `essential_skills.json`, `transferable_skills.json`). Tải và xác minh cả bộ ngoài ứng dụng. Nếu chạy Docker, mount chỉ đọc bộ đã xác minh và chỉ định đường dẫn trong container. Lịch sử lượt chạy ghi khi đã dùng bộ dự phòng.
 - **TechJobs** cần thành phố `hcm`, `hanoi` hoặc `da-nang`, truy vấn đã đối chiếu với một ID nghề nội bộ, và tùy chọn mốc tin tham chiếu. Nếu được cấp khóa, đặt `TECHJOBS_API_KEY` qua môi trường. Mỗi lượt giới hạn ba trang khách hoặc mười trang xác thực. Lượt lấy thiếu dữ liệu không tạo quan sát.
 - **Jooble** yêu cầu khóa theo quốc gia. Chưa xác minh được đăng ký và quyền dùng khóa Việt Nam cho bộ dữ liệu này. [Hướng dẫn API Jooble](https://help.jooble.org/en/support/solutions/articles/60001448238).
 - **Lever** có API đọc các tin đã công bố theo doanh nghiệp. Chưa có danh sách doanh nghiệp Việt Nam và phạm vi được phép dùng để tạo một chuỗi so sánh phù hợp. [Tài liệu Lever Postings API](https://github.com/lever/postings-api).
@@ -22,3 +22,11 @@ Mẫu TechJobs còn cần `CAREERREC_DATA_SAMPLE_PUBLICATION_ENABLED=true` và `
 Thử nghiệm trình duyệt thực dùng `frontend/tests/admin-publication-live.py`, gói O*NET 30.3 đã tải, một file log riêng, PostgreSQL thử nghiệm cổng 15487 và production build với `VITE_API_BASE_URL=http://127.0.0.1:18087/api/v1`. Script tạo cơ sở dữ liệu thử có tên ngẫu nhiên, khởi động Spring Boot ở cổng 18087 và dừng riêng backend đó khi kết thúc. Script sử dụng O*NET thật cho thí điểm taxonomy và fixture cho kiểm tra điểm LMI.
 
 ESCO cung cấp [bảng đối chiếu nghề với O*NET chính thức](https://esco.ec.europa.eu/en/use-esco/other-crosswalks). Bảng có cả ánh xạ rộng, hẹp và gần, nên cần chọn ánh xạ phù hợp trước khi dùng. Bảng đối chiếu nghề không xác nhận trọng số kỹ năng tương đương. Chưa bật ESCO làm nguồn dự phòng.
+
+## Thí điểm TechJobs tại TP. Hồ Chí Minh
+
+Đối chiếu mã nội bộ cho nghề Software Developer. Dùng truy vấn `Software Developer`, thành phố `hcm`, cửa sổ `CAREERREC_TECHJOBS_WINDOW_DAYS=7` và tên chức danh `CAREERREC_TECHJOBS_TITLE_ALIASES=full stack developer|software developer`. Chuỗi xác minh để xuất bản có cấu trúc `idNghề:thànhPhố:mốcThamChiếu:sốNgày:SHA256(tênĐãChuẩnHoá):truyVấn`. Cách an toàn là sao chép mã ngoài hiển thị ở quan sát đã đối chiếu. Mỗi nguồn và phạm vi giữ chuỗi riêng. Mẫu đại diện cho tin IT đang mở trong tập kết quả của nguồn, với khung thời gian và chức danh đã xác minh. Mốc tham chiếu trong kiểm thử là tham số thí điểm.
+
+Để kiểm thử live, dùng lệnh trình duyệt ở trên với tham số thứ ba `--techjobs`; script gọi API TechJobs công khai trong hạn mức khách và không lưu dữ liệu tin riêng lẻ. Không đặt lại lịch hoặc cờ hoạt động của hệ thống đang phục vụ. Chỉ bật cờ thí điểm trong môi trường được phép.
+
+Phiên bản V10 giữ nguồn gốc bản ghi và ảnh trước cập nhật. Để hoàn tác trọng số do nguồn quản lý, hoàn tác từ phiên bản mới nhất. Nếu có xung đột với chỉnh sửa thủ công hoặc ánh xạ hiện có, xem lại dữ liệu và giữ bản ghi hiện hành. Migration nâng cấp giữ mẫu có cờ nguồn đã biết, còn dữ liệu lịch sử chưa có bằng chứng phân loại tiếp tục hiển thị là dữ liệu có sẵn.
