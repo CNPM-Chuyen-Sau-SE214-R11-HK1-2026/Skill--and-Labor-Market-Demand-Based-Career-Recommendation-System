@@ -9,7 +9,7 @@
 | PR | Nhánh | Base | Nội dung chính | Assignee / Co-author |
 |---|---|---|---|---|
 | #44 | `refactor/recruitment-shared-entities` | `main` | Di chuyển `CompanyEntity`, `JobPostingEntity`, `CompanyRepository`, `JobPostingRepository` sang `common.*` (ADR-0005). | `Pkhang16` |
-| #45 | `feat/job-discovery-foundation` | `refactor/recruitment-shared-entities` | `V16`, `ClockConfig` (`Asia/Ho_Chi_Minh`), `JobVisibilityPolicy`, sửa endpoint legacy, bảo vệ xóa kỹ năng (`ON DELETE RESTRICT` + `ADM-03`), `SecurityConfig`, DTO Admin chỉ đọc. | `Zelrious` |
+| #45 | `feat/job-discovery-foundation` | `refactor/recruitment-shared-entities` | `V17` (trước đây `V16`), `ClockConfig` (`Asia/Ho_Chi_Minh`), `JobVisibilityPolicy`, sửa endpoint legacy, bảo vệ xóa kỹ năng (`ON DELETE RESTRICT` + `ADM-03`), `SecurityConfig`, DTO Admin chỉ đọc. | `Zelrious` |
 | #46 | `feat/uc21-22-job-discovery` | `feat/job-discovery-foundation` | API `GET /api/v1/jobs`, `/filters` (`SELECT DISTINCT` projections, chuẩn hóa `workModes`/`experienceLevels`), `/{id}` (UC-21, UC-22), `400 INVALID_JOB_ID`, `JobDiscoveryPostgresIT`. | `vietkhang06` |
 | #47 | `feat/uc23-job-recommendations` | `feat/uc21-22-job-discovery` | `JobRecommendationEngine` theo bằng chứng thực, 4 trạng thái phản hồi, chặn mặc định `HYBRID`, trần `40.0`. | `Zikenic` |
 | #48 | `feat/uc24-saved-jobs` | `feat/uc23-job-recommendations` | API `/api/v1/profile/saved-jobs`, khóa lưu đồng thời, che giấu tin ẩn (`available=false`), xóa lặp idempotent `204`. | `ja-gnahk` |
@@ -24,7 +24,7 @@
 | `V13` | Đã merge (`#42`) | `V13__cv_metadata.sql` |
 | `V14` | Đã merge (`#42`) | `V14__otp_rate_limits.sql` |
 | `V15` | PR mở (`#43`) | `V15__candidate_profile_preferences.sql` |
-| `V16` | PR `#45` (đã đổi tên) | `V16__job_discovery_and_saved_jobs.sql` |
+| `V17` | PR `#45` (đổi từ `V12 → V16 → V17`) | `V17__job_discovery_and_saved_jobs.sql` (PR `#51` đã giữ `V16__data_sync_lifecycle.sql`) |
 
 Chỉ đánh số lại migration chưa xuất bản dựa trên thứ tự merge thực tế vào `main`.
 
