@@ -15,17 +15,13 @@ import type {
   JobFilterOptions,
   JobSearchFilters,
   JobSummary,
+  OccupationFilterOption,
 } from '../types/job.types';
 import {
   buildJobSearchParams,
   parseJobFiltersFromParams,
 } from '../utils/jobHelpers';
 import styles from '../Jobs.module.css';
-
-interface OccupationOption {
-  id: number;
-  title: string;
-}
 
 export default function JobListPage() {
   const { isAuthenticated, user } = useAuth();
@@ -35,7 +31,7 @@ export default function JobListPage() {
 
   const [data, setData] = useState<PageResponse<JobSummary> | null>(null);
   const [options, setOptions] = useState<JobFilterOptions | null>(null);
-  const [occupations, setOccupations] = useState<OccupationOption[]>([]);
+  const [extraOccupation, setExtraOccupation] = useState<OccupationFilterOption | null>(null);
   const [isLoading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -49,21 +45,40 @@ export default function JobListPage() {
       .catch(() => {
         // Non-blocking: search still works without dropdown metadata.
       });
+    return () => controller.abort();
+  }, []);
+
+  // If the URL carries an occupationId (e.g. from FR-28) not yet in eligible job filters,
+  // fetch just that single occupation record so the dropdown never misses it or truncates at 100.
+  useEffect(() => {
+    const targetId = filters.occupationId;
+    if (!targetId || options?.occupations?.some((occ) => occ.id === targetId)) {
+      setExtraOccupation(null);
+      return;
+    }
+    const controller = new AbortController();
     void apiClient
-      .get<PageResponse<{ id: number; title: string }>>('/occupations', {
-        params: { page: 0, size: 100 },
+      .get<{ id: number; code: string; title: string }>(`/occupations/${targetId}`, {
         signal: controller.signal,
       })
       .then((res) => {
-        if (!controller.signal.aborted) {
-          setOccupations(res.data.content.map((item) => ({ id: item.id, title: item.title })));
+        if (!controller.signal.aborted && res.data?.id) {
+          setExtraOccupation({ id: res.data.id, code: res.data.code, title: res.data.title });
         }
       })
       .catch(() => {
-        // Non-blocking metadata request.
+        if (!controller.signal.aborted) setExtraOccupation(null);
       });
     return () => controller.abort();
-  }, []);
+  }, [filters.occupationId, options]);
+
+  const occupations = useMemo(() => {
+    const base = options?.occupations ?? [];
+    if (extraOccupation && !base.some((occ) => occ.id === extraOccupation.id)) {
+      return [...base, extraOccupation];
+    }
+    return base;
+  }, [options, extraOccupation]);
 
   useEffect(() => {
     const controller = new AbortController();

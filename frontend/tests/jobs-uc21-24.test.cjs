@@ -125,3 +125,18 @@ test('ModerationPage displays read-only job details and jobs UI has no internal 
     assert.doesNotMatch(content, /\bUC-?(21|22|23|24)\b/, `Found internal UC label in ${file}`);
   }
 });
+
+test('SavedJobsPage revalidates on mount and JobListPage avoids hardcoded size=100 occupations fetch', () => {
+  const savedJobsPage = readFileSync(
+    path.join(__dirname, '..', 'src/features/jobs/pages/SavedJobsPage.tsx'),
+    'utf8'
+  );
+  assert.match(savedJobsPage, /useEffect\(\(\) => \{\s*reload\(\);\s*\}, \[reload\]\)/);
+
+  const jobListPage = readFileSync(
+    path.join(__dirname, '..', 'src/features/jobs/pages/JobListPage.tsx'),
+    'utf8'
+  );
+  assert.doesNotMatch(jobListPage, /size:\s*100/);
+  assert.match(jobListPage, /options\?\.occupations/);
+});

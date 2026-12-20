@@ -64,6 +64,12 @@ export interface JobDetail {
   createdAt: string | null;
 }
 
+export interface OccupationFilterOption {
+  id: number;
+  code: string;
+  title: string;
+}
+
 export interface CompanyFilterOption {
   id: number;
   name: string;
@@ -71,6 +77,7 @@ export interface CompanyFilterOption {
 }
 
 export interface JobFilterOptions {
+  occupations: OccupationFilterOption[];
   companies: CompanyFilterOption[];
   industries: string[];
   locations: string[];

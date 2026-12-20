@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useSavedJobs } from '../context/SavedJobsContext';
 import {
@@ -11,6 +12,12 @@ import styles from '../Jobs.module.css';
 
 export default function SavedJobsPage() {
   const { items, isLoading, error, pendingIds, reload, remove } = useSavedJobs();
+
+  // Always revalidate when entering SavedJobsPage so newly withdrawn jobs are redacted
+  // and subsequently reapproved jobs are restored immediately (P1-01).
+  useEffect(() => {
+    reload();
+  }, [reload]);
 
   return (
     <div className={styles.page}>
