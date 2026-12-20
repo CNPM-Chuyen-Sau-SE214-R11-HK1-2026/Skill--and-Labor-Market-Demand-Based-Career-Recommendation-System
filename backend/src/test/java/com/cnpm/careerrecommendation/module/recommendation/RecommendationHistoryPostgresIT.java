@@ -340,14 +340,17 @@ class RecommendationHistoryPostgresIT {
     assertThat(latest.path("inputSnapshot").path("limit").asInt()).isEqualTo(5);
     assertThat(latest.path("inputSnapshot").path("topRecommendations").get(0).path("occupationId").asLong())
         .isEqualTo(topOccupationId);
+    assertThat(latest.path("inputSnapshot").path("fingerprint").asText())
+        .matches("^[0-9a-f]{64}$");
   }
 
   @Test
   void deduplicatesIdenticalRecommendationRunsAndLogsAgainWhenSkillsChange() throws Exception {
-    // F5: consecutive calls with identical limit, skill set, and ranked output must reuse the latest log.
+    // Consecutive calls with identical deterministic fingerprint must reuse the latest log.
     Skill javaSkill = skills.findByCode("SK-JAVA").orElseThrow();
     Skill sqlSkill = skills.findByCode("SK-SQL").orElseThrow();
-    userSkills.save(new UserSkill(candidateA, javaSkill, "ADVANCED", new BigDecimal("2.0")));
+    UserSkill javaUserSkill =
+        userSkills.save(new UserSkill(candidateA, javaSkill, "ADVANCED", new BigDecimal("2.0")));
 
     HttpResponse<String> firstRun = get(RECOMMENDATIONS_PATH + "?limit=5", candidateA);
     HttpResponse<String> secondRun = get(RECOMMENDATIONS_PATH + "?limit=5", candidateA);
@@ -357,10 +360,26 @@ class RecommendationHistoryPostgresIT {
 
     HttpResponse<String> historyAfterRepeat = get(HISTORY_PATH + "?page=0&size=10", candidateA);
     assertThat(historyAfterRepeat.statusCode()).isEqualTo(200);
-    assertThat(mapper.readTree(historyAfterRepeat.body()).path("totalElements").asLong())
-        .isEqualTo(1L);
+    JsonNode repeatBody = mapper.readTree(historyAfterRepeat.body());
+    assertThat(repeatBody.path("totalElements").asLong()).isEqualTo(1L);
+    String firstFingerprint = repeatBody.path("content").get(0).path("inputSnapshot").path("fingerprint").asText();
+    assertThat(firstFingerprint).matches("^[0-9a-f]{64}$");
 
-    // Changing candidate skills changes the input snapshot and must persist a new history entry.
+    // Changing skill proficiency/years changes fingerprint even with the same skill IDs.
+    javaUserSkill.setProficiencyLevel("EXPERT");
+    javaUserSkill.setYearsOfExperience(new BigDecimal("4.0"));
+    userSkills.save(javaUserSkill);
+    HttpResponse<String> runAfterProficiencyChange = get(RECOMMENDATIONS_PATH + "?limit=5", candidateA);
+    assertThat(runAfterProficiencyChange.statusCode()).isEqualTo(200);
+
+    HttpResponse<String> historyAfterProficiencyChange = get(HISTORY_PATH + "?page=0&size=10", candidateA);
+    assertThat(historyAfterProficiencyChange.statusCode()).isEqualTo(200);
+    JsonNode proficiencyBody = mapper.readTree(historyAfterProficiencyChange.body());
+    assertThat(proficiencyBody.path("totalElements").asLong()).isEqualTo(2L);
+    assertThat(proficiencyBody.path("content").get(0).path("inputSnapshot").path("fingerprint").asText())
+        .isNotEqualTo(firstFingerprint);
+
+    // Adding another skill changes the fingerprint and must persist a new history entry.
     userSkills.save(new UserSkill(candidateA, sqlSkill, "INTERMEDIATE", new BigDecimal("1.0")));
     HttpResponse<String> runAfterSkillChange = get(RECOMMENDATIONS_PATH + "?limit=5", candidateA);
     assertThat(runAfterSkillChange.statusCode()).isEqualTo(200);
@@ -368,7 +387,7 @@ class RecommendationHistoryPostgresIT {
     HttpResponse<String> historyAfterSkillChange = get(HISTORY_PATH + "?page=0&size=10", candidateA);
     assertThat(historyAfterSkillChange.statusCode()).isEqualTo(200);
     JsonNode historyBody = mapper.readTree(historyAfterSkillChange.body());
-    assertThat(historyBody.path("totalElements").asLong()).isEqualTo(2L);
+    assertThat(historyBody.path("totalElements").asLong()).isEqualTo(3L);
     assertThat(historyBody.path("content").get(0).path("inputSnapshot").path("userSkillIds"))
         .hasSize(2);
   }

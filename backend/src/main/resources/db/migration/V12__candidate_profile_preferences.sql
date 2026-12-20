@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Migration: V12__candidate_profile_preferences.sql
 -- Description: Add salary currency/period, preferred province & wards, and
---              target occupations to candidate profiles (additive only).
+--              target occupations to candidate profiles (additive, idempotent).
 -- Target DBMS: PostgreSQL 16
 -- =============================================================================
 
@@ -10,11 +10,33 @@ ALTER TABLE candidate_profiles
     ADD COLUMN IF NOT EXISTS salary_period VARCHAR(5) NOT NULL DEFAULT 'MONTH',
     ADD COLUMN IF NOT EXISTS preferred_province_code VARCHAR(10) NULL;
 
-ALTER TABLE candidate_profiles
-    ADD CONSTRAINT chk_candidate_profiles_salary_currency
-        CHECK (salary_currency IN ('VND', 'USD')),
-    ADD CONSTRAINT chk_candidate_profiles_salary_period
-        CHECK (salary_period IN ('MONTH', 'YEAR'));
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conname = 'chk_candidate_profiles_salary_currency'
+          AND conrelid = 'candidate_profiles'::regclass
+    ) THEN
+        ALTER TABLE candidate_profiles
+            ADD CONSTRAINT chk_candidate_profiles_salary_currency
+                CHECK (salary_currency IN ('VND', 'USD'));
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conname = 'chk_candidate_profiles_salary_period'
+          AND conrelid = 'candidate_profiles'::regclass
+    ) THEN
+        ALTER TABLE candidate_profiles
+            ADD CONSTRAINT chk_candidate_profiles_salary_period
+                CHECK (salary_period IN ('MONTH', 'YEAR'));
+    END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_candidate_profiles_preferred_province_code
     ON candidate_profiles (preferred_province_code);

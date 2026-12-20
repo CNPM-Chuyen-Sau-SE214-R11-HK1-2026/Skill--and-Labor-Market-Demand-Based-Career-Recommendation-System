@@ -5,7 +5,12 @@ import {
   getOccupationIndustries,
   isRequestAbortedError,
 } from '../services/profileService';
-import { getCachedVnAdminUnits, loadVnAdminUnits } from '../services/vnAdminUnitsService';
+import {
+  getCachedVnProvinces,
+  getCachedVnProvinceWards,
+  loadVnProvinces,
+  loadVnProvinceWards,
+} from '../services/vnAdminUnitsService';
 import type {
   CandidateProfile,
   ExperiencePresetValue,
@@ -16,6 +21,7 @@ import type {
   RecommendationPriority,
   UpdateCandidateProfileRequest,
   VnAdminProvince,
+  VnAdminWard,
   WorkMode,
 } from '../types/profile.types';
 import {
@@ -29,6 +35,8 @@ import { MAX_EXPERIENCE_YEARS } from '../utils/experienceValidation';
 import {
   areNormalizedProfileFormsEqual,
   convertSalaryForPeriodChange,
+  createSalaryOrigin,
+  createSalaryOriginState,
   CUSTOM_EXPERIENCE_MIN,
   formatSalaryDisplay,
   getSalaryStep,
@@ -40,6 +48,7 @@ import {
   resetSalaryForCurrencyChange,
   resolveExperienceSelection,
   SALARY_RANGE_ERROR,
+  type SalaryOriginState,
   stepSalaryValue,
   validateProfileFormValues,
 } from '../utils/profileValidation';
@@ -169,15 +178,32 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
   const [pendingProvinceSwitch, setPendingProvinceSwitch] =
     useState<PendingProvinceSwitch | null>(null);
   const [salaryNotice, setSalaryNotice] = useState<string | null>(null);
+  const [editingSalaryField, setEditingSalaryField] = useState<
+    'expectedSalaryMin' | 'expectedSalaryMax' | null
+  >(null);
+  const salaryOriginsRef = useRef<SalaryOriginState>(
+    createSalaryOriginState(
+      initialValues.expectedSalaryMin,
+      initialValues.expectedSalaryMax,
+      initialValues.salaryPeriod ?? 'MONTH'
+    )
+  );
 
-  // Lazy-loaded Vietnam administrative units (34 provinces, 3321 wards)
+  // Lazy-loaded Vietnam administrative units from /api/v1/locations/*
   const [provinces, setProvinces] = useState<VnAdminProvince[]>(
-    () => getCachedVnAdminUnits() ?? []
+    () => getCachedVnProvinces() ?? []
   );
   const [isProvincesLoading, setIsProvincesLoading] = useState<boolean>(
-    () => getCachedVnAdminUnits() === null
+    () => getCachedVnProvinces() === null
   );
   const [provincesError, setProvincesError] = useState<string | null>(null);
+
+  const [wards, setWards] = useState<VnAdminWard[]>(() => {
+    const code = (initialValues.preferredProvinceCode ?? '').trim();
+    return code ? (getCachedVnProvinceWards(code) ?? []) : [];
+  });
+  const [isWardsLoading, setIsWardsLoading] = useState<boolean>(false);
+  const [wardsError, setWardsError] = useState<string | null>(null);
 
   // Industries & occupations from GET /api/v1/occupations/industries
   const [industries, setIndustries] = useState<IndustryOccupationsGroup[]>([]);
@@ -186,23 +212,63 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
 
   const salaryMinInputRef = useRef<HTMLInputElement>(null);
   const salaryMaxInputRef = useRef<HTMLInputElement>(null);
+  const activeProvinceCodeRef = useRef<string>('');
 
   const fetchProvinces = useCallback(() => {
     setIsProvincesLoading(true);
     setProvincesError(null);
-    void loadVnAdminUnits()
+    void loadVnProvinces()
       .then((data) => {
         setProvinces(data);
       })
       .catch((err: unknown) => {
         setProvincesError(
-          err instanceof Error
-            ? err.message
-            : 'Không thể tải danh mục tỉnh/thành phố.'
+          extractProfileErrorMessage(err, 'Không thể tải danh mục tỉnh/thành phố.')
         );
       })
       .finally(() => {
         setIsProvincesLoading(false);
+      });
+  }, []);
+
+  const fetchWards = useCallback((provinceCode: string) => {
+    const trimmedCode = provinceCode.trim();
+    activeProvinceCodeRef.current = trimmedCode;
+    if (!trimmedCode) {
+      setWards([]);
+      setWardsError(null);
+      setIsWardsLoading(false);
+      return;
+    }
+
+    const cached = getCachedVnProvinceWards(trimmedCode);
+    if (cached) {
+      setWards(cached);
+      setWardsError(null);
+      setIsWardsLoading(false);
+      return;
+    }
+
+    setWards([]);
+    setIsWardsLoading(true);
+    setWardsError(null);
+    void loadVnProvinceWards(trimmedCode)
+      .then((data) => {
+        if (activeProvinceCodeRef.current === trimmedCode) {
+          setWards(data);
+        }
+      })
+      .catch((err: unknown) => {
+        if (activeProvinceCodeRef.current === trimmedCode) {
+          setWardsError(
+            extractProfileErrorMessage(err, 'Không thể tải danh mục phường/xã.')
+          );
+        }
+      })
+      .finally(() => {
+        if (activeProvinceCodeRef.current === trimmedCode) {
+          setIsWardsLoading(false);
+        }
       });
   }, []);
 
@@ -230,10 +296,15 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
   }, []);
 
   useEffect(() => {
-    if (getCachedVnAdminUnits() === null) {
+    if (getCachedVnProvinces() === null) {
       fetchProvinces();
     }
   }, [fetchProvinces]);
+
+  useEffect(() => {
+    const code = (values.preferredProvinceCode ?? '').trim();
+    fetchWards(code);
+  }, [values.preferredProvinceCode, fetchWards]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -248,6 +319,11 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
     setFieldErrors({});
     setPendingProvinceSwitch(null);
     setSalaryNotice(null);
+    salaryOriginsRef.current = createSalaryOriginState(
+      initialValues.expectedSalaryMin,
+      initialValues.expectedSalaryMax,
+      initialValues.salaryPeriod ?? 'MONTH'
+    );
   }, [initialValues, initialExperience.preset]);
 
   const isDirty = useMemo(
@@ -267,25 +343,25 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
   const selectedProvince = useMemo(() => {
     const code = (values.preferredProvinceCode ?? '').trim();
     if (!code) return null;
-    return provinces.find((item) => item.Code === code) ?? null;
+    return provinces.find((item) => item.code === code) ?? null;
   }, [provinces, values.preferredProvinceCode]);
 
   const provinceOptions = useMemo<ComboboxOption[]>(
     () =>
       provinces.map((province) => ({
-        value: province.Code,
-        label: province.FullName,
+        value: province.code,
+        label: province.name,
       })),
     [provinces]
   );
 
   const wardOptions = useMemo<ComboboxOption[]>(() => {
     if (!selectedProvince) return [];
-    return selectedProvince.Wards.map((ward) => ({
-      value: ward.Code,
-      label: ward.FullName,
+    return wards.map((ward) => ({
+      value: ward.code,
+      label: ward.name,
     }));
-  }, [selectedProvince]);
+  }, [selectedProvince, wards]);
 
   const selectedWardChips = useMemo(
     () =>
@@ -395,6 +471,18 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
     updateField('yearsOfExperience', preset);
   };
 
+  const updateSalaryOrigin = (
+    field: 'expectedSalaryMin' | 'expectedSalaryMax',
+    canonical: string,
+    period: SalaryPeriod
+  ) => {
+    const key = field === 'expectedSalaryMin' ? 'min' : 'max';
+    salaryOriginsRef.current = {
+      ...salaryOriginsRef.current,
+      [key]: createSalaryOrigin(canonical, period),
+    };
+  };
+
   const handleSalaryInputChange = (
     field: 'expectedSalaryMin' | 'expectedSalaryMax',
     event: React.ChangeEvent<HTMLInputElement>
@@ -404,9 +492,12 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
     const sigCount = countSignificantCharsBeforeCaret(rawDisplay, caret, salaryCurrency);
     const canonical = parseSalaryDisplay(rawDisplay, salaryCurrency);
     updateField(field, canonical);
+    updateSalaryOrigin(field, canonical, salaryPeriod);
     setSalaryNotice(null);
 
-    const formatted = formatSalaryDisplay(canonical, salaryCurrency);
+    const formatted = formatSalaryDisplay(canonical, salaryCurrency, {
+      preserveTrailingDecimal: true,
+    });
     const targetRef = field === 'expectedSalaryMin' ? salaryMinInputRef : salaryMaxInputRef;
     requestAnimationFrame(() => {
       const el = targetRef.current;
@@ -423,6 +514,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
   ) => {
     const nextCanonical = stepSalaryValue(values[field], direction, salaryCurrency, salaryPeriod);
     updateField(field, nextCanonical);
+    updateSalaryOrigin(field, nextCanonical, salaryPeriod);
     setSalaryNotice(null);
   };
 
@@ -433,6 +525,11 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
       values.expectedSalaryMax,
       salaryCurrency,
       nextCurrency
+    );
+    salaryOriginsRef.current = createSalaryOriginState(
+      result.expectedSalaryMin,
+      result.expectedSalaryMax,
+      salaryPeriod
     );
     setValues((prev) => ({
       ...prev,
@@ -455,7 +552,7 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
       values.expectedSalaryMax,
       salaryPeriod,
       nextPeriod,
-      salaryCurrency
+      salaryOriginsRef.current
     );
     setValues((prev) => ({
       ...prev,
@@ -787,7 +884,11 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
                 inputMode="decimal"
                 placeholder={salaryCurrency === 'USD' ? 'Ví dụ: 1,500' : 'Ví dụ: 15.000.000'}
                 className={styles.salaryInput}
-                value={formatSalaryDisplay(values.expectedSalaryMin, salaryCurrency)}
+                value={formatSalaryDisplay(values.expectedSalaryMin, salaryCurrency, {
+                  preserveTrailingDecimal: editingSalaryField === 'expectedSalaryMin',
+                })}
+                onFocus={() => setEditingSalaryField('expectedSalaryMin')}
+                onBlur={() => setEditingSalaryField(null)}
                 onChange={(e) => handleSalaryInputChange('expectedSalaryMin', e)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
@@ -844,7 +945,11 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
                 inputMode="decimal"
                 placeholder={salaryCurrency === 'USD' ? 'Ví dụ: 2,500' : 'Ví dụ: 25.000.000'}
                 className={styles.salaryInput}
-                value={formatSalaryDisplay(values.expectedSalaryMax, salaryCurrency)}
+                value={formatSalaryDisplay(values.expectedSalaryMax, salaryCurrency, {
+                  preserveTrailingDecimal: editingSalaryField === 'expectedSalaryMax',
+                })}
+                onFocus={() => setEditingSalaryField('expectedSalaryMax')}
+                onBlur={() => setEditingSalaryField(null)}
                 onChange={(e) => handleSalaryInputChange('expectedSalaryMax', e)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
@@ -924,7 +1029,9 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
             disabled={!selectedProvince}
             disabledPlaceholder="Chọn tỉnh/thành phố trước để lọc phường/xã"
             placeholder="Tìm và chọn nhiều phường/xã..."
-            loading={isProvincesLoading}
+            loading={isProvincesLoading || isWardsLoading}
+            loadError={wardsError}
+            onRetry={() => fetchWards(values.preferredProvinceCode ?? '')}
             emptyText="Không tìm thấy phường/xã phù hợp."
             listboxLabel="Danh sách phường xã"
             errorText={fieldErrors.preferredWards}
@@ -1071,6 +1178,11 @@ export const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
                 setFieldErrors({});
                 setPendingProvinceSwitch(null);
                 setSalaryNotice(null);
+                salaryOriginsRef.current = createSalaryOriginState(
+                  initialValues.expectedSalaryMin,
+                  initialValues.expectedSalaryMax,
+                  initialValues.salaryPeriod ?? 'MONTH'
+                );
               }}
             >
               Hoàn tác

@@ -5,6 +5,7 @@ import com.cnpm.careerrecommendation.common.entity.User;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.common.repository.SkillRepository;
 import com.cnpm.careerrecommendation.entity.UserSkill;
+import com.cnpm.careerrecommendation.module.location.service.AdministrativeUnitCatalog;
 import com.cnpm.careerrecommendation.module.profile.dto.AddSkillRequest;
 import com.cnpm.careerrecommendation.module.profile.dto.UpdateSkillRequest;
 import com.cnpm.careerrecommendation.module.profile.service.ProfileMapper;
@@ -12,6 +13,7 @@ import com.cnpm.careerrecommendation.module.profile.service.ProfileService;
 import com.cnpm.careerrecommendation.repository.CandidateProfileRepository;
 import com.cnpm.careerrecommendation.repository.OccupationRepository;
 import com.cnpm.careerrecommendation.repository.UserSkillRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
@@ -54,7 +56,8 @@ class ProfileSkillServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ProfileService(profiles, userSkills, skills, occupations, new ProfileMapper(), entityManager);
+        service = new ProfileService(profiles, userSkills, skills, occupations,
+                new ProfileMapper(), new AdministrativeUnitCatalog(new ObjectMapper()), entityManager);
         owner = user(USER_ID);
         catalogSkill = skill(SKILL_ID);
     }

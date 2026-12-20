@@ -6,6 +6,7 @@ import com.cnpm.careerrecommendation.common.repository.SkillRepository;
 import com.cnpm.careerrecommendation.entity.CandidateProfile;
 import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.entity.PreferredWard;
+import com.cnpm.careerrecommendation.module.location.service.AdministrativeUnitCatalog;
 import com.cnpm.careerrecommendation.module.profile.dto.PreferredWardDto;
 import com.cnpm.careerrecommendation.module.profile.dto.ProfileRequest;
 import com.cnpm.careerrecommendation.module.profile.dto.ProfileResponse;
@@ -14,6 +15,7 @@ import com.cnpm.careerrecommendation.module.profile.service.ProfileService;
 import com.cnpm.careerrecommendation.repository.CandidateProfileRepository;
 import com.cnpm.careerrecommendation.repository.OccupationRepository;
 import com.cnpm.careerrecommendation.repository.UserSkillRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
@@ -50,13 +52,15 @@ class ProfileServiceAndMapperTest {
     @Mock EntityManager entityManager;
 
     private ProfileMapper mapper;
+    private AdministrativeUnitCatalog catalog;
     private ProfileService service;
     private User owner;
 
     @BeforeEach
     void setUp() {
         mapper = new ProfileMapper();
-        service = new ProfileService(profiles, userSkills, skills, occupations, mapper, entityManager);
+        catalog = new AdministrativeUnitCatalog(new ObjectMapper());
+        service = new ProfileService(profiles, userSkills, skills, occupations, mapper, catalog, entityManager);
         owner = new User();
         owner.setId(USER_ID);
     }
@@ -237,6 +241,94 @@ class ProfileServiceAndMapperTest {
                 HttpStatus.BAD_REQUEST, "INVALID_TARGET_OCCUPATION");
 
         verify(profiles, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("upsertProfile rejects invalid province, invalid ward, and cross-province ward codes")
+    void upsertProfileRejectsInvalidAdministrativeUnits() {
+        ProfileRequest invalidProvince = new ProfileRequest(
+                null, null, null, null, "VND", "MONTH", "Tỉnh giả", "99",
+                null, "HYBRID", null, null);
+        assertApiException(() -> service.upsertProfile(USER_ID, invalidProvince),
+                HttpStatus.BAD_REQUEST, "INVALID_PREFERRED_LOCATION");
+
+        ProfileRequest invalidWard = new ProfileRequest(
+                null, null, null, null, "VND", "MONTH", "Thành phố Hà Nội", "01",
+                List.of(new PreferredWardDto("99999", "Phường giả")), "HYBRID", null, null);
+        assertApiException(() -> service.upsertProfile(USER_ID, invalidWard),
+                HttpStatus.BAD_REQUEST, "INVALID_PREFERRED_WARDS");
+
+        // Ward 00004 (Phường Ba Đình) belongs to Hanoi (01), not HCMC (79)
+        ProfileRequest crossProvinceWard = new ProfileRequest(
+                null, null, null, null, "VND", "MONTH", "Thành phố Hồ Chí Minh", "79",
+                List.of(new PreferredWardDto("00004", "Phường Ba Đình")), "HYBRID", null, null);
+        assertApiException(() -> service.upsertProfile(USER_ID, crossProvinceWard),
+                HttpStatus.BAD_REQUEST, "INVALID_PREFERRED_WARDS");
+
+        verify(profiles, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("upsertProfile overwrites client-provided province and ward names with canonical catalog names")
+    void upsertProfileOverwritesClientNamesWithCanonicalCatalogNames() {
+        when(entityManager.find(User.class, USER_ID, LockModeType.PESSIMISTIC_WRITE)).thenReturn(owner);
+        when(profiles.findByUserId(USER_ID)).thenReturn(Optional.empty());
+        when(profiles.saveAndFlush(any(CandidateProfile.class))).thenAnswer(inv -> {
+            CandidateProfile saved = inv.getArgument(0);
+            saved.setId(101L);
+            saved.setUpdatedAt(OffsetDateTime.parse("2026-12-20T12:00:00Z"));
+            return saved;
+        });
+        when(userSkills.countByUserId(USER_ID)).thenReturn(0L);
+
+        ProfileRequest spoofedNames = new ProfileRequest(
+                "Engineer",
+                new BigDecimal("2"),
+                null,
+                null,
+                "VND",
+                "MONTH",
+                "Tên tỉnh giả mạo do client gửi",
+                "79",
+                List.of(
+                        new PreferredWardDto("26737", "Tên phường giả 1"),
+                        new PreferredWardDto("26743", "Tên phường giả 2")
+                ),
+                "HYBRID",
+                null,
+                null);
+
+        ProfileResponse response = service.upsertProfile(USER_ID, spoofedNames);
+
+        assertThat(response.preferredProvinceCode()).isEqualTo("79");
+        assertThat(response.preferredLocation()).isEqualTo("Thành phố Hồ Chí Minh");
+        assertThat(response.preferredWards()).containsExactly(
+                new PreferredWardDto("26737", "Phường Tân Định"),
+                new PreferredWardDto("26743", "Phường Bến Thành"));
+    }
+
+    @Test
+    @DisplayName("upsertProfile keeps free-text preferredLocation when preferredProvinceCode is absent")
+    void upsertProfilePreservesFreeTextPreferredLocationWithoutProvinceCode() {
+        when(entityManager.find(User.class, USER_ID, LockModeType.PESSIMISTIC_WRITE)).thenReturn(owner);
+        when(profiles.findByUserId(USER_ID)).thenReturn(Optional.empty());
+        when(profiles.saveAndFlush(any(CandidateProfile.class))).thenAnswer(inv -> {
+            CandidateProfile saved = inv.getArgument(0);
+            saved.setId(102L);
+            saved.setUpdatedAt(OffsetDateTime.parse("2026-12-20T12:00:00Z"));
+            return saved;
+        });
+        when(userSkills.countByUserId(USER_ID)).thenReturn(0L);
+
+        ProfileRequest legacyFreeText = new ProfileRequest(
+                "Engineer", null, null, null, null, null,
+                "  Khu công nghệ cao Hòa Lạc  ", null, null, "REMOTE", null, null);
+
+        ProfileResponse response = service.upsertProfile(USER_ID, legacyFreeText);
+
+        assertThat(response.preferredProvinceCode()).isNull();
+        assertThat(response.preferredLocation()).isEqualTo("Khu công nghệ cao Hòa Lạc");
+        assertThat(response.preferredWards()).isEmpty();
     }
 
     @Test

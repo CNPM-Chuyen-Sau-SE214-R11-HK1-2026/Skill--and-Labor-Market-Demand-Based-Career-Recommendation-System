@@ -78,8 +78,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
                         .requestMatchers("/api/v1/activity/heartbeat").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/activity/admin-summary").hasRole("ADMIN")
-                        // Public taxonomy GETs
-                        .requestMatchers(HttpMethod.GET, "/api/v1/occupations/**", "/api/v1/skills").permitAll()
+                        // Public taxonomy and location GETs
+                        .requestMatchers(HttpMethod.GET, "/api/v1/occupations/**", "/api/v1/skills", "/api/v1/locations/**").permitAll()
                         // Role-based authorization
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/profile/**", "/api/v1/recommendations/**").hasRole("CANDIDATE")

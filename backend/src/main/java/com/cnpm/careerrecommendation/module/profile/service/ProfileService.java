@@ -7,8 +7,10 @@ import com.cnpm.careerrecommendation.common.repository.SkillRepository;
 import com.cnpm.careerrecommendation.entity.CandidateProfile;
 import com.cnpm.careerrecommendation.entity.PreferredWard;
 import com.cnpm.careerrecommendation.entity.UserSkill;
+import com.cnpm.careerrecommendation.module.location.service.AdministrativeUnitCatalog;
 import com.cnpm.careerrecommendation.module.profile.dto.AddSkillRequest;
 import com.cnpm.careerrecommendation.module.profile.dto.CreatedSkillResponse;
+import com.cnpm.careerrecommendation.module.profile.dto.PreferredWardDto;
 import com.cnpm.careerrecommendation.module.profile.dto.ProfileRequest;
 import com.cnpm.careerrecommendation.module.profile.dto.ProfileResponse;
 import com.cnpm.careerrecommendation.module.profile.dto.SkillResponse;
@@ -19,6 +21,7 @@ import com.cnpm.careerrecommendation.repository.UserSkillRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -49,16 +52,19 @@ public class ProfileService {
     private final SkillRepository skills;
     private final OccupationRepository occupations;
     private final ProfileMapper mapper;
+    private final AdministrativeUnitCatalog administrativeUnits;
     private final EntityManager entityManager;
 
     public ProfileService(CandidateProfileRepository profiles, UserSkillRepository userSkills,
                           SkillRepository skills, OccupationRepository occupations,
-                          ProfileMapper mapper, EntityManager entityManager) {
+                          ProfileMapper mapper, AdministrativeUnitCatalog administrativeUnits,
+                          EntityManager entityManager) {
         this.profiles = profiles;
         this.userSkills = userSkills;
         this.skills = skills;
         this.occupations = occupations;
         this.mapper = mapper;
+        this.administrativeUnits = administrativeUnits;
         this.entityManager = entityManager;
     }
 
@@ -86,15 +92,16 @@ public class ProfileService {
         String salaryPeriod = resolveSalaryPeriod(request.salaryPeriod());
         String preferredProvinceCode = mapper.trimToNull(request.preferredProvinceCode());
         String preferredLocation = mapper.trimToNull(request.preferredLocation());
-        Set<PreferredWard> preferredWards = mapper.toPreferredWards(request.preferredWards());
-        if (preferredWards.size() > MAX_PREFERRED_WARDS) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PREFERRED_WARDS",
-                    "Chỉ được chọn tối đa " + MAX_PREFERRED_WARDS + " phường/xã.");
+        if (preferredProvinceCode != null) {
+            AdministrativeUnitCatalog.ProvinceUnit province = administrativeUnits
+                    .findProvince(preferredProvinceCode)
+                    .orElseThrow(() -> new ApiException(
+                            HttpStatus.BAD_REQUEST,
+                            "INVALID_PREFERRED_LOCATION",
+                            "Mã tỉnh/thành phố không tồn tại trong danh mục chuẩn."));
+            preferredLocation = province.name();
         }
-        if (!preferredWards.isEmpty() && preferredProvinceCode == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PREFERRED_LOCATION",
-                    "Vui lòng chọn tỉnh/thành phố trước khi chọn phường/xã.");
-        }
+        Set<PreferredWard> preferredWards = resolvePreferredWards(preferredProvinceCode, request.preferredWards());
 
         Set<Long> targetOccupationIds = mapper.toTargetOccupationIds(request.targetOccupationIds());
         if (targetOccupationIds.size() > MAX_TARGET_OCCUPATIONS) {
@@ -202,6 +209,50 @@ public class ProfileService {
                     "Kỳ lương phải là MONTH hoặc YEAR.");
         }
         return period;
+    }
+
+    private Set<PreferredWard> resolvePreferredWards(
+            String preferredProvinceCode, List<PreferredWardDto> requestedWards) {
+        if (requestedWards == null || requestedWards.isEmpty()) {
+            return new LinkedHashSet<>();
+        }
+        Set<String> wardCodes = new LinkedHashSet<>();
+        for (PreferredWardDto dto : requestedWards) {
+            if (dto == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PREFERRED_WARDS",
+                        "Thông tin phường/xã không hợp lệ.");
+            }
+            String code = mapper.trimToNull(dto.code());
+            if (code == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PREFERRED_WARDS",
+                        "Mã phường/xã không được để trống.");
+            }
+            wardCodes.add(code);
+        }
+        if (wardCodes.size() > MAX_PREFERRED_WARDS) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PREFERRED_WARDS",
+                    "Chỉ được chọn tối đa " + MAX_PREFERRED_WARDS + " phường/xã.");
+        }
+        if (preferredProvinceCode == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PREFERRED_LOCATION",
+                    "Vui lòng chọn tỉnh/thành phố trước khi chọn phường/xã.");
+        }
+        Set<PreferredWard> canonicalWards = new LinkedHashSet<>();
+        for (String wardCode : wardCodes) {
+            AdministrativeUnitCatalog.WardUnit ward = administrativeUnits.findWard(wardCode)
+                    .orElseThrow(() -> new ApiException(
+                            HttpStatus.BAD_REQUEST,
+                            "INVALID_PREFERRED_WARDS",
+                            "Mã phường/xã không tồn tại trong danh mục chuẩn."));
+            if (!preferredProvinceCode.equals(ward.provinceCode())) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "INVALID_PREFERRED_WARDS",
+                        "Phường/xã đã chọn không thuộc tỉnh/thành phố đã chọn.");
+            }
+            canonicalWards.add(new PreferredWard(ward.code(), ward.name()));
+        }
+        return canonicalWards;
     }
 
     private void validateTargetOccupationsExist(Set<Long> targetOccupationIds) {

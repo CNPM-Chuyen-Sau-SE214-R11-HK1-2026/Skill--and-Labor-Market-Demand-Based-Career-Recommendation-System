@@ -52,12 +52,14 @@ import org.springframework.transaction.annotation.Transactional;
 class RecommendationQueryCountPostgresIT {
 
   private static final int FIXTURE_GROUPS = 5;
-  // F5 checks the latest recommendation log before inserting:
-  // 5 recommendation SELECTs + 1 latest-log SELECT = 6 queries per call;
-  // sample 1 inserts 1 audit log (7 statements), sample 2 skips INSERT on identical snapshot (6 statements).
+  // Deduplication checks the latest recommendation log under a PESSIMISTIC_WRITE lock on users(id):
+  // - 5 recommendation SELECT queries + 1 latest-log SELECT query = 6 JPQL queries per call
+  // - + 1 entityManager.find(User.class, userId, PESSIMISTIC_WRITE) SELECT ... FOR UPDATE statement
+  //   (entity lock load increments prepareStatementCount by +1 without incrementing queryExecutionCount)
+  // - sample 1 inserts 1 audit log (8 statements), sample 2 skips INSERT on matching fingerprint (7 statements).
   private static final long OPTIMIZED_QUERY_COUNT = 6;
-  private static final long FIRST_RUN_STATEMENT_COUNT = 7;
-  private static final long DEDUPED_RUN_STATEMENT_COUNT = 6;
+  private static final long FIRST_RUN_STATEMENT_COUNT = 8;
+  private static final long DEDUPED_RUN_STATEMENT_COUNT = 7;
 
   @Autowired private EntityManager entityManager;
   @Autowired private EntityManagerFactory entityManagerFactory;
@@ -173,7 +175,7 @@ class RecommendationQueryCountPostgresIT {
       long expectedInserts = sample == 1 ? 1L : 0L;
       assertThat(statements)
           .as(
-              "sample %d SQL statements (F5: 6 SELECTs including latest-log lookup + %d audit INSERT; Phase 1 baseline was 11)",
+              "sample %d SQL statements (5 recommendation SELECTs + 1 user FOR UPDATE lock + 1 latest-log SELECT + %d audit INSERT)",
               sample, expectedInserts)
           .isEqualTo(expectedStatements);
       assertThat(queries)

@@ -431,6 +431,8 @@ export interface MultiSelectComboboxProps {
   disabled?: boolean;
   loading?: boolean;
   errorText?: string;
+  loadError?: string | null;
+  onRetry?: () => void;
   emptyText?: string;
   listboxLabel?: string;
   onToggle: (option: ComboboxOption) => void;
@@ -449,6 +451,8 @@ export const MultiSelectCombobox: React.FC<MultiSelectComboboxProps> = ({
   disabled = false,
   loading = false,
   errorText,
+  loadError,
+  onRetry,
   emptyText = 'Không tìm thấy mục phù hợp.',
   listboxLabel,
   onToggle,
@@ -725,6 +729,20 @@ export const MultiSelectCombobox: React.FC<MultiSelectComboboxProps> = ({
               <p className={styles.popupStatus} role="status">
                 Đang tải dữ liệu...
               </p>
+            ) : loadError ? (
+              <div className={styles.popupError} role="alert">
+                <span>{loadError}</span>
+                {onRetry && (
+                  <button
+                    type="button"
+                    className={styles.retryBtn}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={onRetry}
+                  >
+                    Thử lại
+                  </button>
+                )}
+              </div>
             ) : filteredOptions.length === 0 ? (
               <p className={styles.popupStatus} role="status">
                 {emptyText}

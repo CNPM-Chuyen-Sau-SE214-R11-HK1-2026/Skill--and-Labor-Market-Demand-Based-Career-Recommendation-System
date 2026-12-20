@@ -1,55 +1,105 @@
-import type { VnAdminProvince } from '../types/profile.types';
-
-const VN_ADMIN_UNITS_URL = '/data/vn-admin-units.json';
+import { apiClient } from '../../../api/client';
+import type { VnAdminProvince, VnAdminWard } from '../types/profile.types';
 
 let cachedProvinces: VnAdminProvince[] | null = null;
-let inflightRequest: Promise<VnAdminProvince[]> | null = null;
+let inflightProvincesRequest: Promise<VnAdminProvince[]> | null = null;
 
-function isValidProvinceArray(data: unknown): data is VnAdminProvince[] {
+const cachedWardsByProvince = new Map<string, VnAdminWard[]>();
+const inflightWardsRequests = new Map<string, Promise<VnAdminWard[]>>();
+
+function isValidAdminUnitArray(data: unknown): data is Array<{ code: string; name: string }> {
   return (
     Array.isArray(data) &&
-    data.every(
-      (item) =>
-        typeof item === 'object' &&
-        item !== null &&
-        typeof (item as VnAdminProvince).Code === 'string' &&
-        typeof (item as VnAdminProvince).FullName === 'string' &&
-        Array.isArray((item as VnAdminProvince).Wards)
-    )
+    data.every((item) => {
+      if (typeof item !== 'object' || item === null) {
+        return false;
+      }
+      const record = item as Record<string, unknown>;
+      return typeof record.code === 'string' && typeof record.name === 'string';
+    })
   );
 }
 
 /**
- * Lazily fetches the post-2025 Vietnam administrative units JSON (34 provinces, 3321 wards)
- * on first access and caches it in memory so it is never bundled into the main JS chunk.
+ * Fetches the 34 Vietnam provinces/cities from GET /api/v1/locations/provinces
+ * and caches the result in memory.
  */
-export async function loadVnAdminUnits(): Promise<VnAdminProvince[]> {
+export async function loadVnProvinces(): Promise<VnAdminProvince[]> {
   if (cachedProvinces) {
     return cachedProvinces;
   }
 
-  if (!inflightRequest) {
-    inflightRequest = fetch(VN_ADMIN_UNITS_URL)
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`Không thể tải danh mục tỉnh/thành phố (HTTP ${response.status}).`);
+  if (!inflightProvincesRequest) {
+    inflightProvincesRequest = apiClient
+      .get<unknown>('/locations/provinces')
+      .then((response) => {
+        if (!isValidAdminUnitArray(response.data)) {
+          throw new Error('Dữ liệu danh mục tỉnh/thành phố không hợp lệ.');
         }
-        const json: unknown = await response.json();
-        if (!isValidProvinceArray(json)) {
-          throw new Error('Dữ liệu danh mục đơn vị hành chính không hợp lệ.');
-        }
-        cachedProvinces = json;
-        return json;
+        cachedProvinces = response.data;
+        return response.data;
       })
       .catch((error: unknown) => {
-        inflightRequest = null;
+        inflightProvincesRequest = null;
         throw error;
       });
   }
 
-  return inflightRequest;
+  return inflightProvincesRequest;
 }
 
-export function getCachedVnAdminUnits(): VnAdminProvince[] | null {
+export function getCachedVnProvinces(): VnAdminProvince[] | null {
   return cachedProvinces;
+}
+
+/**
+ * Fetches wards for the given province code from GET /api/v1/locations/provinces/{code}/wards
+ * and caches results per province code in memory.
+ */
+export async function loadVnProvinceWards(provinceCode: string): Promise<VnAdminWard[]> {
+  const normalizedCode = provinceCode.trim();
+  if (!normalizedCode) {
+    return [];
+  }
+
+  const cached = cachedWardsByProvince.get(normalizedCode);
+  if (cached) {
+    return cached;
+  }
+
+  let inflight = inflightWardsRequests.get(normalizedCode);
+  if (!inflight) {
+    inflight = apiClient
+      .get<unknown>(`/locations/provinces/${encodeURIComponent(normalizedCode)}/wards`)
+      .then((response) => {
+        if (!isValidAdminUnitArray(response.data)) {
+          throw new Error('Dữ liệu danh mục phường/xã không hợp lệ.');
+        }
+        cachedWardsByProvince.set(normalizedCode, response.data);
+        inflightWardsRequests.delete(normalizedCode);
+        return response.data;
+      })
+      .catch((error: unknown) => {
+        inflightWardsRequests.delete(normalizedCode);
+        throw error;
+      });
+    inflightWardsRequests.set(normalizedCode, inflight);
+  }
+
+  return inflight;
+}
+
+export function getCachedVnProvinceWards(provinceCode: string): VnAdminWard[] | null {
+  const normalizedCode = provinceCode.trim();
+  if (!normalizedCode) {
+    return null;
+  }
+  return cachedWardsByProvince.get(normalizedCode) ?? null;
+}
+
+export function clearVnAdminUnitsCache(): void {
+  cachedProvinces = null;
+  inflightProvincesRequest = null;
+  cachedWardsByProvince.clear();
+  inflightWardsRequests.clear();
 }

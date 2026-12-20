@@ -17,17 +17,13 @@ export interface PreferredWard {
 }
 
 export interface VnAdminWard {
-  Code: string;
-  FullName: string;
-  ProvinceCode: string;
-  PostalCode?: string;
+  code: string;
+  name: string;
 }
 
 export interface VnAdminProvince {
-  Code: string;
-  FullName: string;
-  PostalCodePrefix?: string;
-  Wards: VnAdminWard[];
+  code: string;
+  name: string;
 }
 
 export interface IndustryOccupationOption {

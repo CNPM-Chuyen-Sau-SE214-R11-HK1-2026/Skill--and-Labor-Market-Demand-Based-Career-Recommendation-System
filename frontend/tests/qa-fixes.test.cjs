@@ -865,71 +865,105 @@ test('extractProfileErrorMessage preserves Vietnamese Bean Validation reasons di
   );
 });
 
-test('convertSalaryForPeriodChange converts MONTH <-> YEAR accurately and rounds to step', () => {
-  // VND MONTH -> YEAR multiplies by 12
-  assert.deepEqual(
-    {
-      ...profileValidation.convertSalaryForPeriodChange(
-        '20500000',
-        '30000000',
-        'MONTH',
-        'YEAR',
-        'VND'
-      ),
-    },
-    {
-      expectedSalaryMin: '246000000',
-      expectedSalaryMax: '360000000',
-      converted: true,
-    }
-  );
+test('convertSalaryAmount converts purely by factor 12 rounded to 2 decimals, independent of step', () => {
+  // VND MONTH -> YEAR
+  assert.equal(profileValidation.convertSalaryAmount(20500000, 'MONTH', 'YEAR'), 246000000);
+  // VND YEAR -> MONTH (not divisible by 12, NOT rounded to 500,000 step!)
+  assert.equal(profileValidation.convertSalaryAmount(100000000, 'YEAR', 'MONTH'), 8333333.33);
+  assert.equal(profileValidation.convertSalaryAmount(250000000, 'YEAR', 'MONTH'), 20833333.33);
+  // USD YEAR -> MONTH (NOT rounded to 100 USD step!)
+  assert.equal(profileValidation.convertSalaryAmount(20000, 'YEAR', 'MONTH'), 1666.67);
+  assert.equal(profileValidation.convertSalaryAmount(1234.56, 'MONTH', 'YEAR'), 14814.72);
+  assert.equal(profileValidation.convertSalaryAmount(1234.56, 'YEAR', 'MONTH'), 102.88);
+  // Zero and same-period no-op
+  assert.equal(profileValidation.convertSalaryAmount(0, 'MONTH', 'YEAR'), 0);
+  assert.equal(profileValidation.convertSalaryAmount(0, 'YEAR', 'MONTH'), 0);
+  assert.equal(profileValidation.convertSalaryAmount(1234.56, 'MONTH', 'MONTH'), 1234.56);
+  // Caps at MAX_SALARY_AMOUNT
+  assert.equal(profileValidation.convertSalaryAmount(900000000, 'MONTH', 'YEAR'), 9999999999.99);
+});
 
-  // VND YEAR -> MONTH divides by 12 and rounds to 500,000 VND step
-  assert.deepEqual(
-    {
-      ...profileValidation.convertSalaryForPeriodChange(
-        '246000000',
-        '250000000',
-        'YEAR',
-        'MONTH',
-        'VND'
-      ),
-    },
-    {
-      expectedSalaryMin: '20500000',
-      expectedSalaryMax: '21000000',
-      converted: true,
-    }
-  );
+test('salary period conversion round-trips without drift via origin value tracking', () => {
+  const cases = [
+    { label: '20.500.000 VND', raw: '20500000' },
+    { label: '100.000.000 VND/year (indivisible by 12)', raw: '100000000' },
+    { label: '$1,234.56', raw: '1234.56' },
+    { label: '$0', raw: '0' },
+  ];
 
-  // USD MONTH -> YEAR multiplies by 12
-  assert.deepEqual(
-    {
-      ...profileValidation.convertSalaryForPeriodChange('1500', '2500', 'MONTH', 'YEAR', 'USD'),
-    },
-    {
-      expectedSalaryMin: '18000',
-      expectedSalaryMax: '30000',
-      converted: true,
-    }
-  );
+  for (const { label, raw } of cases) {
+    // MONTH -> YEAR -> MONTH
+    const monthOrigins = profileValidation.createSalaryOriginState(raw, '', 'MONTH');
+    const toYear = profileValidation.convertSalaryForPeriodChange(
+      raw,
+      '',
+      'MONTH',
+      'YEAR',
+      monthOrigins
+    );
+    assert.equal(toYear.converted, true, `${label}: MONTH->YEAR should convert`);
+    const backToMonth = profileValidation.convertSalaryForPeriodChange(
+      toYear.expectedSalaryMin,
+      '',
+      'YEAR',
+      'MONTH',
+      monthOrigins
+    );
+    assert.equal(
+      backToMonth.expectedSalaryMin,
+      raw,
+      `${label}: MONTH->YEAR->MONTH must return exact original value`
+    );
 
-  // USD YEAR -> MONTH divides by 12 and rounds to 100 USD step
-  assert.deepEqual(
-    {
-      ...profileValidation.convertSalaryForPeriodChange('20000', '25000', 'YEAR', 'MONTH', 'USD'),
-    },
-    {
-      expectedSalaryMin: '1700',
-      expectedSalaryMax: '2100',
-      converted: true,
-    }
+    // YEAR -> MONTH -> YEAR
+    const yearOrigins = profileValidation.createSalaryOriginState(raw, '', 'YEAR');
+    const toMonth = profileValidation.convertSalaryForPeriodChange(
+      raw,
+      '',
+      'YEAR',
+      'MONTH',
+      yearOrigins
+    );
+    assert.equal(toMonth.converted, true, `${label}: YEAR->MONTH should convert`);
+    const backToYear = profileValidation.convertSalaryForPeriodChange(
+      toMonth.expectedSalaryMin,
+      '',
+      'MONTH',
+      'YEAR',
+      yearOrigins
+    );
+    assert.equal(
+      backToYear.expectedSalaryMin,
+      raw,
+      `${label}: YEAR->MONTH->YEAR must return exact original value`
+    );
+  }
+
+  // Verify 100,000,000 VND/year -> month displays 8333333.33 and returns exact 100000000 on toggle back
+  const origins100M = profileValidation.createSalaryOriginState('100000000', '250000000', 'YEAR');
+  const toMonth100M = profileValidation.convertSalaryForPeriodChange(
+    '100000000',
+    '250000000',
+    'YEAR',
+    'MONTH',
+    origins100M
   );
+  assert.equal(toMonth100M.expectedSalaryMin, '8333333.33');
+  assert.equal(toMonth100M.expectedSalaryMax, '20833333.33');
+  const backToYear100M = profileValidation.convertSalaryForPeriodChange(
+    toMonth100M.expectedSalaryMin,
+    toMonth100M.expectedSalaryMax,
+    'MONTH',
+    'YEAR',
+    origins100M
+  );
+  assert.equal(backToYear100M.expectedSalaryMin, '100000000');
+  assert.equal(backToYear100M.expectedSalaryMax, '250000000');
 
   // Empty fields stay empty with converted=false
   assert.deepEqual(
     {
-      ...profileValidation.convertSalaryForPeriodChange('', '', 'MONTH', 'YEAR', 'VND'),
+      ...profileValidation.convertSalaryForPeriodChange('', '', 'MONTH', 'YEAR'),
     },
     {
       expectedSalaryMin: '',
@@ -938,28 +972,10 @@ test('convertSalaryForPeriodChange converts MONTH <-> YEAR accurately and rounds
     }
   );
 
-  // Single populated field converts only that field
-  assert.deepEqual(
-    {
-      ...profileValidation.convertSalaryForPeriodChange('20500000', '', 'MONTH', 'YEAR', 'VND'),
-    },
-    {
-      expectedSalaryMin: '246000000',
-      expectedSalaryMax: '',
-      converted: true,
-    }
-  );
-
   // Same period is a no-op
   assert.deepEqual(
     {
-      ...profileValidation.convertSalaryForPeriodChange(
-        '20500000',
-        '30000000',
-        'MONTH',
-        'MONTH',
-        'VND'
-      ),
+      ...profileValidation.convertSalaryForPeriodChange('20500000', '30000000', 'MONTH', 'MONTH'),
     },
     {
       expectedSalaryMin: '20500000',
@@ -967,24 +983,18 @@ test('convertSalaryForPeriodChange converts MONTH <-> YEAR accurately and rounds
       converted: false,
     }
   );
+});
 
-  // Caps converted amount at MAX_SALARY_AMOUNT
-  assert.deepEqual(
-    {
-      ...profileValidation.convertSalaryForPeriodChange(
-        '900000000',
-        '',
-        'MONTH',
-        'YEAR',
-        'VND'
-      ),
-    },
-    {
-      expectedSalaryMin: '9999999999.99',
-      expectedSalaryMax: '',
-      converted: true,
-    }
-  );
+test('formatSalaryDisplay hides zero fraction for VND and limits decimals to 2 digits for VND and USD', () => {
+  assert.equal(profileValidation.formatSalaryDisplay('20500000', 'VND'), '20.500.000');
+  assert.equal(profileValidation.formatSalaryDisplay('20500000.00', 'VND'), '20.500.000');
+  assert.equal(profileValidation.formatSalaryDisplay('20500000.0', 'VND'), '20.500.000');
+  assert.equal(profileValidation.formatSalaryDisplay('0.00', 'VND'), '0');
+  assert.equal(profileValidation.formatSalaryDisplay('8333333.33', 'VND'), '8.333.333,33');
+  assert.equal(profileValidation.formatSalaryDisplay('8333333.3399', 'VND'), '8.333.333,33');
+  assert.equal(profileValidation.formatSalaryDisplay('1234.56', 'USD'), '1,234.56');
+  assert.equal(profileValidation.formatSalaryDisplay('1234.567', 'USD'), '1,234.56');
+  assert.equal(profileValidation.formatSalaryDisplay('0', 'USD'), '0');
 });
 
 test('resetSalaryForCurrencyChange clears salary values only when switching currency with values present', () => {

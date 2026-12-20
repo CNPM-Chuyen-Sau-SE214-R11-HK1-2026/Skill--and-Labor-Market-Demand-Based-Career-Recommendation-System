@@ -64,6 +64,20 @@ export interface ExperienceResolution {
   isLegacyFractional: boolean;
 }
 
+export interface SalaryFieldOrigin {
+  amount: string;
+  period: SalaryPeriod;
+}
+
+export interface SalaryOriginState {
+  min: SalaryFieldOrigin | null;
+  max: SalaryFieldOrigin | null;
+}
+
+export interface SalaryDisplayOptions {
+  preserveTrailingDecimal?: boolean;
+}
+
 export interface SalaryPeriodConversionResult {
   expectedSalaryMin: string;
   expectedSalaryMax: string;
@@ -112,7 +126,11 @@ export function getSalaryStep(currency: SalaryCurrency, period: SalaryPeriod): n
   return period === 'YEAR' ? VND_YEAR_STEP : VND_MONTH_STEP;
 }
 
-export function formatSalaryDisplay(canonicalValue: string, currency: SalaryCurrency): string {
+export function formatSalaryDisplay(
+  canonicalValue: string,
+  currency: SalaryCurrency,
+  options?: SalaryDisplayOptions
+): string {
   const trimmed = canonicalValue.trim();
   if (!trimmed) {
     return '';
@@ -128,7 +146,27 @@ export function formatSalaryDisplay(canonicalValue: string, currency: SalaryCurr
   const normalizedInt = rawIntPart.replace(/^0+(?=\d)/, '');
   const formattedInt = normalizedInt.replace(/\B(?=(\d{3})+(?!\d))/g, thousandSep);
 
-  return hasDecimal ? `${formattedInt}${decimalSep}${rawFracPart}` : formattedInt;
+  if (!hasDecimal) {
+    return formattedInt;
+  }
+
+  const cappedFrac = rawFracPart.slice(0, 2);
+  if (options?.preserveTrailingDecimal) {
+    return `${formattedInt}${decimalSep}${cappedFrac}`;
+  }
+
+  if (currency === 'VND') {
+    if (cappedFrac.length === 0 || /^0+$/.test(cappedFrac)) {
+      return formattedInt;
+    }
+    return `${formattedInt}${decimalSep}${cappedFrac}`;
+  }
+
+  // USD: display at most 2 decimal digits
+  if (cappedFrac.length === 0) {
+    return formattedInt;
+  }
+  return `${formattedInt}${decimalSep}${cappedFrac}`;
 }
 
 export function parseSalaryDisplay(displayValue: string, currency: SalaryCurrency): string {
@@ -159,47 +197,93 @@ export function stepSalaryValue(
   return String(next);
 }
 
-function convertSingleSalaryForPeriod(
-  raw: string,
+/**
+ * Pure salary period conversion: multiplies or divides by 12 and rounds only to 2 decimal places,
+ * independent of step increments or currency.
+ */
+export function convertSalaryAmount(
+  amount: number,
   fromPeriod: SalaryPeriod,
-  toPeriod: SalaryPeriod,
-  currency: SalaryCurrency
-): { value: string; converted: boolean } {
-  const trimmed = raw.trim();
-  if (!trimmed || fromPeriod === toPeriod) {
-    return { value: raw, converted: false };
+  toPeriod: SalaryPeriod
+): number {
+  if (!Number.isFinite(amount) || amount < 0) {
+    return amount;
   }
-  if (!PLAIN_DECIMAL_PATTERN.test(trimmed)) {
-    return { value: raw, converted: false };
+  const raw =
+    fromPeriod === toPeriod
+      ? amount
+      : fromPeriod === 'MONTH' && toPeriod === 'YEAR'
+        ? amount * 12
+        : amount / 12;
+  const rounded = Math.round(raw * 100) / 100;
+  return Math.max(0, Math.min(MAX_SALARY_AMOUNT, rounded));
+}
+
+function formatCanonicalSalaryNumber(value: number): string {
+  if (!Number.isFinite(value)) {
+    return '';
+  }
+  const clean = value === 0 ? 0 : value;
+  return String(clean);
+}
+
+export function createSalaryOrigin(
+  rawValue: string,
+  period: SalaryPeriod
+): SalaryFieldOrigin | null {
+  const trimmed = rawValue.trim();
+  if (!trimmed || !PLAIN_DECIMAL_PATTERN.test(trimmed)) {
+    return null;
   }
   const parsed = Number(trimmed);
   if (!Number.isFinite(parsed) || parsed < 0) {
+    return null;
+  }
+  return { amount: trimmed, period };
+}
+
+export function createSalaryOriginState(
+  minRaw: string,
+  maxRaw: string,
+  period: SalaryPeriod
+): SalaryOriginState {
+  return {
+    min: createSalaryOrigin(minRaw, period),
+    max: createSalaryOrigin(maxRaw, period),
+  };
+}
+
+function convertSingleSalaryFromOrigin(
+  raw: string,
+  fromPeriod: SalaryPeriod,
+  toPeriod: SalaryPeriod,
+  origin: SalaryFieldOrigin | null
+): { value: string; converted: boolean } {
+  if (fromPeriod === toPeriod) {
     return { value: raw, converted: false };
   }
-
-  let nextAmount: number;
-  if (fromPeriod === 'MONTH' && toPeriod === 'YEAR') {
-    nextAmount = Math.round(parsed * 12 * 100) / 100;
-  } else {
-    const targetStep = getSalaryStep(currency, toPeriod);
-    nextAmount = Math.round(parsed / 12 / targetStep) * targetStep;
+  const source = origin ?? createSalaryOrigin(raw, fromPeriod);
+  if (!source) {
+    return { value: raw, converted: false };
   }
-
-  const clamped = Math.max(0, Math.min(MAX_SALARY_AMOUNT, nextAmount));
-  return { value: String(clamped), converted: true };
+  if (source.period === toPeriod) {
+    return { value: source.amount, converted: true };
+  }
+  const converted = convertSalaryAmount(Number(source.amount), source.period, toPeriod);
+  return { value: formatCanonicalSalaryNumber(converted), converted: true };
 }
 
 /**
- * Converts entered salary amounts when switching between monthly and yearly salary periods:
- * - MONTH -> YEAR multiplies by 12
- * - YEAR -> MONTH divides by 12 and rounds to the target currency's monthly step
+ * Converts entered salary amounts when switching between monthly and yearly salary periods.
+ * Recomputes from the stored original user input (origin) when provided so repeated period toggles
+ * never accumulate rounding drift.
  */
 export function convertSalaryForPeriodChange(
   minRaw: string,
   maxRaw: string,
   fromPeriod: SalaryPeriod,
   toPeriod: SalaryPeriod,
-  currency: SalaryCurrency
+  origins?: SalaryOriginState
 ): SalaryPeriodConversionResult {
   if (fromPeriod === toPeriod) {
     return {
@@ -209,8 +293,18 @@ export function convertSalaryForPeriodChange(
     };
   }
 
-  const minConverted = convertSingleSalaryForPeriod(minRaw, fromPeriod, toPeriod, currency);
-  const maxConverted = convertSingleSalaryForPeriod(maxRaw, fromPeriod, toPeriod, currency);
+  const minConverted = convertSingleSalaryFromOrigin(
+    minRaw,
+    fromPeriod,
+    toPeriod,
+    origins?.min ?? null
+  );
+  const maxConverted = convertSingleSalaryFromOrigin(
+    maxRaw,
+    fromPeriod,
+    toPeriod,
+    origins?.max ?? null
+  );
 
   return {
     expectedSalaryMin: minConverted.value,

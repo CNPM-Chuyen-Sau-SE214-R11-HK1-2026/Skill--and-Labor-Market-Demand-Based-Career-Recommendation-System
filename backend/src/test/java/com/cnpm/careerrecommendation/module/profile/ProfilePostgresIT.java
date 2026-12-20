@@ -158,11 +158,11 @@ class ProfilePostgresIT {
                       "expectedSalaryMax": 3500,
                       "salaryCurrency": "USD",
                       "salaryPeriod": "MONTH",
-                      "preferredLocation": "Thành phố Hồ Chí Minh",
+                      "preferredLocation": "Tên tỉnh cũ sẽ bị ghi đè",
                       "preferredProvinceCode": "79",
                       "preferredWards": [
-                        {"code": "27001", "name": "Phường Bến Nghé"},
-                        {"code": "26734", "name": "Phường Tân Định"}
+                        {"code": "26743", "name": "Tên phường giả"},
+                        {"code": "26737", "name": "Phường Tân Định"}
                       ],
                       "workMode": "HYBRID",
                       "targetIndustry": "Công nghệ Thông tin",
@@ -176,11 +176,13 @@ class ProfilePostgresIT {
             assertThat(saved.path("preferredProvinceCode").asText()).isEqualTo("79");
             assertThat(saved.path("preferredLocation").asText()).isEqualTo("Thành phố Hồ Chí Minh");
             assertThat(saved.path("preferredWards")).hasSize(2);
-            assertThat(saved.path("preferredWards").get(0).path("code").asText()).isEqualTo("26734");
-            assertThat(saved.path("preferredWards").get(1).path("code").asText()).isEqualTo("27001");
+            assertThat(saved.path("preferredWards").get(0).path("code").asText()).isEqualTo("26737");
+            assertThat(saved.path("preferredWards").get(0).path("name").asText()).isEqualTo("Phường Tân Định");
+            assertThat(saved.path("preferredWards").get(1).path("code").asText()).isEqualTo("26743");
+            assertThat(saved.path("preferredWards").get(1).path("name").asText()).isEqualTo("Phường Bến Thành");
             assertThat(saved.path("targetOccupationIds")).hasSize(2);
 
-            // Replace wards (including updated name on same code) and clear occupations
+            // Replace wards with valid Hanoi ward and clear occupations
             String updatedBody = """
                     {
                       "headline": "Backend Lead",
@@ -192,7 +194,7 @@ class ProfilePostgresIT {
                       "preferredLocation": "Thành phố Hà Nội",
                       "preferredProvinceCode": "01",
                       "preferredWards": [
-                        {"code": "26734", "name": "Phường Ba Đình"}
+                        {"code": "00004", "name": "Tên giả"}
                       ],
                       "workMode": "REMOTE",
                       "targetIndustry": "Công nghệ Thông tin",
@@ -204,16 +206,21 @@ class ProfilePostgresIT {
             assertThat(replaced.path("salaryCurrency").asText()).isEqualTo("VND");
             assertThat(replaced.path("salaryPeriod").asText()).isEqualTo("YEAR");
             assertThat(replaced.path("preferredProvinceCode").asText()).isEqualTo("01");
+            assertThat(replaced.path("preferredLocation").asText()).isEqualTo("Thành phố Hà Nội");
             assertThat(replaced.path("preferredWards")).hasSize(1);
+            assertThat(replaced.path("preferredWards").get(0).path("code").asText()).isEqualTo("00004");
             assertThat(replaced.path("preferredWards").get(0).path("name").asText()).isEqualTo("Phường Ba Đình");
             assertThat(replaced.path("targetOccupationIds")).hasSize(1);
             assertThat(replaced.path("targetOccupationIds").get(0).asLong()).isEqualTo(occ1.getId());
 
-            // Reject invalid currency, orphaned wards, and missing occupation without mutating stored profile
+            // Reject invalid currency, orphaned/invalid/cross-province wards, invalid province, and missing occupation
             JsonNode before = send("GET", PROFILE, null, candidateA, 200);
             send("PUT", PROFILE, "{\"salaryCurrency\":\"EUR\"}", candidateA, 400);
             send("PUT", PROFILE, "{\"salaryPeriod\":\"DAY\"}", candidateA, 400);
+            send("PUT", PROFILE, "{\"preferredProvinceCode\":\"99\"}", candidateA, 400);
             send("PUT", PROFILE, "{\"preferredWards\":[{\"code\":\"00004\",\"name\":\"Ba Đình\"}]}", candidateA, 400);
+            send("PUT", PROFILE, "{\"preferredProvinceCode\":\"01\",\"preferredWards\":[{\"code\":\"99999\",\"name\":\"Fake\"}]}", candidateA, 400);
+            send("PUT", PROFILE, "{\"preferredProvinceCode\":\"01\",\"preferredWards\":[{\"code\":\"26737\",\"name\":\"Tân Định\"}]}", candidateA, 400);
             send("PUT", PROFILE, "{\"targetOccupationIds\":[999999999]}", candidateA, 400);
             assertThat(send("GET", PROFILE, null, candidateA, 200)).isEqualTo(before);
 
