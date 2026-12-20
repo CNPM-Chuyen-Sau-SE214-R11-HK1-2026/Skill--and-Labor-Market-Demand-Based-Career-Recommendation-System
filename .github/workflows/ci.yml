@@ -88,7 +88,8 @@ jobs:
   # JOB 3: Week 3 and Week 4 Docker E2E
   week3-integration:
     name: Week 3 + Week 4 + Week 5 - Docker API Integration
-    runs-on: ubuntu-latest
+    # Playwright 1.59 supports Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
 
     # Demo accounts are enabled only for this CI test job.
