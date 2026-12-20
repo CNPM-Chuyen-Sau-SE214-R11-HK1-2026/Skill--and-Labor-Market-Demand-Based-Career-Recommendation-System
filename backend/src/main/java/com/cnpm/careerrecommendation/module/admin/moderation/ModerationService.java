@@ -190,10 +190,24 @@ public class ModerationService {
         return s == null || s.isBlank();
     }
 
+    @Transactional(readOnly = true)
+    public List<CompanyModerationResponse> listApprovedCompanies() {
+        return companyRepository.findByModerationStatusOrderByCreatedAtDescIdDesc(STATUS_APPROVED)
+                .stream().map(this::toCompanyResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<JobModerationResponse> listApprovedJobs() {
+        return jobPostingRepository
+                .findByModerationStatusAndCompanyModerationStatusOrderByCreatedAtDescIdDesc(
+                        STATUS_APPROVED, STATUS_APPROVED)
+                .stream().map(this::toJobResponse).toList();
+    }
+
     private CompanyModerationResponse toCompanyResponse(CompanyEntity c) {
         return new CompanyModerationResponse(
                 c.getId(), c.getName(), c.getTaxCode(), c.getWebsite(), c.getIndustry(),
-                c.getLocation(), c.getDescription(), c.getContactEmail(),
+                c.getLocation(), c.getDescription(), c.getContactEmail(), c.isDemo(),
                 c.getModerationStatus(), c.getModerationReason(),
                 c.getModeratedById(), c.getModeratedByLabel(),
                 c.getModeratedAt() == null ? null : c.getModeratedAt().toInstant(),
@@ -204,7 +218,7 @@ public class ModerationService {
         return new JobModerationResponse(
                 j.getId(), j.getCompany().getId(), j.getCompany().getName(), j.getCompany().getModerationStatus(),
                 j.getTitle(), j.getLocation(), j.getWorkMode(), j.getSalaryMin(), j.getSalaryMax(),
-                j.getDescription(), j.getRequirements(),
+                j.getDescription(), j.getRequirements(), j.isDemo(),
                 j.getModerationStatus(), j.getModerationReason(),
                 j.getModeratedById(), j.getModeratedByLabel(),
                 j.getModeratedAt() == null ? null : j.getModeratedAt().toInstant(),

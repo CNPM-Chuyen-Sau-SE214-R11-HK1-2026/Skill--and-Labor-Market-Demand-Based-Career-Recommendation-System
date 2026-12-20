@@ -79,9 +79,9 @@ public class ProfileService {
         profile.setPreferredLocation(request.preferredLocation());
         profile.setPreferredWorkMode(Objects.requireNonNullElse(request.workMode(), CandidateProfile.WORK_MODE_HYBRID));
         profile.setTargetIndustry(request.targetIndustry());
-        if (request.careerGoal() != null) {
-            profile.setCareerGoal(request.careerGoal().isBlank() ? null : request.careerGoal().trim());
-        }
+        profile.setCareerGoal(request.careerGoal() == null || request.careerGoal().isBlank()
+                ? null
+                : request.careerGoal().trim());
         profile.setRecommendationPriority(Objects.requireNonNullElse(
                 request.recommendationPriority(),
                 Objects.requireNonNullElse(profile.getRecommendationPriority(), CandidateProfile.PRIORITY_BALANCED)));

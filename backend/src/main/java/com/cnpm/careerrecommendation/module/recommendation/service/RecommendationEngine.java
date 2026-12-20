@@ -37,8 +37,19 @@ public class RecommendationEngine {
                 ? 50
                 : indicator.getDemandScore().doubleValue());
     double preference = preferenceMatch(occupation, profile);
+    double[] w = weightsForPriority(profile == null ? null : profile.getRecommendationPriority());
     return new Score(
-        skill, demand, preference, clamp(.6 * skill + .3 * demand + .1 * preference), indicator);
+        skill, demand, preference, clamp(w[0] * skill + w[1] * demand + w[2] * preference), indicator);
+  }
+
+  public static double[] weightsForPriority(String priority) {
+    if (priority == null || priority.isBlank()) return new double[] {0.60, 0.30, 0.10};
+    return switch (priority.trim().toUpperCase()) {
+      case "SKILL_MATCH" -> new double[] {0.75, 0.15, 0.10};
+      case "MARKET_DEMAND" -> new double[] {0.40, 0.50, 0.10};
+      case "SALARY" -> new double[] {0.45, 0.20, 0.35};
+      default -> new double[] {0.60, 0.30, 0.10};
+    };
   }
 
   public double skillMatch(List<UserSkill> userSkills, List<OccupationSkill> occupationSkills) {

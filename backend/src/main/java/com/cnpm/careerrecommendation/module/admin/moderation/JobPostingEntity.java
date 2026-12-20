@@ -47,6 +47,9 @@ public class JobPostingEntity {
     @Column(columnDefinition = "TEXT")
     private String requirements;
 
+    @Column(name = "is_demo", nullable = false)
+    private boolean demo;
+
     @Column(name = "moderation_status", nullable = false, length = 24)
     private String moderationStatus = "PENDING";
 
@@ -98,6 +101,8 @@ public class JobPostingEntity {
     public void setDescription(String description) { this.description = description; }
     public String getRequirements() { return requirements; }
     public void setRequirements(String requirements) { this.requirements = requirements; }
+    public boolean isDemo() { return demo; }
+    public void setDemo(boolean demo) { this.demo = demo; }
     public String getModerationStatus() { return moderationStatus; }
     public void setModerationStatus(String moderationStatus) { this.moderationStatus = moderationStatus; }
     public String getModerationReason() { return moderationReason; }

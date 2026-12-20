@@ -1,9 +1,10 @@
 -- =============================================================================
--- Migration: V8__uc_profile_experience_and_moderation.sql
+-- Migration: V11__uc_profile_experience_and_moderation.sql
 -- Description: Schema additions for UC-07 (education/experience/certifications/
 --              projects/achievements), UC-11 (career goal & recommendation
 --              priority), and UC-28 (company & job posting moderation queue).
 -- Note: UC-09 (CV file storage/management) is intentionally excluded.
+--       Versioned as V11 to avoid conflicting with PR #38 (V8-V10).
 -- =============================================================================
 
 -- 1. UC-07: Candidate profile detailed entries
@@ -42,6 +43,7 @@ CREATE TABLE IF NOT EXISTS companies (
     location VARCHAR(150),
     description TEXT,
     contact_email VARCHAR(150),
+    is_demo BOOLEAN NOT NULL DEFAULT FALSE,
     moderation_status VARCHAR(24) NOT NULL DEFAULT 'PENDING'
         CHECK (moderation_status IN ('PENDING', 'APPROVED', 'NEEDS_CHANGES', 'REJECTED', 'HIDDEN')),
     moderation_reason VARCHAR(500),
@@ -66,6 +68,7 @@ CREATE TABLE IF NOT EXISTS job_postings (
     salary_max NUMERIC(12,2),
     description TEXT,
     requirements TEXT,
+    is_demo BOOLEAN NOT NULL DEFAULT FALSE,
     moderation_status VARCHAR(24) NOT NULL DEFAULT 'PENDING'
         CHECK (moderation_status IN ('PENDING', 'APPROVED', 'NEEDS_CHANGES', 'REJECTED', 'HIDDEN')),
     moderation_reason VARCHAR(500),
@@ -80,50 +83,50 @@ CREATE TABLE IF NOT EXISTS job_postings (
 CREATE INDEX IF NOT EXISTS idx_job_postings_moderation_status ON job_postings(moderation_status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_job_postings_company_id ON job_postings(company_id);
 
--- 5. Seed initial moderation queue items (idempotent via NOT EXISTS)
-INSERT INTO companies (name, tax_code, website, industry, location, description, contact_email, moderation_status, moderation_reason)
+-- 5. Seed initial DEMO moderation queue items (idempotent via NOT EXISTS; marked is_demo = TRUE)
+INSERT INTO companies (name, tax_code, website, industry, location, description, contact_email, is_demo, moderation_status, moderation_reason)
 SELECT 'FPT Software Innovation Lab', '0101248141', 'https://fptsoftware.com', 'Information Technology', 'TP. Hồ Chí Minh',
-       'Trung tâm nghiên cứu và phát triển phần mềm, AI và Cloud cho thị trường quốc tế.', 'hr@fpt-lab.example.com', 'PENDING', NULL
+       'Trung tâm nghiên cứu và phát triển phần mềm, AI và Cloud cho thị trường quốc tế.', 'hr@fpt-lab.example.com', TRUE, 'PENDING', NULL
 WHERE NOT EXISTS (SELECT 1 FROM companies WHERE tax_code = '0101248141');
 
-INSERT INTO companies (name, tax_code, website, industry, location, description, contact_email, moderation_status, moderation_reason)
+INSERT INTO companies (name, tax_code, website, industry, location, description, contact_email, is_demo, moderation_status, moderation_reason)
 SELECT 'VNG Cloud Solutions', '0303490096', 'https://vngcloud.vn', 'Cloud & Infrastructure', 'TP. Hồ Chí Minh',
-       'Nhà cung cấp hạ tầng điện toán đám mây và dịch vụ DevOps cho doanh nghiệp Việt Nam.', 'talent@vngcloud.example.com', 'APPROVED', 'Hồ sơ doanh nghiệp đầy đủ và hợp lệ.'
+       'Nhà cung cấp hạ tầng điện toán đám mây và dịch vụ DevOps cho doanh nghiệp Việt Nam.', 'talent@vngcloud.example.com', TRUE, 'APPROVED', 'Hồ sơ doanh nghiệp đầy đủ và hợp lệ.'
 WHERE NOT EXISTS (SELECT 1 FROM companies WHERE tax_code = '0303490096');
 
-INSERT INTO companies (name, tax_code, website, industry, location, description, contact_email, moderation_status, moderation_reason)
+INSERT INTO companies (name, tax_code, website, industry, location, description, contact_email, is_demo, moderation_status, moderation_reason)
 SELECT 'DataSphere Analytics JSC', '0316549870', NULL, 'Data & AI', 'Hà Nội',
-       'Công ty tư vấn phân tích dữ liệu và hệ thống BI cho ngành tài chính - bán lẻ.', 'contact@datasphere.example.com', 'NEEDS_CHANGES', 'Vui lòng bổ sung website chính thức và giấy phép kinh doanh.'
+       'Công ty tư vấn phân tích dữ liệu và hệ thống BI cho ngành tài chính - bán lẻ.', 'contact@datasphere.example.com', TRUE, 'NEEDS_CHANGES', 'Vui lòng bổ sung website chính thức và giấy phép kinh doanh.'
 WHERE NOT EXISTS (SELECT 1 FROM companies WHERE tax_code = '0316549870');
 
-INSERT INTO job_postings (company_id, title, location, work_mode, salary_min, salary_max, description, requirements, moderation_status, moderation_reason)
+INSERT INTO job_postings (company_id, title, location, work_mode, salary_min, salary_max, description, requirements, is_demo, moderation_status, moderation_reason)
 SELECT c.id, 'Senior Java Spring Boot Developer', 'TP. Hồ Chí Minh', 'HYBRID', 35000000, 55000000,
        'Phát triển hệ thống microservice REST API với Java 17, Spring Boot và PostgreSQL.',
-       'Java 17, Spring Boot, PostgreSQL, Docker, REST API, kinh nghiệm tối thiểu 3 năm.', 'PENDING', NULL
+       'Java 17, Spring Boot, PostgreSQL, Docker, REST API, kinh nghiệm tối thiểu 3 năm.', TRUE, 'PENDING', NULL
 FROM companies c
 WHERE c.tax_code = '0101248141'
   AND NOT EXISTS (SELECT 1 FROM job_postings WHERE title = 'Senior Java Spring Boot Developer' AND company_id = c.id);
 
-INSERT INTO job_postings (company_id, title, location, work_mode, salary_min, salary_max, description, requirements, moderation_status, moderation_reason)
+INSERT INTO job_postings (company_id, title, location, work_mode, salary_min, salary_max, description, requirements, is_demo, moderation_status, moderation_reason)
 SELECT c.id, 'Frontend React/TypeScript Engineer', 'TP. Hồ Chí Minh', 'REMOTE', 22000000, 38000000,
        'Xây dựng dashboard phân tích dữ liệu và giao diện responsive bằng React, TypeScript.',
-       'React, TypeScript, CSS Modules, REST API, kiểm thử tự động.', 'PENDING', NULL
+       'React, TypeScript, CSS Modules, REST API, kiểm thử tự động.', TRUE, 'PENDING', NULL
 FROM companies c
 WHERE c.tax_code = '0303490096'
   AND NOT EXISTS (SELECT 1 FROM job_postings WHERE title = 'Frontend React/TypeScript Engineer' AND company_id = c.id);
 
-INSERT INTO job_postings (company_id, title, location, work_mode, salary_min, salary_max, description, requirements, moderation_status, moderation_reason)
+INSERT INTO job_postings (company_id, title, location, work_mode, salary_min, salary_max, description, requirements, is_demo, moderation_status, moderation_reason)
 SELECT c.id, 'Cloud DevOps Engineer', 'TP. Hồ Chí Minh', 'HYBRID', 30000000, 48000000,
        'Vận hành hạ tầng Kubernetes, CI/CD và giám sát hệ thống cloud hiệu năng cao.',
-       'Docker, Kubernetes, Linux, CI/CD, Terraform.', 'APPROVED', 'Nội dung rõ ràng, doanh nghiệp đã được duyệt.'
+       'Docker, Kubernetes, Linux, CI/CD, Terraform.', TRUE, 'APPROVED', 'Nội dung rõ ràng, doanh nghiệp đã được duyệt.'
 FROM companies c
 WHERE c.tax_code = '0303490096'
   AND NOT EXISTS (SELECT 1 FROM job_postings WHERE title = 'Cloud DevOps Engineer' AND company_id = c.id);
 
-INSERT INTO job_postings (company_id, title, location, work_mode, salary_min, salary_max, description, requirements, moderation_status, moderation_reason)
+INSERT INTO job_postings (company_id, title, location, work_mode, salary_min, salary_max, description, requirements, is_demo, moderation_status, moderation_reason)
 SELECT c.id, 'Data Analyst Intern', 'Hà Nội', 'ONSITE', 5000000, 8000000,
        'Hỗ trợ xử lý dữ liệu và xây dựng báo cáo trực quan hóa cho khách hàng.',
-       'SQL, Excel, Python cơ bản.', 'NEEDS_CHANGES', 'Cần bổ sung yêu cầu cụ thể và thông tin thời gian thực tập.'
+       'SQL, Excel, Python cơ bản.', TRUE, 'NEEDS_CHANGES', 'Cần bổ sung yêu cầu cụ thể và thông tin thời gian thực tập.'
 FROM companies c
 WHERE c.tax_code = '0316549870'
   AND NOT EXISTS (SELECT 1 FROM job_postings WHERE title = 'Data Analyst Intern' AND company_id = c.id);

@@ -107,6 +107,7 @@ export interface ModerationSummary {
 export interface CompanyModerationItem {
     id: number; name: string; taxCode: string | null; website: string | null; industry: string | null;
     location: string | null; description: string | null; contactEmail: string | null;
+    demo: boolean;
     moderationStatus: ModerationStatus; moderationReason: string | null;
     moderatedById: number | null; moderatedByLabel: string | null;
     moderatedAt: string | null; createdAt: string | null;
@@ -116,6 +117,7 @@ export interface JobModerationItem {
     title: string; location: string | null; workMode: 'REMOTE' | 'HYBRID' | 'ONSITE';
     salaryMin: number | null; salaryMax: number | null;
     description: string | null; requirements: string | null;
+    demo: boolean;
     moderationStatus: ModerationStatus; moderationReason: string | null;
     moderatedById: number | null; moderatedByLabel: string | null;
     moderatedAt: string | null; createdAt: string | null;

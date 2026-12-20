@@ -182,7 +182,14 @@ export default function ModerationPage() {
                                 <article key={c.id} className={styles.panel} style={{ padding: '1rem' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                                         <div>
-                                            <h2 style={{ margin: 0, fontSize: '1.05rem' }}>{c.name}</h2>
+                                            <h2 style={{ margin: 0, fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                                                {c.name}
+                                                {c.demo && (
+                                                    <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.12rem 0.45rem', borderRadius: '999px', background: 'rgba(245,158,11,0.18)', color: '#b45309' }}>
+                                                        DEMO
+                                                    </span>
+                                                )}
+                                            </h2>
                                             <p style={{ margin: '0.25rem 0', opacity: 0.8, fontSize: '0.86rem' }}>
                                                 MST: {c.taxCode || 'Thiếu'} · Ngành: {c.industry || 'Thiếu'} · Địa điểm: {c.location || '—'} · Email: {c.contactEmail || 'Thiếu'}
                                             </p>
@@ -241,7 +248,14 @@ export default function ModerationPage() {
                                 <article key={j.id} className={styles.panel} style={{ padding: '1rem' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                                         <div>
-                                            <h2 style={{ margin: 0, fontSize: '1.05rem' }}>{j.title}</h2>
+                                            <h2 style={{ margin: 0, fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                                                {j.title}
+                                                {j.demo && (
+                                                    <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.12rem 0.45rem', borderRadius: '999px', background: 'rgba(245,158,11,0.18)', color: '#b45309' }}>
+                                                        DEMO
+                                                    </span>
+                                                )}
+                                            </h2>
                                             <p style={{ margin: '0.25rem 0', opacity: 0.8, fontSize: '0.86rem' }}>
                                                 Doanh nghiệp: <strong>{j.companyName}</strong> ({STATUS_LABEL[j.companyStatus]}) · {j.location || '—'} · {j.workMode}
                                             </p>

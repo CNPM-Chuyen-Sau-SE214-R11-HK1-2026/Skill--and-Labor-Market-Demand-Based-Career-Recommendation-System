@@ -41,6 +41,9 @@ public class CvExtractionService {
 
     public static final long MAX_FILE_SIZE_BYTES = 5L * 1024L * 1024L;
     private static final int MAX_EXTRACTED_CHARS = 100_000;
+    private static final int MAX_DOCX_XML_BYTES = 2 * 1024 * 1024;
+    private static final int MAX_ZIP_ENTRIES = 200;
+    private static final int MAX_PDF_PAGES = 15;
     private static final String PRIVACY_NOTICE =
             "Nội dung CV chỉ được phân tích tạm thời trong bộ nhớ để gợi ý kỹ năng và không được lưu trữ trên máy chủ. "
                     + "Không có kỹ năng nào được ghi vào hồ sơ cho đến khi bạn xác nhận.";
@@ -220,31 +223,54 @@ public class CvExtractionService {
     private String extractPdfText(byte[] bytes) throws IOException {
         try (PDDocument doc = Loader.loadPDF(bytes)) {
             PDFTextStripper stripper = new PDFTextStripper();
+            stripper.setStartPage(1);
+            stripper.setEndPage(Math.min(Math.max(doc.getNumberOfPages(), 1), MAX_PDF_PAGES));
             return stripper.getText(doc);
         }
     }
 
     private String extractDocxText(byte[] bytes) throws IOException {
-        StringBuilder xmlContent = new StringBuilder();
+        byte[] xmlBytes = null;
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(bytes))) {
             ZipEntry entry;
+            int entryCount = 0;
             while ((entry = zis.getNextEntry()) != null) {
+                if (++entryCount > MAX_ZIP_ENTRIES) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "CV_PARSE_ERROR",
+                            "Tệp DOCX chứa quá nhiều thành phần, vượt quá giới hạn xử lý an toàn.");
+                }
                 if ("word/document.xml".equals(entry.getName())) {
-                    xmlContent.append(new String(zis.readAllBytes(), StandardCharsets.UTF_8));
+                    xmlBytes = readBounded(zis, MAX_DOCX_XML_BYTES);
                     break;
                 }
             }
         }
-        if (xmlContent.isEmpty()) {
+        if (xmlBytes == null || xmlBytes.length == 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "CV_PARSE_ERROR",
                     "Tệp DOCX không hợp lệ hoặc không có nội dung văn bản.");
         }
-        String withNewlines = xmlContent.toString()
+        String withNewlines = new String(xmlBytes, StandardCharsets.UTF_8)
                 .replace("</w:p>", "\n")
                 .replace("</w:tr>", "\n")
                 .replace("<w:tab/>", " ");
         String stripped = XML_TAG_PATTERN.matcher(withNewlines).replaceAll(" ");
         stripped = stripped.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">");
         return MULTI_SPACE.matcher(stripped).replaceAll(" ").trim();
+    }
+
+    private byte[] readBounded(ZipInputStream zis, int maxBytes) throws IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int total = 0;
+        int read;
+        while ((read = zis.read(buffer)) != -1) {
+            total += read;
+            if (total > maxBytes) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "CV_PARSE_ERROR",
+                        "Nội dung giải nén của tệp DOCX vượt quá giới hạn an toàn 2 MB.");
+            }
+            out.write(buffer, 0, read);
+        }
+        return out.toByteArray();
     }
 }
