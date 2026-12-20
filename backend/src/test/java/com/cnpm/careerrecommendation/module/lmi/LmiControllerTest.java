@@ -43,6 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(properties = "spring.jackson.deserialization.fail-on-unknown-properties=true")
 class LmiControllerTest {
 
+    private static final String VALIDATE_ENDPOINT = "/api/v1/admin/lmi/validate";
     private static final String IMPORT_ENDPOINT = "/api/v1/admin/lmi/import";
     private static final AuthenticatedUser ADMIN = new AuthenticatedUser(7L, "admin@example.test", Role.ROLE_ADMIN);
     private static final String VALID_ITEM_JSON = """
@@ -69,6 +70,25 @@ class LmiControllerTest {
 
     @MockBean
     private UserRepository userRepository;
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void validatesWithoutCallingImport() throws Exception {
+        mockMvc.perform(post(VALIDATE_ENDPOINT).contentType(MediaType.APPLICATION_JSON).content(VALID_PAYLOAD))
+                .andExpect(status().isNoContent()).andExpect(content().string(""));
+        verify(lmiIngestionService).validateMarketData(any());
+        verify(lmiIngestionService, never()).importMarketData(any(), any());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void rejectsMixedInvalidValidationBeforeCallingService() throws Exception {
+        String payload = "{\"items\":[" + VALID_ITEM_JSON + "," + VALID_ITEM_JSON.replace("88.50", "101") + "]}";
+        mockMvc.perform(post(VALIDATE_ENDPOINT).contentType(MediaType.APPLICATION_JSON).content(payload))
+                .andExpect(status().isBadRequest());
+        verify(lmiIngestionService, never()).validateMarketData(any());
+        verify(lmiIngestionService, never()).importMarketData(any(), any());
+    }
 
     @Test
     @DisplayName("POST /api/v1/admin/lmi/import without token returns 401 Unauthorized")

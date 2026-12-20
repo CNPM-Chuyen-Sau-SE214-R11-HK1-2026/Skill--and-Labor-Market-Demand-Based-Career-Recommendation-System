@@ -17,11 +17,14 @@ public interface OccupationSkillRepository extends JpaRepository<OccupationSkill
 
     List<OccupationSkill> findByOccupationId(Long occupationId);
 
-    Optional<OccupationSkill> findByOccupationIdAndSkillId(Long occupationId, Long skillId);
+    long PUBLICATION_LOCK = 214_120_009L;
+
+    @Query(value = "select cast(pg_advisory_xact_lock(" + PUBLICATION_LOCK + ") as text)", nativeQuery = true)
+    String lockPublication();
 
     @Query(value = "select * from occupation_skills where occupation_id=:occupationId and skill_id=:skillId for update",
             nativeQuery = true)
-    Optional<OccupationSkill> findForRemoval(@Param("occupationId") Long occupationId, @Param("skillId") Long skillId);
+    Optional<OccupationSkill> findForMutation(@Param("occupationId") Long occupationId, @Param("skillId") Long skillId);
 
     @Query(value = """
             select exists(select 1 from data_publication_items i

@@ -130,6 +130,23 @@ class AdminTaxonomyPostgresIT {
     }
 
     @Test
+    void deletesUnreferencedOccupationAndSkill() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        for (String path : List.of("/api/v1/admin/occupations", "/api/v1/admin/skills")) {
+            boolean occupation = path.endsWith("/occupations");
+            String name = occupation ? "title" : "name";
+            var created = send("POST", path, """
+                    {"code":"IT-%s","%s":"Danh mục kiểm thử xóa"}
+                    """.formatted(suffix, name), adminUser);
+            assertThat(created.statusCode()).isEqualTo(201);
+            long id = mapper.readTree(created.body()).path("id").asLong();
+            (occupation ? createdOccupationIds : createdSkillIds).add(id);
+            assertThat(send("DELETE", path + "/" + id, null, adminUser).statusCode()).isEqualTo(204);
+            assertThat(send("GET", path + "/" + id, null, adminUser).statusCode()).isEqualTo(404);
+        }
+    }
+
+    @Test
     void enforcesRbacOnAdminTaxonomyEndpointsInPostgres() throws Exception {
         String occBody = "{\"code\":\"SOC-IT-RBAC\",\"title\":\"RBAC Test\"}";
 
@@ -393,7 +410,7 @@ class AdminTaxonomyPostgresIT {
         assertThat(gapResp.statusCode()).isEqualTo(200);
         assertThat(mapper.readTree(gapResp.body()).path("matchedSkills")).isEmpty();
 
-        // Re-link, test PUT and path DELETE, then re-link before deleting occupation -> verify PostgreSQL cascade
+        // Re-link, test PUT and path DELETE, then re-link before verifying protected deletion
         assertThat(send("POST", "/api/v1/admin/occupations/" + occId + "/skills", assignJson, adminUser).statusCode())
                 .isEqualTo(201);
         HttpResponse<String> adminSkillsList = send(
