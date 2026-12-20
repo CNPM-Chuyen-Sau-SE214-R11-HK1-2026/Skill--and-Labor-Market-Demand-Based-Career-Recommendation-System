@@ -239,6 +239,12 @@ export default function ModerationPage() {
                                             </h2>
                                             <p style={{ margin: '0.25rem 0', opacity: 0.8, fontSize: '0.86rem' }}>
                                                 Doanh nghiệp: <strong>{j.companyName}</strong> ({STATUS_LABEL[j.companyStatus]}) · {j.location || '—'} · {j.workMode}
+                                                {j.jobStatus ? ` · ${j.jobStatus === 'OPEN' ? 'Đang mở' : 'Đã đóng'}` : ''}
+                                            </p>
+                                            <p style={{ margin: '0.2rem 0', fontSize: '0.84rem', opacity: 0.85 }}>
+                                                Nghề liên kết: <strong>{j.occupationTitle || 'Chưa gắn nghề'}</strong>
+                                                {` · Cấp bậc: ${j.experienceLevel || 'Chưa cập nhật'}`}
+                                                {` · Hạn nộp: ${j.applicationDeadline || 'Tuyển thường trực'}`}
                                             </p>
                                             {(j.salaryMin !== null || j.salaryMax !== null) && (
                                                 <p style={{ margin: '0.2rem 0', fontSize: '0.84rem' }}>
@@ -247,6 +253,25 @@ export default function ModerationPage() {
                                             )}
                                             {j.description && <p style={{ margin: '0.4rem 0', fontSize: '0.88rem' }}>{j.description}</p>}
                                             {j.requirements && <p style={{ margin: '0.25rem 0', fontSize: '0.86rem' }}><strong>Yêu cầu:</strong> {j.requirements}</p>}
+                                            {j.benefits && <p style={{ margin: '0.25rem 0', fontSize: '0.86rem' }}><strong>Quyền lợi:</strong> {j.benefits}</p>}
+                                            {j.skills && j.skills.length > 0 && (
+                                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', margin: '0.35rem 0' }}>
+                                                    {j.skills.map((skill) => (
+                                                        <span
+                                                            key={skill.skillId}
+                                                            style={{
+                                                                fontSize: '0.76rem',
+                                                                padding: '0.12rem 0.5rem',
+                                                                borderRadius: '999px',
+                                                                background: skill.required ? 'rgba(7,95,203,0.12)' : 'rgba(100,116,139,0.14)',
+                                                                color: skill.required ? '#075fcb' : 'inherit',
+                                                            }}
+                                                        >
+                                                            {skill.name}{skill.required ? ' (Bắt buộc)' : ' (Tùy chọn)'}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
                                             {j.moderationReason && (
                                                 <p style={{ margin: '0.35rem 0', fontSize: '0.84rem', color: 'var(--color-warning-text)' }}>
                                                     Lý do gần nhất: {j.moderationReason}

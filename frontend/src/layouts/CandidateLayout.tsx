@@ -3,7 +3,8 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../context/ThemeContext';
-import { SavedOccupationsProvider } from '../features/profile/context/SavedOccupationsContext';
+import { SavedOccupationsProvider, useSavedOccupations } from '../features/profile/context/SavedOccupationsContext';
+import { SavedJobsProvider, useSavedJobs } from '../features/jobs/context/SavedJobsContext';
 import {
   ComparisonProvider,
   ComparisonTray,
@@ -11,7 +12,6 @@ import {
   isComparisonTrayVisible,
   useComparisonSelection,
 } from '../features/recommendations/components/ComparisonSelection';
-import { useSavedOccupations } from '../features/profile/context/SavedOccupationsContext';
 import { readSidebarPinned, writeSidebarPinned } from './sidebarPinStorage';
 import './candidateV3.css';
 import styles from './CandidateLayout.module.css';
@@ -30,10 +30,12 @@ export const CandidateLayout: React.FC = () => {
   const { token } = useAuth();
   return (
     <CandidateLayoutPresenceContext.Provider value={true}>
-      <SavedOccupationsProvider key={token ?? 'guest'}>
-        <ComparisonProvider>
-          <CandidateShell />
-        </ComparisonProvider>
+      <SavedOccupationsProvider key={`occ-${token ?? 'guest'}`}>
+        <SavedJobsProvider key={`job-${token ?? 'guest'}`}>
+          <ComparisonProvider>
+            <CandidateShell />
+          </ComparisonProvider>
+        </SavedJobsProvider>
       </SavedOccupationsProvider>
     </CandidateLayoutPresenceContext.Provider>
   );
@@ -56,6 +58,7 @@ function CandidateShell() {
   const { theme } = useTheme();
   const { user, isAuthenticated, logout } = useAuth();
   const saved = useSavedOccupations();
+  const savedJobs = useSavedJobs();
   const { ids } = useComparisonSelection();
   const [isPinned, setIsPinned] = useState<boolean>(() => readSidebarPinned());
   const [isHoverExpanded, setIsHoverExpanded] = useState(false);
@@ -66,7 +69,7 @@ function CandidateShell() {
   const isSkillGap = /^\/recommendations\/[^/]+\/skill-gap\/?$/.test(location.pathname);
   const showSidebar =
     isCandidate &&
-    /^\/(occupations|dashboard|profile|recommendations)(\/|$)/.test(location.pathname);
+    /^\/(occupations|jobs|dashboard|profile|recommendations)(\/|$)/.test(location.pathname);
   const showTray = isCandidate && isComparisonTrayVisible(location.pathname, ids.length);
 
   const clearHoverTimer = useCallback(() => {
@@ -125,13 +128,17 @@ function CandidateShell() {
     ['/dashboard', 'Tổng quan', 'M3 10l9-7 9 7v11h-6v-7H9v7H3z'],
     ['/recommendations', 'Gợi ý cho bạn', 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z'],
     ['/occupations', 'Khám phá nghề', 'M3 7h18v14H3z M8 7V4h8v3 M3 12h18'],
+    ['/jobs', 'Tìm việc làm', 'M4 8h16v11H4z M9 8V5h6v3 M4 13h16'],
+    ['/jobs/recommended', 'Việc làm gợi ý', 'M12 2l2.4 7.4H22l-6 4.4 2.3 7.2-6.3-4.6L5.7 21 8 13.8 2 9.4h7.6z'],
     ['/profile/saved', 'Nghề đã lưu', 'M6 3h12v18l-6-4-6 4z'],
+    ['/profile/saved-jobs', 'Việc làm đã lưu', 'M5 3h14v18l-7-5-7 5z'],
     ['/recommendations/compare', 'So sánh nghề', 'M8 3v18 M16 3v18 M3 7h10 M11 17h10'],
     ['/recommendations/history', 'Lịch sử gợi ý', 'M3 11a9 9 0 1 1 2 7 M3 3v8h8 M12 7v6l4 2'],
     ['/profile', 'Hồ sơ & kỹ năng', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21a8 8 0 0 1 16 0'],
   ] as const;
 
   const hasSavedCount = !saved.isLoading && !saved.error;
+  const hasSavedJobsCount = !savedJobs.isLoading && !savedJobs.error;
 
   const renderNavigation = (isSidebarNav: boolean) => (
     <nav
@@ -139,7 +146,12 @@ function CandidateShell() {
       aria-label="Điều hướng ứng viên"
     >
       {tabs.map(([to, label, path]) => {
-        const showCount = to === '/profile/saved' && hasSavedCount;
+        const count =
+          to === '/profile/saved' && hasSavedCount
+            ? saved.items.length
+            : to === '/profile/saved-jobs' && hasSavedJobsCount
+              ? savedJobs.items.length
+              : null;
         return (
           <NavLink
             key={to}
@@ -147,7 +159,9 @@ function CandidateShell() {
             end={
               to === '/profile'
                 ? !location.pathname.startsWith('/profile/skills')
-                : to === '/recommendations' && !isSkillGap
+                : to === '/recommendations'
+                  ? !isSkillGap
+                  : to === '/jobs'
             }
             onClick={isSidebarNav ? blurOnMouseClick : undefined}
             aria-label={label}
@@ -157,12 +171,12 @@ function CandidateShell() {
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d={path} />
               </svg>
-              {isSidebarNav && showCount && saved.items.length > 0 && (
+              {isSidebarNav && count !== null && count > 0 && (
                 <span className={styles.tabDot} aria-hidden="true" />
               )}
             </span>
             <span className={styles.tabLabel}>{label}</span>
-            {showCount && <small className={styles.tabCount}>{saved.items.length}</small>}
+            {count !== null && <small className={styles.tabCount}>{count}</small>}
           </NavLink>
         );
       })}
@@ -205,7 +219,6 @@ function CandidateShell() {
       ? `career-shell${isExpanded ? '' : ' career-shell--collapsed'}`
       : 'career-public'
   }${showTray ? ' has-career-tray' : ''}`;
-
   return (
     <div className={styles.layoutWrapper} data-candidate-theme data-theme={theme}>
       <Header workspace={mobileWorkspace} />

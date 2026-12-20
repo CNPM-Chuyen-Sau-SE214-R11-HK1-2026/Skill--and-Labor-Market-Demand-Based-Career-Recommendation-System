@@ -104,6 +104,12 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
         <SaveOccupationButton occupationId={item.occupationId} occupationTitle={item.occupationTitle} />
         <ComparisonChoice id={item.occupationId} title={item.occupationTitle} />
         <Link
+          to={`/jobs?occupationId=${item.occupationId}`}
+          className={styles.skillGapLink}
+        >
+          Việc làm liên quan
+        </Link>
+        <Link
           to={`/recommendations/${item.occupationId}/skill-gap`}
           className={styles.skillGapLink}
         >

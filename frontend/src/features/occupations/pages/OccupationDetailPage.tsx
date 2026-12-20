@@ -92,22 +92,26 @@ function DetailContent({ id }: { id: number | null }) {
             <span>{data.code}</span>
           </div>
           <h1>{data.title}</h1>
-          {isCandidate ? (
-            <div className={styles.actions}>
-              <SaveOccupationButton occupationId={data.id} occupationTitle={data.title} variant="compact" />
-              <ComparisonChoice id={data.id} title={data.title} />
-              <Link className={styles.primaryAction} to={`/recommendations/${data.id}/skill-gap`}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2" /></svg>
-                Phân tích kỹ năng
-              </Link>
-            </div>
-          ) : !isAuthenticated ? (
-            <div className={styles.actions}>
+          <div className={styles.actions}>
+            {isCandidate ? (
+              <>
+                <SaveOccupationButton occupationId={data.id} occupationTitle={data.title} variant="compact" />
+                <ComparisonChoice id={data.id} title={data.title} />
+                <Link className={styles.primaryAction} to={`/recommendations/${data.id}/skill-gap`}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2" /></svg>
+                  Phân tích kỹ năng
+                </Link>
+              </>
+            ) : !isAuthenticated ? (
               <Link className={styles.primaryAction} to="/login" state={{ from: location }}>
                 Đăng nhập để lưu và so sánh
               </Link>
-            </div>
-          ) : null}
+            ) : null}
+            <Link className={styles.secondaryAction} to={`/jobs?occupationId=${data.id}`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" /></svg>
+              Xem việc làm liên quan
+            </Link>
+          </div>
         </div>
         <div className={styles.salary}>
           <span>Mức lương tham chiếu</span>
