@@ -52,6 +52,16 @@ def main():
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), (screen, width)
                 if width in (1440, 390):
                     page.screenshot(path=output / f"demo-{screen}-{width}.png")
+        page.goto(base + "/admin/settings")
+        density = page.locator("select:has(option[value=compact])")
+        initial = density.input_value()
+        alternate = "compact" if initial == "comfortable" else "comfortable"
+        density.select_option(alternate)
+        page.reload()
+        expect(density).to_have_value(alternate)
+        density.select_option(initial)
+        page.reload()
+        expect(density).to_have_value(initial)
         page.get_by_role("button", name="Tài khoản cá nhân").click()
         expect(page.get_by_role("link", name="Cài đặt tài khoản")).to_have_count(1)
         page.get_by_role("button", name="Đăng xuất", exact=True).last.click()

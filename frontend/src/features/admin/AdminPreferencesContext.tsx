@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { defaultAdminPreferences, parseAdminPreferences } from './adminPreferences';
 import type { AdminPreferences } from './adminPreferences';
@@ -18,15 +18,31 @@ export function AdminPreferencesProvider({ userId, children }: { userId: number;
         }
     });
 
-    useEffect(() => {
-        const timer = window.setTimeout(() => {
+    const previous = useRef(preferences);
+    useLayoutEffect(() => {
+        const stored = previous.current;
+        previous.current = preferences;
+        const save = () => {
             try {
                 localStorage.setItem(key, JSON.stringify(preferences));
             } catch {
                 // Preferences remain usable for the current session.
             }
-        }, 180);
-        return () => window.clearTimeout(timer);
+        };
+        // Coalesce continuous drag updates; discrete settings must survive immediate reload.
+        const widthOnly = stored.sidebarWidth !== preferences.sidebarWidth
+            && stored.collapsed === preferences.collapsed && stored.density === preferences.density
+            && stored.reducedMotion === preferences.reducedMotion && stored.refreshSeconds === preferences.refreshSeconds;
+        if (!widthOnly) {
+            save();
+            return;
+        }
+        const timer = window.setTimeout(save, 180);
+        window.addEventListener('pagehide', save);
+        return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener('pagehide', save);
+        };
     }, [key, preferences]);
 
     return <PreferencesContext.Provider value={{ preferences, setPreferences }}>{children}</PreferencesContext.Provider>;

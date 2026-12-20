@@ -30,6 +30,16 @@ Rollback chỉ chạy trên QA; demo giữ lô thật.
 - PASS · Sweep chỉ đọc tất cả route Admin hiện có trên demo ở
   1440/1280/768/390 px, gồm settings, chất lượng dữ liệu và kiểm duyệt.
   Đây là kiểm tra render và cuộn ngang trang, không thay thế ca ghi nghiệp vụ.
+- PASS · Chromium trên PostgreSQL QA mới hủy lượt TechJobs thật trong lúc
+  chờ khóa ghi, không có quan sát sau hủy, audit đúng kết quả và chạy lại ghi 1 quan sát.
+- PASS · Ca xuất bản TechJobs thật trên QA đối chiếu 3/5 tin khớp, điểm nhu
+  cầu 90,0 → 33,33 → 90,0; điểm so sánh 39,3 → 22,3 rồi khôi phục kết quả gốc.
+  Skill Gap, nghề đã lưu, hồ sơ và lịch sử được kiểm tra trong kịch bản này.
+- PASS · Khóa/mở tài khoản thử qua Chromium, kiểm tra đăng nhập bị từ chối
+  khi khóa, role Candidate bị chặn quản trị, và hai sự kiện audit đúng kết quả.
+- Cài đặt: phát hiện tải lại ngay có thể bỏ mất lựa chọn đang chờ lưu. Lưu ngay
+  với lựa chọn rời rạc, chỉ trì hoãn khi kéo kích thước thanh điều hướng và
+  ghi nốt khi rời trang. Bổ sung ca Chromium đổi mật độ rồi tải lại.
 
 ## Phạm vi còn mở
 

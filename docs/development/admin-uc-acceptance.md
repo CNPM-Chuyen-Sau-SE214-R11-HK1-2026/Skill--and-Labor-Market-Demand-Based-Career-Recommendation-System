@@ -98,14 +98,14 @@ Xem [DevLog xử lý review](../devlogs/2026-12-20-pr40-review-6429185662.md).
 
 | Khu vực | Bằng chứng triển khai hoặc nghiệm thu | Khoảng trống cần xác minh riêng |
 |---|---|---|
-| UC-25 tài khoản | Giữ các thao tác hiện có, kiểm tra route Admin và cổng auth/role của baseline | Chi tiết, lọc và đổi trạng thái trong cùng ca trình duyệt |
+| UC-25 tài khoản | Chromium trên QA kiểm tra tìm kiếm, lọc vai trò, xác nhận khóa/mở, đăng nhập và phân quyền phía máy chủ; SQL đối chiếu trạng thái và audit | Chưa có màn chi tiết riêng trong baseline; thông tin hiện hiển thị trong bảng |
 | UC-26 danh mục | CRUD, gán kỹ năng và ràng buộc tham chiếu có ca QA; đối chiếu 12 mã và chốt 3 nghề | Chín nghề chưa có ánh xạ tương đương rõ ràng |
-| UC-27 LMI | Nhập, preview, atomic upsert và rollback có ca QA; V15 bổ sung hủy/rollback lô đang chạy và lịch lưu bền | Hủy qua giao diện khi nhà cung cấp thật đang tải và lịch kích hoạt đúng sau lần khởi động tiến trình mới |
+| UC-27 LMI | Nhập, preview, atomic upsert, TechJobs thật và rollback có ca QA; Chromium hủy lượt TechJobs tại điểm chờ ghi, giữ 0 quan sát, chạy lại ghi 1; cron lưu qua tải lại và có đối chiếu SQL | Chưa chạy ca chờ tới giờ cron rồi khởi động lại tiến trình trong lúc đến hạn |
 | UC-28 tham số | Công thức mặc định 60/30/10 được giữ; kịch bản gợi ý/so sánh có sẵn | Không tìm thấy màn hình hoặc API ghi cấu hình tham số riêng trong baseline đã kiểm tra |
-| UC-29 báo cáo | Lọc, kỳ, biểu đồ, CSV và xử lý trạng thái có ca QA; đã đối chiếu mẫu HCMC tại demo | Đối chiếu mọi chỉ số, mọi bộ lọc và chế độ xếp hạng |
+| UC-29 báo cáo | Lọc, kỳ, biểu đồ, CSV và xử lý trạng thái có ca QA; đã đối chiếu mẫu HCMC tại demo; các route Admin đã kiểm tra tràn ngang tại bốn kích thước | Đối chiếu mọi chỉ số, mọi bộ lọc và chế độ xếp hạng |
 | UC-30 nhật ký | V15 phân biệt thành công, hủy, từ chối và lỗi đồng bộ/xuất bản; test SQL, API và lọc trạng thái | Rà soát vòng đời thất bại của những thao tác ngoài đồng bộ/xuất bản |
 | Chất lượng dữ liệu | Giữ route và liên kết danh mục | Ca chỉnh dữ liệu rồi xác minh KPI thay đổi |
-| Cài đặt | Kiểm tra đăng nhập, hiện mật khẩu, liên kết cài đặt và đăng xuất | Ca thay đổi cài đặt được lưu và tải lại |
+| Cài đặt | Kiểm tra đăng nhập, hiện mật khẩu, liên kết cài đặt và đăng xuất. Sửa thao tác lưu tùy chọn rời rạc khi người dùng tải lại ngay | Phạm vi cài đặt là tùy chọn trình duyệt; chưa có thay đổi hồ sơ Admin trong màn hình này |
 | Kiểm duyệt mở rộng | Giữ route và nghiệp vụ của thành viên khác | Kiểm thử thay đổi trạng thái trong QA với từng loại đối tượng |
 
 UC-27 đã có biểu mẫu thêm từng dòng vào lô cùng với CSV và JSON. Lô vẫn phải
