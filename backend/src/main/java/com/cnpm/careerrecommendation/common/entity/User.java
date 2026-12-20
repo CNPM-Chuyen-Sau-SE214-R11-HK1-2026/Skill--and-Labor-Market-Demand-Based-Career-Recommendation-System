@@ -32,6 +32,11 @@ public class User {
     @JsonIgnore
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
+    private boolean verified = true;
+    public void requireVerification() { verified = false; }
+    private int sessionVersion;
+    public boolean isVerified() { return verified; }
+    public int getSessionVersion() { return sessionVersion; }
 
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;

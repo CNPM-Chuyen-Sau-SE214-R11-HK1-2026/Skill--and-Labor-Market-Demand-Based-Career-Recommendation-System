@@ -37,6 +37,27 @@ import static org.assertj.core.api.Assertions.*;
 // These HTTP integration tests use no mocks, transactions or servlet test context.
 @TestExecutionListeners(listeners = DependencyInjectionTestExecutionListener.class, inheritListeners = false)
 class AuthPostgresIT {
+    @org.springframework.boot.test.context.TestConfiguration
+    static class TestMailbox {
+        static final java.util.concurrent.ConcurrentMap<String,String> codes = new java.util.concurrent.ConcurrentHashMap<>();
+        @org.springframework.context.annotation.Bean
+        @org.springframework.context.annotation.Primary
+        org.springframework.mail.javamail.JavaMailSender mailbox() {
+            return new org.springframework.mail.javamail.JavaMailSenderImpl() {
+                @Override public void send(org.springframework.mail.SimpleMailMessage message) {
+                    var match = java.util.regex.Pattern.compile("[0-9]{8}").matcher(message.getText());
+                    if (!match.find()) throw new AssertionError("Missing verification code");
+                    codes.put(message.getTo()[0].toLowerCase(Locale.ROOT), match.group());
+                }
+            };
+        }
+    }
+
+    private void verifyEmail(String email) throws Exception {
+        String code = TestMailbox.codes.remove(email.strip().toLowerCase(Locale.ROOT));
+        String body = mapper.writeValueAsString(Map.of("email",email.strip(),"code",code,"reset",false));
+        assertThat(send("POST","/api/v1/auth/confirm",body,null).statusCode()).isEqualTo(200);
+    }
     private static final String TEST_SECRET = "integration-test-only-private-key-never-deploy-123456789";
     private static final String PASSWORD = "TestPassword123!";
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
@@ -81,7 +102,7 @@ class AuthPostgresIT {
         assertThat(registration.statusCode()).isEqualTo(201);
         JsonNode registered = json(registration);
         assertThat(registered.path("role").asText()).isEqualTo("ROLE_CANDIDATE");
-        assertThat(registered.path("status").asText()).isEqualTo("ACTIVE");
+        assertThat(registered.path("status").asText()).isEqualTo("PENDING_VERIFICATION");
         assertThat(registered.path("createdAt").asText()).isNotBlank();
         String hash = jdbc.queryForObject("select password_hash from users where email=?", String.class, email);
         assertThat(hash).startsWith("$2a$12$").isNotEqualTo(PASSWORD);
@@ -223,6 +244,7 @@ class AuthPostgresIT {
         String unicode = " MậtKhẩu123! ";
         var body = mapper.writeValueAsString(Map.of("email", email, "password", unicode, "fullName", "Việt Khang"));
         assertThat(send("POST", "/api/v1/auth/register", body, null).statusCode()).isEqualTo(201);
+        verifyEmail(email);
         assertThat(login(email, unicode).statusCode()).isEqualTo(200);
         assertThat(login(email, unicode.strip()).statusCode()).isEqualTo(401);
         String excessive = "ậ".repeat(25);
@@ -260,7 +282,12 @@ class AuthPostgresIT {
     private HttpResponse<String> register(String email, String phone) throws Exception {
         Map<String, String> body = new HashMap<>(Map.of("email", email, "password", PASSWORD, "fullName", "Việt Khang"));
         if (phone != null) { body.put("phone", phone); }
-        return send("POST", "/api/v1/auth/register", mapper.writeValueAsString(body), null);
+        var response = send("POST", "/api/v1/auth/register", mapper.writeValueAsString(body), null);
+        if (response.statusCode()==201) {
+            assertThat(login(email.strip(), PASSWORD).statusCode()).isEqualTo(403);
+            verifyEmail(email);
+        }
+        return response;
     }
 
     private HttpResponse<String> login(String email, String password) throws Exception {
