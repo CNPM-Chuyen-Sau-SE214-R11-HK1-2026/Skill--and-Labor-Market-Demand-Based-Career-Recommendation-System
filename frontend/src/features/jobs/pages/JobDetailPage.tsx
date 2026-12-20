@@ -13,6 +13,7 @@ import {
   WORK_MODE_LABELS,
   formatDeadline,
   formatJobSalary,
+  toSafeHttpUrl,
 } from '../utils/jobHelpers';
 import styles from '../Jobs.module.css';
 
@@ -65,6 +66,7 @@ export default function JobDetailPage() {
 
   const saved = job && isCandidate ? savedJobs.isSaved(job.id) : false;
   const busy = job ? savedJobs.pendingIds.has(job.id) : false;
+  const safeWebsiteUrl = job ? toSafeHttpUrl(job.company.website) : null;
   const savedStateLoading = isCandidate && !savedJobs.hasLoaded && savedJobs.isLoading;
   const savedStateError = isCandidate && savedJobs.error !== null;
   const actionError =
@@ -221,8 +223,13 @@ export default function JobDetailPage() {
               {job.company.industry && <p className={styles.meta}>Ngành: {job.company.industry}</p>}
               {job.company.location && <p className={styles.meta}>Trụ sở: {job.company.location}</p>}
               {job.company.description && <p className={styles.prose}>{job.company.description}</p>}
-              {job.company.website && (
-                <a href={job.company.website} target="_blank" rel="noreferrer" className={styles.backLink}>
+              {safeWebsiteUrl && (
+                <a
+                  href={safeWebsiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.backLink}
+                >
                   Website doanh nghiệp ↗
                 </a>
               )}

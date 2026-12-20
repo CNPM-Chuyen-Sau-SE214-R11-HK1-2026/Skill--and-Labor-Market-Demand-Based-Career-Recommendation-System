@@ -57,6 +57,17 @@ export function JobScoreBreakdown({ item }: { item: JobRecommendationItem }) {
         </ul>
       )}
 
+      {item.unmatchedOrMissingNotes && item.unmatchedOrMissingNotes.length > 0 && (
+        <div>
+          <p className={styles.notesHeading}>Ghi chú đối chiếu &amp; dữ liệu chưa khớp</p>
+          <ul className={styles.criteriaList}>
+            {item.unmatchedOrMissingNotes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {scoreBreakdown.skillCapApplied && (
         <p className={styles.filterHint}>
           Lưu ý: Điểm tổng hợp được giới hạn tối đa 40/100 vì chưa có kỹ năng chuẩn hóa khớp với tin này.

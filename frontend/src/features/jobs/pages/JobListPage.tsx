@@ -20,7 +20,7 @@ import type {
 } from '../types/job.types';
 import {
   buildJobSearchParams,
-  parseJobFiltersFromParams,
+  inspectJobSearchParams,
 } from '../utils/jobHelpers';
 import styles from '../Jobs.module.css';
 
@@ -29,7 +29,11 @@ export default function JobListPage() {
   const isCandidate = isAuthenticated && user?.role === 'ROLE_CANDIDATE';
   const savedJobs = useSavedJobs();
   const [searchParams, setSearchParams] = useSearchParams();
-  const filters = useMemo(() => parseJobFiltersFromParams(searchParams), [searchParams]);
+  const {
+    filters,
+    warnings: urlWarnings,
+    salaryError: urlSalaryError,
+  } = useMemo(() => inspectJobSearchParams(searchParams), [searchParams]);
 
   const [data, setData] = useState<PageResponse<JobSummary> | null>(null);
   const [options, setOptions] = useState<JobFilterOptions | null>(null);
@@ -83,6 +87,12 @@ export default function JobListPage() {
   }, [options, extraOccupation]);
 
   useEffect(() => {
+    if (urlSalaryError) {
+      setLoading(false);
+      setData(null);
+      setError(null);
+      return;
+    }
     const controller = new AbortController();
     setLoading(true);
     setError(null);
@@ -99,7 +109,7 @@ export default function JobListPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [filters, reloadKey]);
+  }, [filters, urlSalaryError, reloadKey]);
 
   const applyFilters = (next: JobSearchFilters) => {
     setSearchParams(buildJobSearchParams(next));
@@ -144,6 +154,16 @@ export default function JobListPage() {
         onReset={resetFilters}
       />
 
+      {urlWarnings.length > 0 && (
+        <div className={styles.infoBanner} role="status">
+          {urlWarnings.map((warning) => (
+            <p key={warning} className={styles.filterHint}>
+              {warning}
+            </p>
+          ))}
+        </div>
+      )}
+
       {isCandidate && savedJobs.error && (
         <div className={styles.noticeBanner} role="alert">
           <p className={styles.errorText}>
@@ -155,7 +175,15 @@ export default function JobListPage() {
         </div>
       )}
 
-      {isLoading ? (
+      {urlSalaryError ? (
+        <section className={styles.stateCard} role="alert">
+          <h2 className={styles.sectionHeading}>Khoảng lương trong liên kết không hợp lệ</h2>
+          <p className={styles.errorText}>{urlSalaryError}</p>
+          <button type="button" className={styles.secondaryBtn} onClick={resetFilters}>
+            Xóa bộ lọc
+          </button>
+        </section>
+      ) : isLoading ? (
         <section className={styles.stateCard} role="status" aria-busy="true">
           <p>Đang tải danh sách việc làm…</p>
         </section>
@@ -165,6 +193,16 @@ export default function JobListPage() {
           <p className={styles.errorText}>{error}</p>
           <button type="button" className={styles.secondaryBtn} onClick={() => setReloadKey((k) => k + 1)}>
             Thử lại
+          </button>
+        </section>
+      ) : data && data.totalPages > 0 && (filters.page ?? 0) >= data.totalPages ? (
+        <section className={styles.stateCard}>
+          <h2 className={styles.sectionHeading}>Trang yêu cầu vượt quá tổng số trang</h2>
+          <p className={styles.meta}>
+            Hiện có tổng cộng <strong>{data.totalPages}</strong> trang kết quả cho bộ lọc này.
+          </p>
+          <button type="button" className={styles.primaryBtn} onClick={() => changePage(0)}>
+            Về trang 1
           </button>
         </section>
       ) : !data || data.content.length === 0 ? (
