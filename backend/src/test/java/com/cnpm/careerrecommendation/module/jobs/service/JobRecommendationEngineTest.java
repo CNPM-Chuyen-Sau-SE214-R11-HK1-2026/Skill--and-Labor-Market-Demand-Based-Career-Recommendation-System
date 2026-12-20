@@ -1,0 +1,204 @@
+package com.cnpm.careerrecommendation.module.jobs.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.cnpm.careerrecommendation.common.entity.CompanyEntity;
+import com.cnpm.careerrecommendation.common.entity.JobPostingEntity;
+import com.cnpm.careerrecommendation.common.entity.Skill;
+import com.cnpm.careerrecommendation.entity.CandidateProfile;
+import com.cnpm.careerrecommendation.entity.Occupation;
+import com.cnpm.careerrecommendation.entity.UserSkill;
+import com.cnpm.careerrecommendation.module.jobs.entity.JobPostingSkill;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class JobRecommendationEngineTest {
+
+    private final JobRecommendationEngine engine = new JobRecommendationEngine();
+
+    private JobPostingEntity job(Long id, String title, Long occId, String industry,
+                                 String location, String workMode, String level,
+                                 BigDecimal minSalary, BigDecimal maxSalary) {
+        CompanyEntity company = new CompanyEntity();
+        company.setId(1L);
+        company.setName("Acme Tech");
+        company.setIndustry(industry);
+        company.setModerationStatus("APPROVED");
+
+        Occupation occ = null;
+        if (occId != null) {
+            occ = new Occupation("SOC-" + occId, "Role " + occId, industry, null);
+            occ.setId(occId);
+        }
+
+        JobPostingEntity j = new JobPostingEntity();
+        j.setId(id);
+        j.setCompany(company);
+        j.setOccupation(occ);
+        j.setTitle(title);
+        j.setLocation(location);
+        j.setWorkMode(workMode);
+        j.setExperienceLevel(level);
+        j.setSalaryMin(minSalary);
+        j.setSalaryMax(maxSalary);
+        j.setJobStatus("OPEN");
+        j.setModerationStatus("APPROVED");
+        return j;
+    }
+
+    private Skill skill(Long id, String code, String name) {
+        Skill s = new Skill();
+        s.setId(id);
+        s.setCode(code);
+        s.setName(name);
+        return s;
+    }
+
+    private UserSkill userSkill(Skill skill, String level) {
+        UserSkill us = new UserSkill();
+        us.setSkill(skill);
+        us.setProficiencyLevel(level);
+        return us;
+    }
+
+    @Test
+    void brandNewDefaultProfileIsNotUsable() {
+        CandidateProfile defaultProfile = new CandidateProfile();
+        // DB defaults: yearsOfExperience = 0, preferredWorkMode = HYBRID
+        assertFalse(engine.hasUsableProfile(List.of(), null, null, Set.of()));
+        assertFalse(engine.hasUsableProfile(List.of(), defaultProfile, null, Set.of()));
+    }
+
+    @Test
+    void bioOnlyAndHeadlineOnlyProfilesDoNotBecomeUsableOrMatchDefaultHybrid() {
+        CandidateProfile bioOnly = new CandidateProfile();
+        bioOnly.setBio("I am a passionate software engineering student.");
+        assertFalse(engine.hasUsableProfile(List.of(), bioOnly, null, Set.of()));
+
+        CandidateProfile headlineOnly = new CandidateProfile();
+        headlineOnly.setHeadline("Aspiring Backend Developer");
+        assertFalse(engine.hasUsableProfile(List.of(), headlineOnly, null, Set.of()));
+
+        CandidateProfile bioHeadlineGoalHybrid = new CandidateProfile();
+        bioHeadlineGoalHybrid.setBio("Looking for opportunities");
+        bioHeadlineGoalHybrid.setHeadline("Junior Engineer");
+        bioHeadlineGoalHybrid.setCareerGoal("Become a senior Java architect");
+        bioHeadlineGoalHybrid.setPreferredWorkMode("HYBRID");
+        bioHeadlineGoalHybrid.setYearsOfExperience(BigDecimal.ZERO);
+        assertFalse(engine.hasUsableProfile(List.of(), bioHeadlineGoalHybrid, null, Set.of()));
+
+        JobPostingEntity hybridJob = job(1L, "Hybrid Java Dev", 10L, "IT",
+                "TP. Hồ Chí Minh", "HYBRID", "MID", new BigDecimal("20000000"), new BigDecimal("35000000"));
+        assertTrue(engine.rankJobs(List.of(hybridJob), Map.of(), List.of(),
+                bioHeadlineGoalHybrid, null, Set.of(), 10).isEmpty());
+    }
+
+    @Test
+    void bioPlusMismatchedLocationDoesNotMatchHybridJobViaDefaultWorkMode() {
+        CandidateProfile profile = new CandidateProfile();
+        profile.setBio("Developer bio");
+        profile.setPreferredLocation("Cần Thơ");
+        profile.setPreferredWorkMode("HYBRID");
+
+        assertTrue(engine.hasUsableProfile(List.of(), profile, null, Set.of()));
+
+        JobPostingEntity hcmHybridJob = job(1L, "HCM Hybrid Dev", 10L, "IT",
+                "TP. Hồ Chí Minh", "HYBRID", "MID", new BigDecimal("20000000"), new BigDecimal("35000000"));
+        var ranked = engine.rankJobs(List.of(hcmHybridJob), Map.of(), List.of(),
+                profile, null, Set.of(), 10);
+        assertTrue(ranked.isEmpty());
+    }
+
+    @Test
+    void skillsOnlyScoresStrictlyFromSkillsWithZeroFabricatedPreferencePoints() {
+        Skill java = skill(1L, "SK-JAVA", "Java");
+        Skill spring = skill(2L, "SK-SPRING", "Spring Boot");
+        JobPostingEntity backend = job(1L, "Backend Dev", 10L, "IT",
+                "TP. Hồ Chí Minh", "HYBRID", "MID", new BigDecimal("20000000"), new BigDecimal("35000000"));
+        JobPostingEntity unrelated = job(2L, "Data Scientist", 20L, "Data",
+                "Hà Nội", "ONSITE", "SENIOR", new BigDecimal("30000000"), new BigDecimal("50000000"));
+
+        Map<Long, List<JobPostingSkill>> skills = Map.of(
+                1L, List.of(new JobPostingSkill(backend, java, true), new JobPostingSkill(backend, spring, true)),
+                2L, List.of(new JobPostingSkill(unrelated, skill(3L, "SK-ML", "ML"), true)));
+
+        var ranked = engine.rankJobs(List.of(backend, unrelated), skills,
+                List.of(userSkill(java, "ADVANCED")), null, null, Set.of(), 10);
+
+        assertEquals(1, ranked.size());
+        assertEquals(1L, ranked.get(0).jobId());
+        assertEquals(50.0, ranked.get(0).scoreBreakdown().skillMatchPct());
+        assertEquals(0.0, ranked.get(0).scoreBreakdown().occupationAlignPct());
+        assertEquals(0.0, ranked.get(0).scoreBreakdown().preferenceMatchPct());
+        assertEquals(30.0, ranked.get(0).finalScore());
+        assertFalse(ranked.get(0).scoreBreakdown().skillCapApplied());
+    }
+
+    @Test
+    void zeroSkillMatchesAreCappedAt40AndExplicitSignalsWork() {
+        CandidateProfile profile = new CandidateProfile();
+        profile.setPreferredWorkMode("REMOTE");
+        profile.setPreferredLocation("TP. Hồ Chí Minh");
+        profile.setExpectedSalaryMin(new BigDecimal("20000000"));
+        profile.setExpectedSalaryMax(new BigDecimal("35000000"));
+        profile.setYearsOfExperience(new BigDecimal("3"));
+
+        JobPostingEntity perfectPref = job(1L, "Remote Mid Dev", 10L, "IT",
+                "TP. Hồ Chí Minh", "REMOTE", "MID", new BigDecimal("25000000"), new BigDecimal("40000000"));
+        // Raw = 0*0.6 + 100*0.2 + 100*0.2 = 40.0
+        var ranked = engine.rankJobs(List.of(perfectPref), Map.of(), List.of(),
+                profile, 10L, Set.of(), 10);
+        assertEquals(1, ranked.size());
+        assertEquals(40.0, ranked.get(0).finalScore());
+        assertEquals(100.0, ranked.get(0).scoreBreakdown().occupationAlignPct());
+        assertEquals(100.0, ranked.get(0).scoreBreakdown().preferenceMatchPct());
+        assertFalse(ranked.get(0).contributingCriteria().isEmpty());
+    }
+
+    @Test
+    void savedOccupationOnlyProducesAlignedSuggestionWithoutSkillFabrication() {
+        JobPostingEntity target = job(1L, "DevOps", 55L, "Cloud",
+                "Đà Nẵng", "REMOTE", "SENIOR", null, null);
+        var ranked = engine.rankJobs(List.of(target), Map.of(), List.of(),
+                null, null, Set.of(55L), 10);
+        assertEquals(1, ranked.size());
+        assertEquals(20.0, ranked.get(0).finalScore());
+        assertEquals(100.0, ranked.get(0).scoreBreakdown().occupationAlignPct());
+        assertTrue(ranked.get(0).contributingCriteria().stream()
+                .anyMatch(c -> c.contains("nghề bạn đã lưu")));
+    }
+
+    @Test
+    void targetOccupationOutranksIndustryAndFullMatchCombinesAllComponents() {
+        Skill java = skill(1L, "SK-JAVA", "Java");
+        CandidateProfile profile = new CandidateProfile();
+        profile.setTargetIndustry("IT");
+        profile.setPreferredLocation("Hà Nội");
+        profile.setPreferredWorkMode("ONSITE");
+        profile.setExpectedSalaryMin(new BigDecimal("18000000"));
+        profile.setYearsOfExperience(new BigDecimal("2.5"));
+
+        JobPostingEntity targetJob = job(1L, "Target Backend", 10L, "IT",
+                "Hà Nội", "ONSITE", "MID", new BigDecimal("20000000"), new BigDecimal("35000000"));
+        JobPostingEntity industryJob = job(2L, "Other IT Role", 20L, "IT",
+                "Hà Nội", "ONSITE", "MID", new BigDecimal("20000000"), new BigDecimal("35000000"));
+
+        Map<Long, List<JobPostingSkill>> skills = Map.of(
+                1L, List.of(new JobPostingSkill(targetJob, java, true)),
+                2L, List.of(new JobPostingSkill(industryJob, java, true)));
+
+        var ranked = engine.rankJobs(List.of(industryJob, targetJob), skills,
+                List.of(userSkill(java, "EXPERT")), profile, 10L, Set.of(), 10);
+
+        assertEquals(2, ranked.size());
+        assertEquals(1L, ranked.get(0).jobId());
+        assertEquals(100.0, ranked.get(0).finalScore());
+        assertEquals(2L, ranked.get(1).jobId());
+        assertEquals(94.0, ranked.get(1).finalScore()); // 60 + 14 + 20
+    }
+}
