@@ -22,6 +22,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Orchestrates personalized job recommendations (UC-23).
+ *
+ * <p>Query profile &amp; scale note (RC-05): uses a bounded 5-query read path with zero N+1 queries:
+ * {@code findPubliclyEligibleJobs} ({@code JOIN FETCH} company &amp; occupation), {@code findByUserId}
+ * ({@code @EntityGraph} skill &amp; category), {@code CandidateProfileRepository.findByUserId},
+ * {@code SavedOccupationRepository.findAllOwned}, and batched {@code findByJobPostingIdInWithSkill}.
+ * At current project scale, all publicly eligible postings are scored in memory before applying
+ * {@code limit} so Top-K ranking stays exact; large-scale pre-filtering/indexing is deferred to a
+ * separate task without truncating candidates prior to scoring.
+ */
 @Service
 @Transactional(readOnly = true)
 public class JobRecommendationService {

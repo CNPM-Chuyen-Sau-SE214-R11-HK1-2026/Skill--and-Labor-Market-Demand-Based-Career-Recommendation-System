@@ -198,8 +198,118 @@ class JobRecommendationEngineTest {
         assertEquals(2, ranked.size());
         assertEquals(1L, ranked.get(0).jobId());
         assertEquals(100.0, ranked.get(0).finalScore());
+        assertFalse(ranked.get(0).scoreBreakdown().skillCapApplied());
         assertEquals(2L, ranked.get(1).jobId());
         assertEquals(94.0, ranked.get(1).finalScore()); // 60 + 14 + 20
+        assertFalse(ranked.get(1).scoreBreakdown().skillCapApplied());
+    }
+
+    @Test
+    void rc01PreferenceDenominatorUsesCandidateDeclaredCriteriaAndSeparatesMissingFromMismatch() {
+        CandidateProfile fourPrefs = new CandidateProfile();
+        fourPrefs.setPreferredLocation("Hà Nội");
+        fourPrefs.setPreferredWorkMode("ONSITE");
+        fourPrefs.setExpectedSalaryMin(new BigDecimal("20000000"));
+        fourPrefs.setYearsOfExperience(new BigDecimal("3.0")); // MID
+
+        // Job A: matches 3/4 declared criteria, mismatches 1 (experience INTERN vs 3 yrs MID -> diff=3, 0 pts) -> 75.0
+        JobPostingEntity jobA = job(1L, "Complete 3/4 Match", 10L, "IT",
+                "Hà Nội", "ONSITE", "INTERN", new BigDecimal("22000000"), new BigDecimal("35000000"));
+        // Job B: matches 1/4 declared criteria, missing 3 fields (workMode/salary/level null) -> 25.0 (NOT 100.0!)
+        JobPostingEntity jobB = job(2L, "Sparse 1/4 Match", 10L, "IT",
+                "Hà Nội", null, null, null, null);
+
+        var ranked = engine.rankJobs(List.of(jobB, jobA), Map.of(), List.of(), fourPrefs, null, Set.of(), 10);
+        assertEquals(2, ranked.size());
+        assertEquals(1L, ranked.get(0).jobId());
+        assertEquals(75.0, ranked.get(0).scoreBreakdown().preferenceMatchPct());
+        assertEquals(15.0, ranked.get(0).finalScore()); // 0.2 * 75
+        assertTrue(ranked.get(0).scoreBreakdown().skillCapApplied());
+        assertTrue(ranked.get(0).unmatchedOrMissingNotes().stream().anyMatch(n -> n.contains("cách xa")));
+
+        assertEquals(2L, ranked.get(1).jobId());
+        assertEquals(25.0, ranked.get(1).scoreBreakdown().preferenceMatchPct());
+        assertEquals(5.0, ranked.get(1).finalScore()); // 0.2 * 25
+        assertTrue(ranked.get(1).scoreBreakdown().skillCapApplied());
+        assertTrue(ranked.get(1).unmatchedOrMissingNotes().stream().anyMatch(n -> n.contains("chưa ghi rõ hình thức làm việc")));
+        assertTrue(ranked.get(1).unmatchedOrMissingNotes().stream().anyMatch(n -> n.contains("không công khai mức lương")));
+        assertTrue(ranked.get(1).unmatchedOrMissingNotes().stream().anyMatch(n -> n.contains("chưa ghi rõ cấp bậc kinh nghiệm")));
+
+        // Single declared preference matched -> 100.0
+        CandidateProfile onePref = new CandidateProfile();
+        onePref.setPreferredLocation("Hà Nội");
+        var singleRes = engine.rankJobs(List.of(jobB), Map.of(), List.of(), onePref, null, Set.of(), 10);
+        assertEquals(1, singleRes.size());
+        assertEquals(100.0, singleRes.get(0).scoreBreakdown().preferenceMatchPct());
+        assertTrue(singleRes.get(0).scoreBreakdown().skillCapApplied());
+
+        // Zero declared preferences (defaults HYBRID and 0 yrs) -> 0.0 preference match even when matched via skill
+        Skill java = skill(1L, "SK-JAVA", "Java");
+        CandidateProfile noExplicitPrefs = new CandidateProfile();
+        noExplicitPrefs.setPreferredWorkMode("HYBRID");
+        noExplicitPrefs.setYearsOfExperience(BigDecimal.ZERO);
+        var zeroPrefRes = engine.rankJobs(
+                List.of(jobA), Map.of(1L, List.of(new JobPostingSkill(jobA, java, true))),
+                List.of(userSkill(java, "EXPERT")), noExplicitPrefs, null, Set.of(), 10);
+        assertEquals(1, zeroPrefRes.size());
+        assertEquals(0.0, zeroPrefRes.get(0).scoreBreakdown().preferenceMatchPct());
+        assertEquals(60.0, zeroPrefRes.get(0).finalScore());
+        assertFalse(zeroPrefRes.get(0).scoreBreakdown().skillCapApplied());
+    }
+
+    @Test
+    void rc02SalaryBoundariesAndNearMatchBandAreExact() {
+        // Exact lower near-match boundary: jobMax = 0.8 * userMin (16M vs 20M) -> 50.0
+        JobPostingEntity atLowerBoundary = job(1L, "At 80% Min", 10L, "IT",
+                "TP. Hồ Chí Minh", "HYBRID", "MID", new BigDecimal("10000000"), new BigDecimal("16000000"));
+        // Just outside lower near-match boundary: jobMax = 0.79 * userMin (15.8M vs 20M) -> 0.0 (excluded)
+        JobPostingEntity belowLowerBoundary = job(2L, "Below 80% Min", 10L, "IT",
+                "TP. Hồ Chí Minh", "HYBRID", "MID", new BigDecimal("10000000"), new BigDecimal("15800000"));
+        // Exact upper near-match boundary: jobMin = 1.2 * userMax (36M vs 30M) -> 50.0
+        JobPostingEntity atUpperBoundary = job(3L, "At 120% Max", 10L, "IT",
+                "TP. Hồ Chí Minh", "HYBRID", "MID", new BigDecimal("36000000"), new BigDecimal("45000000"));
+        // Just outside upper near-match boundary: jobMin = 1.21 * userMax (36.3M vs 30M) -> 0.0 (excluded)
+        JobPostingEntity aboveUpperBoundary = job(4L, "Above 120% Max", 10L, "IT",
+                "TP. Hồ Chí Minh", "HYBRID", "MID", new BigDecimal("36300000"), new BigDecimal("45000000"));
+
+        CandidateProfile min20 = new CandidateProfile();
+        min20.setExpectedSalaryMin(new BigDecimal("20000000"));
+        var lowerRes = engine.rankJobs(List.of(atLowerBoundary, belowLowerBoundary), Map.of(), List.of(),
+                min20, null, Set.of(), 10);
+        assertEquals(1, lowerRes.size());
+        assertEquals(1L, lowerRes.get(0).jobId());
+        assertEquals(50.0, lowerRes.get(0).scoreBreakdown().preferenceMatchPct());
+        assertTrue(lowerRes.get(0).scoreBreakdown().skillCapApplied());
+
+        CandidateProfile max30 = new CandidateProfile();
+        max30.setExpectedSalaryMax(new BigDecimal("30000000"));
+        var upperRes = engine.rankJobs(List.of(atUpperBoundary, aboveUpperBoundary), Map.of(), List.of(),
+                max30, null, Set.of(), 10);
+        assertEquals(1, upperRes.size());
+        assertEquals(3L, upperRes.get(0).jobId());
+        assertEquals(50.0, upperRes.get(0).scoreBreakdown().preferenceMatchPct());
+    }
+
+    @Test
+    void rc03SkillCapAppliedMatchesZeroMatchedSkillsRule() {
+        JobPostingEntity target = job(1L, "DevOps Role", 55L, "Cloud",
+                "Đà Nẵng", "REMOTE", "SENIOR", new BigDecimal("25000000"), new BigDecimal("40000000"));
+        CandidateProfile profile = new CandidateProfile();
+        profile.setPreferredLocation("Đà Nẵng");
+        profile.setPreferredWorkMode("REMOTE");
+
+        var noSkillRes = engine.rankJobs(List.of(target), Map.of(), List.of(),
+                profile, 55L, Set.of(), 10);
+        assertEquals(1, noSkillRes.size());
+        assertEquals(40.0, noSkillRes.get(0).finalScore());
+        assertTrue(noSkillRes.get(0).scoreBreakdown().skillCapApplied());
+        assertTrue(noSkillRes.get(0).unmatchedOrMissingNotes().stream().anyMatch(n -> n.contains("40/100")));
+
+        // Zero positive evidence must still be excluded
+        CandidateProfile mismatch = new CandidateProfile();
+        mismatch.setPreferredLocation("Cần Thơ");
+        assertTrue(engine.rankJobs(List.of(target), Map.of(), List.of(),
+                mismatch, null, Set.of(), 10).isEmpty());
     }
 
     @Test

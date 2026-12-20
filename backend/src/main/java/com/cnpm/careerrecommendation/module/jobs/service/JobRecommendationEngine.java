@@ -207,18 +207,20 @@ public class JobRecommendationEngine {
             notes.add("Chưa khớp nghề mục tiêu, nghề đã lưu hoặc ngành mục tiêu.");
         }
 
-        // 3. Explicit preference matching (zero fabrication; never treat DB default HYBRID or 0 yrs as explicit)
+        // 3. Explicit preference matching (zero fabrication; never treat DB default HYBRID or 0 yrs as explicit).
+        // Denominator (prefDeclared) counts valid explicit preferences declared by the candidate, NOT only fields
+        // present on a given posting, so postings missing attributes never outscore complete postings (RC-01).
         double prefSum = 0.0;
-        int prefEvaluated = 0;
+        int prefDeclared = 0;
         boolean anyPreferencePositive = false;
 
         if (profile != null) {
             // Location
             String preferredLocation = clean(profile.getPreferredLocation());
             if (preferredLocation != null) {
+                prefDeclared++;
                 String jobLocation = clean(job.getLocation());
                 if (jobLocation != null) {
-                    prefEvaluated++;
                     if (containsIgnoreCase(jobLocation, preferredLocation)
                             || containsIgnoreCase(preferredLocation, jobLocation)) {
                         prefSum += 100.0;
@@ -228,16 +230,16 @@ public class JobRecommendationEngine {
                         notes.add("Địa điểm tin tuyển dụng (" + jobLocation + ") khác khu vực ưu tiên.");
                     }
                 } else {
-                    notes.add("Tin tuyển dụng chưa ghi rõ địa điểm.");
+                    notes.add("Tin tuyển dụng chưa ghi rõ địa điểm (không cộng điểm khu vực).");
                 }
             }
 
             // Explicit non-default work mode ONLY (REMOTE or ONSITE; DB default HYBRID is ignored)
             if (isExplicitNonDefaultWorkMode(profile.getPreferredWorkMode())) {
+                prefDeclared++;
                 String preferredMode = profile.getPreferredWorkMode().trim().toUpperCase(Locale.ROOT);
                 String jobMode = clean(job.getWorkMode());
                 if (jobMode != null) {
-                    prefEvaluated++;
                     if (preferredMode.equalsIgnoreCase(jobMode)) {
                         prefSum += 100.0;
                         anyPreferencePositive = true;
@@ -245,44 +247,46 @@ public class JobRecommendationEngine {
                     } else {
                         notes.add("Hình thức làm việc (" + jobMode + ") khác mong muốn (" + preferredMode + ").");
                     }
+                } else {
+                    notes.add("Tin tuyển dụng chưa ghi rõ hình thức làm việc (không cộng điểm hình thức làm việc).");
                 }
             }
 
-            // Salary range overlap (open-ended for one-sided ranges; skip undisclosed postings)
+            // Salary range overlap (open-ended for one-sided ranges; 100 = overlapping intervals, not offer guarantee)
             BigDecimal userMin = profile.getExpectedSalaryMin();
             BigDecimal userMax = profile.getExpectedSalaryMax();
             if (userMin != null || userMax != null) {
+                prefDeclared++;
                 BigDecimal jobMin = job.getSalaryMin();
                 BigDecimal jobMax = job.getSalaryMax();
                 if (jobMin != null || jobMax != null) {
-                    prefEvaluated++;
                     double salaryScore = evaluateSalary(userMin, userMax, jobMin, jobMax);
                     prefSum += salaryScore;
                     if (salaryScore >= 100.0) {
                         anyPreferencePositive = true;
                         if (jobMin != null && jobMax == null) {
-                            contributing.add("Mức lương có khả năng phù hợp kỳ vọng (tin chỉ công bố mức tối thiểu)");
+                            contributing.add("Khoảng lương có giao nhau với kỳ vọng (tin chỉ công bố mức tối thiểu, chưa xác nhận mức thực tế)");
                         } else if (jobMin == null && jobMax != null) {
-                            contributing.add("Mức lương có khả năng phù hợp kỳ vọng (tin chỉ công bố mức tối đa)");
+                            contributing.add("Khoảng lương có giao nhau với kỳ vọng (tin chỉ công bố mức tối đa, chưa xác nhận mức thực tế)");
                         } else {
-                            contributing.add("Mức lương nằm trong khoảng kỳ vọng");
+                            contributing.add("Khoảng lương công bố giao với kỳ vọng (không cam kết mức lương thực tế)");
                         }
                     } else if (salaryScore > 0) {
                         anyPreferencePositive = true;
-                        contributing.add("Mức lương gần khoảng kỳ vọng (±20%)");
+                        contributing.add("Khoảng lương gần kỳ vọng (±20%)");
                     } else {
                         notes.add("Mức lương ngoài khoảng kỳ vọng.");
                     }
                 } else {
-                    notes.add("Tin tuyển dụng không công khai mức lương.");
+                    notes.add("Tin tuyển dụng không công khai mức lương (không cộng điểm lương).");
                 }
             }
 
             // Explicit yearsOfExperience > 0 vs job experience level band
             if (isPositiveYears(profile.getYearsOfExperience())) {
+                prefDeclared++;
                 String jobLevel = clean(job.getExperienceLevel());
                 if (jobLevel != null) {
-                    prefEvaluated++;
                     double expScore = evaluateExperience(profile.getYearsOfExperience().doubleValue(), jobLevel);
                     prefSum += expScore;
                     if (expScore > 0) {
@@ -293,11 +297,13 @@ public class JobRecommendationEngine {
                     } else {
                         notes.add("Cấp bậc kinh nghiệm (" + jobLevel + ") cách xa số năm kinh nghiệm khai báo.");
                     }
+                } else {
+                    notes.add("Tin tuyển dụng chưa ghi rõ cấp bậc kinh nghiệm (không cộng điểm kinh nghiệm).");
                 }
             }
         }
 
-        double preferenceMatchPct = prefEvaluated == 0 ? 0.0 : clamp(prefSum / prefEvaluated);
+        double preferenceMatchPct = prefDeclared == 0 ? 0.0 : clamp(prefSum / prefDeclared);
 
         // Positive-evidence exclusion (prevents empty matches from fabricating recommendations)
         boolean hasPositiveEvidence = !matchedSkills.isEmpty() || occupationAlignPct > 0.0 || anyPreferencePositive;
@@ -308,12 +314,12 @@ public class JobRecommendationEngine {
         double rawScore = SKILL_WEIGHT * skillMatchPct
                 + OCCUPATION_WEIGHT * occupationAlignPct
                 + PREFERENCE_WEIGHT * preferenceMatchPct;
-        boolean skillCapApplied = false;
+        // Per BR-UC23-02, the 40.0 ceiling is actively in effect whenever a recommendation has zero matched skills.
+        boolean skillCapApplied = matchedSkills.isEmpty();
         double finalScore = clamp(rawScore);
-        if (matchedSkills.isEmpty() && finalScore > ZERO_SKILL_CAP) {
-            finalScore = ZERO_SKILL_CAP;
-            skillCapApplied = true;
-            notes.add("Điểm tổng hợp được giới hạn tối đa 40 do chưa có kỹ năng khớp.");
+        if (skillCapApplied) {
+            finalScore = Math.min(finalScore, ZERO_SKILL_CAP);
+            notes.add("Điểm tổng hợp được giới hạn tối đa 40/100 vì chưa có kỹ năng chuẩn hóa khớp với tin này.");
         }
 
         Instant createdAt = job.getCreatedAt() == null ? null : job.getCreatedAt().toInstant();
@@ -341,6 +347,15 @@ public class JobRecommendationEngine {
                 && targetIndustry.equalsIgnoreCase(occupation.getIndustry().trim()));
     }
 
+    /**
+     * Evaluates salary compatibility between candidate expectations and a posting's published range.
+     *
+     * <p>A score of {@code 100.0} indicates overlapping intervals — NOT a guaranteed actual offer.
+     * Missing posting bounds are treated as open-ended ({@code -inf} / {@code +inf}) without inventing
+     * concrete values, so callers must distinguish full-range, min-only, max-only, and undisclosed postings
+     * in {@code contributingCriteria}/{@code unmatchedOrMissingNotes}. Postings that are strictly outside
+     * the candidate range receive {@code 50.0} when within ±20% near-match band and {@code 0.0} otherwise.
+     */
     private double evaluateSalary(BigDecimal userMin, BigDecimal userMax, BigDecimal jobMin, BigDecimal jobMax) {
         // Treat unspecified job bounds as open-ended (-inf / +inf) so one-sided ranges
         // ("Từ 15 triệu", "Đến 30 triệu") match consistently with search filtering.
