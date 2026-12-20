@@ -1,7 +1,7 @@
 # Ma trận nghiệm thu Admin · UC-26, UC-27, UC-30, UC-31
 
 - **Phụ trách** · Đoàn Việt Khang
-- **Nhánh** · `feat/admin-uc-completion`, bắt đầu từ `f8b1766` của PR #38. `origin/main` tại lúc xác minh là `615b634`. PR #38 đang mở.
+- **Nhánh** · `feat/admin-uc-completion`, bắt đầu từ `f8b1766` của PR #38. Mốc `main` nghiệm thu cuối là `2da9a01`, đã chứa PR #38 và PR #39.
 - **Môi trường** · React production build, Spring Boot và PostgreSQL cô lập. Các ca gắn nhãn fixture dùng dữ liệu thử. Mẫu TechJobs và bản phát hành O*NET live được ghi riêng.
 
 ## Quy tắc nghiệp vụ
@@ -42,13 +42,18 @@ Thư mục bằng chứng của phiên `admin-uc-evidence/real/` chứa `uc26-da
 - Ảnh mới nằm ở thư mục bằng chứng `admin-uc-final-evidence/real/`. Thư mục `candidate/` lưu bố cục nguồn LMI và thẻ gợi ý. Thư mục `fixture/` lưu các chế độ so sánh bằng phản hồi giả lập.
 - [DevLog giao bản tích hợp](../devlogs/2026-12-20-admin-uc-final-delivery.md) và [DevLog xử lý review PR #38](../devlogs/2026-12-20-pr38-market-evidence-review.md).
 
-## Bản nháp PR
+## Nghiệm thu lại với `main` và V11
 
-**Tiêu đề đề xuất** · `feat(admin): hoàn thiện UC-26, UC-27, UC-30 và UC-31`
+- PR #38 đã được review độc lập ở `010c907` và gộp tại `7541d41`. PR #39 gộp tại `2da9a01`, mang theo V11. Merge local `3d11c35` đưa cả hai vào nhánh UC. Diff của PR #40 sau khi đổi đích chỉ gồm UC-26, UC-27, UC-30 và UC-31.
+- Ca Flyway xác minh cài mới qua V11, nâng V7 qua V8–V10 rồi nâng lên V11 khi đã có quan sát nguồn được duyệt. Đối chiếu nội dung và ID của danh mục, LMI và quan sát trước/sau nâng cấp. Các tệp migration giữ nguyên như `main`.
+- Bộ hồi quy cuối đạt **319 kiểm thử backend, 82 tích hợp PostgreSQL và 75 frontend**, TypeScript và production build. Chromium chạy chức năng ứng viên và bốn UC với fixture LMI trên PostgreSQL V11 ở 1440/768/390 px. Các kết quả live TechJobs dùng bằng chứng từ phiên đã xác minh.
+- Kết quả chi tiết ở [DevLog nghiệm thu PR #40](../devlogs/2026-12-20-pr40-main-v11-acceptance.md). [Trạng thái CI PR #40](https://github.com/CNPM-Chuyen-Sau-SE214-R11-HK1-2026/Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System/pull/40/checks)
 
-**Mô tả đề xuất**
+## Bàn giao PR #40
+
+**Tiêu đề** · `feat(admin): complete UC-26, UC-27, UC-30 and UC-31`
 
 - Bảo vệ danh mục đang được tham chiếu và các ánh xạ do nguồn quản lý. Xác minh lô LMI trước bản xem trước, giữ giao dịch upsert và audit hiện có.
 - Bổ sung thống kê nghề đã lưu, chất lượng danh mục, lịch sử nhu cầu, so sánh và CSV có phạm vi, nguồn gốc rõ ràng. Audit lọc theo đối tượng và truy vết lượt thu tay.
-- Mã thay đổi dựa trên PR #38, không có migration mới và giữ mặc định tắt. Khi đưa lên review, đối chiếu nền của PR #38 để phần thay đổi UC xuất hiện riêng. Nếu PR #38 còn mở, dùng nhánh của nó làm nền review.
+- PR #40 nhắm vào `main`, giữ mã nguồn đã có từ PR #38 và PR #39. Phần bốn UC giữ mặc định tắt của các cờ nguồn và không thêm migration.
 - Minh chứng tại `docs/development/admin-uc-acceptance.md` và [DevLog](../devlogs/2026-12-20-admin-uc-completion-acceptance.md). [API danh mục](../api/taxonomy.md) · [API LMI](../api/lmi.md) · [API audit](../api/admin-observability.md)

@@ -28,8 +28,13 @@ class DataSyncPostgresIT {
         String url = isolatedUrl();
         String user = System.getenv("AUTH_TEST_DATABASE_USER"), password = System.getenv("AUTH_TEST_DATABASE_PASSWORD");
         String schema = "sync_" + UUID.randomUUID().toString().replace("-", "");
-        assertThat(Flyway.configure().dataSource(url, user, password).schemas(schema).load().migrate().migrationsExecuted)
-                .isEqualTo(10);
+        var flyway = Flyway.configure().dataSource(url, user, password).schemas(schema).load();
+        flyway.migrate();
+        assertThat(flyway.info().applied())
+                .filteredOn(migration -> migration.getVersion() != null)
+                .extracting(migration -> migration.getVersion().getVersion())
+                .contains("8", "9", "10", "11");
+        flyway.validate();
         var source = new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password);
         var db = new JdbcTemplate(source);
         var archive = Path.of(System.getenv("ONET_VALIDATION_ARCHIVE"));
@@ -54,7 +59,7 @@ class DataSyncPostgresIT {
     }
 
     @Test
-    void upgradesV7AndPreservesCatalogThroughDuplicateFailureAndRollback() throws Exception {
+    void upgradesV7ThroughV11AndPreservesCatalogAndApprovedObservation() throws Exception {
         String url = isolatedUrl();
         String user = System.getenv("AUTH_TEST_DATABASE_USER"), password = System.getenv("AUTH_TEST_DATABASE_PASSWORD");
         String schema = "sync_" + UUID.randomUUID().toString().replace("-", "");
@@ -102,7 +107,14 @@ class DataSyncPostgresIT {
             await(service);
             assertThat(service.overview().runs().get(0)).containsEntry("status", "FAILED");
             assertThat(service.observations("PENDING", Long.MAX_VALUE)).isEmpty();
-            assertThat(service.observations("APPROVED", Long.MAX_VALUE)).hasSize(1);
+            var approved = service.observations("APPROVED", Long.MAX_VALUE);
+            assertThat(approved).hasSize(1);
+            var lmi = db.queryForList("select * from market_demand_indicators order by id");
+            var next = base.target("11").load();
+            assertThat(next.migrate().migrationsExecuted).isEqualTo(1);
+            next.validate();
+            assertThat(service.observations("APPROVED", Long.MAX_VALUE)).isEqualTo(approved);
+            assertThat(db.queryForList("select * from market_demand_indicators order by id")).isEqualTo(lmi);
             assertThat(catalog(db)).isEqualTo(occupations);
         } finally { service.stop(); disabled.stop(); }
     }
