@@ -256,6 +256,15 @@ class LmiPostgresIT {
         assertThat(missingResp.statusCode()).isEqualTo(400);
         assertThat(mapper.readTree(missingResp.body()).path("error").asText()).isEqualTo("INVALID_LMI_REQUEST");
 
+        String unsupportedField = """
+                {"items":[
+                  {"occupationId":%d,"region":"HCMC","demandScore":80,"snapshotDate":"2026-11-01"},
+                  {"occupationId":%d,"region":"HANOI","demandScore":80,"snapshotDate":"2026-11-01","salaryMin":1000}
+                ]}
+                """.formatted(testOccupation.getId(), testOccupation.getId());
+        assertThat(post(unsupportedField, adminUser).statusCode()).isEqualTo(400);
+        assertThat(post("{\"items\":[],\"extra\":true}", adminUser).statusCode()).isEqualTo(400);
+
         assertThat(countRowsForOccupation()).isZero();
     }
 

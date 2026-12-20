@@ -11,6 +11,15 @@
 
 ## 1. Quy tắc Phân quyền & Toàn vẹn Dữ liệu
 
+### Lịch sử nhu cầu trên Dashboard quản trị
+
+Dashboard đọc danh sách vùng từ `GET /api/v1/occupations/{id}/lmi-regions` và lịch sử từng cặp nghề/vùng từ `GET /api/v1/occupations/{id}/lmi-history?region=…`. Bộ lọc ngày xử lý trên phản hồi đầy đủ của từng chuỗi. Chuỗi toàn quốc và chuỗi địa phương được hiển thị riêng.
+
+- Bốn chỉ số lấy trực tiếp từ phản hồi lịch sử. Bảng và CSV giữ giá trị thiếu dưới dạng ô trống hoặc nhãn “Chưa có”, tùy định dạng.
+- So sánh kỳ dùng hai khoảng liền nhau có cùng số ngày, gồm cả ngày đầu và cuối. Biểu đồ căn theo số ngày kể từ đầu kỳ. Ngày hiển thị khi xem chi tiết và trong CSV là ngày quan sát gốc.
+- Độ phủ theo tháng đếm số tháng có ít nhất một điểm nhu cầu chia cho số tháng lịch mà khoảng lọc đi qua. Đường nối ngắt khi chỉ số bị thiếu hoặc hai quan sát cách nhau hơn một tháng lịch. API không công bố lịch phát hành chi tiết hơn cho từng nguồn.
+- KPI dùng quan sát hợp lệ gần nhất của từng chỉ số. Phần trăm thay đổi tin tuyển dụng được bỏ qua khi quan sát trước bằng 0 hoặc thiếu. Trường tăng trưởng lưu trữ được hiển thị riêng.
+
 * Endpoint quản trị `/api/v1/admin/lmi/**` từ chối mọi yêu cầu chưa đăng nhập (`401 Unauthorized`) và mọi tài khoản không có vai trò `ROLE_ADMIN` (`403 Forbidden`).
 
 ### Đọc dữ liệu thị trường toàn hệ thống
@@ -28,6 +37,8 @@ Mỗi bản ghi trả ID, ID/mã/tên nghề, vùng, ngày thống kê, điểm 
 ---
 
 ## 2. Danh mục Endpoint Chi tiết
+
+`POST /api/v1/admin/lmi/validate` nhận cùng lô JSON như `/import`, xác minh giá trị, mã nghề và ID nghề trong giao dịch chỉ đọc. Trả `204` nếu hợp lệ hoặc lỗi theo cùng quy tắc kiểm tra của `/import`. Giao diện dùng kết quả này trước khi mở bản xem trước. `/import` kiểm tra lại toàn bộ lô trước khi ghi. Hai thao tác từ chối trường ngoài hợp đồng, kể cả trường lương chưa có định nghĩa trong dữ liệu LMI.
 
 ### 2.1. `POST /api/v1/admin/lmi/import`
 * **Mã thao tác (Operation ID):** `importMarketData`

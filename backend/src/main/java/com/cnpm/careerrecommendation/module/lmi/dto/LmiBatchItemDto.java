@@ -52,4 +52,8 @@ public record LmiBatchItemDto(
         @NotNull(message = "snapshotDate không được để trống")
         LocalDate snapshotDate
 ) {
+    @com.fasterxml.jackson.annotation.JsonAnySetter
+    public void rejectUnsupportedField(String name, com.fasterxml.jackson.databind.JsonNode value) {
+        throw new IllegalArgumentException("Bản ghi LMI có trường không được hỗ trợ.");
+    }
 }
