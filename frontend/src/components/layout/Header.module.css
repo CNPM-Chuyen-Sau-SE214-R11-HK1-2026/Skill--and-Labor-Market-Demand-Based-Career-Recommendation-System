@@ -53,3 +53,21 @@
 @media (max-width: 1050px) { .nav { display: none; } .tools .menuButton { display: inline-flex; } .header { padding-inline: 16px; } }
 @media (max-width: 600px) { .header { margin: 8px 11px; top: 6px; padding: 0 12px; gap: 6px; } .brand { font-size: 22px; } .brand img { width: 39px; height: 39px; } .tools { gap: 4px; } .tools button, .account { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 9px; } .account span { display: none; } .tools button.account { width: 36px; height: 36px; min-height: 36px; padding: 0; } }
 :global([data-theme='dark'][data-candidate-theme]) .tools button:not(.account) { background: var(--color-bg-alt); color: var(--color-text-muted); border-color: var(--color-border-strong); }
+
+/* Account trigger: avatar + short name */
+.tools button.userButton { width: auto; gap: 8px; padding: 0 10px 0 4px; border-radius: 999px; color: var(--color-text-main); background: var(--color-surface); }
+.tools button.userButton:hover { background: var(--color-bg-alt); }
+.avatar { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--color-primary-fill); color: var(--color-on-primary-fill); font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+.userName { max-width: 10ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 650; }
+.tools svg.chevron { width: 16px; height: 16px; }
+.tools button.userButton[aria-expanded='true'] .chevron { transform: rotate(180deg); }
+.accountPanel { width: min(300px, 100%); padding: 12px; }
+.identity { display: flex; align-items: center; gap: 10px; padding: 4px 6px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--color-border); }
+.identity > div { display: grid; min-width: 0; }
+.identity strong { font-size: 14px; overflow-wrap: anywhere; }
+.identity small { color: var(--color-text-muted); font-size: 12px; overflow-wrap: anywhere; }
+.accountPanel nav a { display: flex; align-items: center; gap: 10px; color: var(--color-text-main); }
+.accountPanel svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.accountPanel .logout { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 6px; padding: 10px 13px; border: 0; border-top: 1px solid var(--color-border); border-radius: 0 0 8px 8px; background: transparent; color: var(--color-error-text); font-size: 14px; font-weight: 600; }
+.accountPanel .logout:hover { background: var(--color-error-bg); }
+@media (max-width: 600px) { .tools button.userButton { width: auto; padding: 0 4px; } .userName, .tools svg.chevron { display: none; } .avatar { width: 30px; height: 30px; font-size: 12px; } }

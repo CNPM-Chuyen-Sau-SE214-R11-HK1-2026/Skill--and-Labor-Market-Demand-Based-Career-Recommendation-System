@@ -61,3 +61,17 @@
 .historyList article:nth-child(even) {background:var(--color-bg-alt);}
 @media(max-width:1100px){.historyList article{grid-template-columns:1fr 1fr;}}
 @media(max-width:600px){.historyList article{grid-template-columns:1fr;gap:8px;padding:16px;}}
+
+/* Saved occupation cards: equal height, actions pinned to the bottom */
+.savedGrid { align-items: stretch; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+.savedCard { gap: .7rem; padding: 1.15rem 1.2rem; }
+.savedCard h2 { font-size: 1.05rem; }
+.savedMeta { display: grid; gap: .35rem; margin: 0; font-size: .88rem; }
+.savedMeta div { display: grid; grid-template-columns: 6.75rem minmax(0, 1fr); gap: .5rem; }
+.savedMeta dt { color: var(--color-text-muted); }
+.savedMeta dd { margin: 0; color: var(--color-text-main); overflow-wrap: anywhere; }
+.savedLinks { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: auto; padding-top: .2rem; }
+.cardLink { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: .4rem .6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-primary-light); color: var(--color-primary); font-size: .875rem; font-weight: 600; text-decoration: none; text-align: center; }
+.cardLink:hover { border-color: var(--color-primary); text-decoration: none; }
+.savedFooter { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .6rem; border-top: 1px solid var(--color-border); }
+.savedFooter :global(.career-choice) { min-height: 40px; }

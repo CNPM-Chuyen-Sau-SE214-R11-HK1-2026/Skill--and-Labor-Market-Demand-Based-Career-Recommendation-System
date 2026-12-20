@@ -31,21 +31,25 @@ export default function SavedOccupationsPage() {
           const regionLabel = item.demandScore != null && item.demandRegion?.trim()
             ? formatRegionLabel(item.demandRegion)
             : null;
-          return <article key={item.occupationId} className={styles.panel}>
+          return <article key={item.occupationId} className={`${styles.panel} ${styles.savedCard}`}>
             <div className="career-title">
               <h2>{item.occupationTitle}</h2>
               <span className="career-demand">
                 {item.demandScore == null ? 'Chưa có điểm nhu cầu' : `Nhu cầu ${formatScore(item.demandScore)}/100`}
               </span>
             </div>
-            {groupLabel && <p className={styles.muted}>{groupLabel}</p>}
-            {regionLabel && <p className={styles.muted}>Khu vực nhu cầu: {regionLabel}</p>}
-            <p className={styles.muted}>Đã lưu lúc <time dateTime={item.savedAt}>{new Date(item.savedAt).toLocaleString('vi-VN')}</time></p>
-            <div className={styles.actions}>
-              <Link to={`/occupations/${item.occupationId}`}>Chi tiết nghề</Link>
-              <Link to={`/recommendations/${item.occupationId}/skill-gap`}>Xem Skill Gap</Link>
+            <dl className={styles.savedMeta}>
+              {groupLabel && <div><dt>Nhóm nghề</dt><dd>{groupLabel}</dd></div>}
+              {regionLabel && <div><dt>Khu vực nhu cầu</dt><dd>{regionLabel}</dd></div>}
+              <div><dt>Đã lưu</dt><dd><time dateTime={item.savedAt}>{new Date(item.savedAt).toLocaleString('vi-VN')}</time></dd></div>
+            </dl>
+            <div className={styles.savedLinks}>
+              <Link className={styles.cardLink} to={`/occupations/${item.occupationId}`}>Chi tiết nghề</Link>
+              <Link className={styles.cardLink} to={`/recommendations/${item.occupationId}/skill-gap`}>Skill Gap</Link>
+            </div>
+            <div className={styles.savedFooter}>
               <ComparisonChoice id={item.occupationId} title={item.occupationTitle} />
-              <SaveOccupationButton occupationId={item.occupationId} occupationTitle={item.occupationTitle} />
+              <SaveOccupationButton occupationId={item.occupationId} occupationTitle={item.occupationTitle} variant="compact" />
             </div>
           </article>;
         })}</div>

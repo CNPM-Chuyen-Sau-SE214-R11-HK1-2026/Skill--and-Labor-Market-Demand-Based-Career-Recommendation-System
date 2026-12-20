@@ -38,6 +38,12 @@ public class User {
     public boolean isVerified() { return verified; }
     public int getSessionVersion() { return sessionVersion; }
 
+    /** Stores a new password hash and invalidates every token issued before the change. */
+    public void changePassword(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+        this.sessionVersion++;
+    }
+
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
 

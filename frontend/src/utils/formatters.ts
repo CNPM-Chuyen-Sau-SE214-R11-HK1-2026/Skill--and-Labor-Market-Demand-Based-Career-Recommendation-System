@@ -117,3 +117,12 @@ export function formatVndRange(
   }
   return `${formatVnd(min, code, emptyLabel)} – ${formatVnd(max, code, emptyLabel)}`;
 }
+
+/** Formats an ISO date (YYYY-MM-DD, optionally with time) as dd/MM/yyyy without timezone shifts. */
+export function formatDateVi(value: string | null | undefined, emptyLabel = FALLBACK_MISSING): string {
+  const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) {
+    return value?.trim() ? value : emptyLabel;
+  }
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}

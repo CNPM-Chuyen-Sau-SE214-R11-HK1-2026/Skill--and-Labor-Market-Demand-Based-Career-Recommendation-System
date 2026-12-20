@@ -135,3 +135,6 @@
   .collapsed .sidebarFooter { flex-wrap: nowrap; justify-content: flex-start; padding: 12px 10px; }
   .collapsed .sidebarFooter .logoutBtn { width: 34px; }
 }
+.headerTools button.headerUser { display: inline-flex; align-items: center; width: auto; gap: 8px; padding: 0 12px 0 4px; border-radius: 999px; }
+.headerUserName { max-width: 10ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 650; }
+@media (max-width: 600px) { .headerUserName { display: none; } .headerTools button.headerUser { padding: 0 4px; } }

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../context/ThemeContext';
 import { homePathForRole, ROLE_ADMIN } from '../../routes/roleRouting';
+import { shortDisplayName, userInitials } from '../../utils/userDisplay';
 import styles from './Header.module.css';
 
 export function Header({ workspace }: { workspace?: ReactNode }) {
@@ -48,6 +49,17 @@ export function Header({ workspace }: { workspace?: ReactNode }) {
     setPanel(null);
   }
 
+  const accountLinks = (admin ? [
+    ['/admin', 'Tổng quan quản trị', 'M3 12 12 3l9 9M5 10v10h14V10'],
+    ['/admin/users', 'Người dùng', 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0'],
+    ['/admin/settings', 'Cài đặt', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12h2M3 12h2M12 3v2M12 19v2'],
+    ['/admin/security', 'Mật khẩu & bảo mật', 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5z'],
+  ] : [
+    ['/recommendations', 'Gợi ý cho bạn', 'm12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'],
+    ['/profile/saved', 'Nghề đã lưu', 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z'],
+    ['/profile', 'Hồ sơ của bạn', 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0'],
+    ['/profile/security', 'Mật khẩu & bảo mật', 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5z'],
+  ]) as ReadonlyArray<readonly [string, string, string]>;
   const accountIcon = <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>;
   return <header ref={header} className={styles.header}>
     <Link to="/" className={styles.brand} aria-label="CareerRec — Trang chủ"><img src="/careerrec-mark.png" alt=""/><b>Career<span>Rec</span></b></Link>
@@ -75,10 +87,12 @@ export function Header({ workspace }: { workspace?: ReactNode }) {
         <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
       </button>
       {isAuthenticated ? (
-        <button type="button" className={styles.account} aria-label="Tài khoản"
-          aria-expanded={panel === 'account'} aria-controls="career-account"
+        <button type="button" className={styles.userButton} aria-label={`Tài khoản: ${user?.fullName ?? ''}`}
+          aria-expanded={panel === 'account'} aria-controls="career-account" aria-haspopup="menu"
           onClick={event => toggle('account', event.currentTarget)}>
-          {accountIcon}<span>Tài khoản</span>
+          <span className={styles.avatar} aria-hidden="true">{userInitials(user?.fullName)}</span>
+          <span className={styles.userName}>{shortDisplayName(user?.fullName)}</span>
+          <svg className={styles.chevron} viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </button>
       ) : !isLoginPage ? (
         <Link className={styles.account} to="/login" aria-label="Đăng nhập">
@@ -90,11 +104,21 @@ export function Header({ workspace }: { workspace?: ReactNode }) {
       </button>
     </div>
     {panel === 'account' && isAuthenticated && (
-      <div id="career-account" className={styles.panel}>
+      <div id="career-account" className={`${styles.panel} ${styles.accountPanel}`}>
+        <div className={styles.identity}>
+          <span className={styles.avatar} aria-hidden="true">{userInitials(user?.fullName)}</span>
+          <div><strong>{user?.fullName}</strong><small>{user?.email}</small></div>
+        </div>
         <nav aria-label="Tài khoản">
-          <Link to={admin ? '/admin' : '/profile'}>{admin ? 'Quản trị' : 'Hồ sơ của bạn'}</Link>
+          {accountLinks.map(([to, label, icon]) => (
+            <Link key={to} to={to} aria-current={pathname === to ? 'page' : undefined}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{label}
+            </Link>
+          ))}
         </nav>
-        <button type="button" className={styles.logout} onClick={signOut}>Đăng xuất</button>
+        <button type="button" className={styles.logout} onClick={signOut}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M13 8l4 4-4 4M8 12h12" /></svg>Đăng xuất
+        </button>
       </div>
     )}
     {panel==='search' && <form id="career-search" role="search" className={styles.panel} onSubmit={e=>{

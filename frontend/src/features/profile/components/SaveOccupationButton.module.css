@@ -53,3 +53,26 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* Compact: icon + short label, same height as other card actions */
+.compactBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 40px;
+  padding: .4rem .8rem;
+  border: 1px solid var(--color-border-strong, var(--color-border));
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-main);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.compactBtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.compactBtn:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-primary-light); }
+.compactBtn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.compactBtn:disabled { opacity: .6; cursor: not-allowed; }
+.compactSaved:hover:not(:disabled) { border-color: var(--color-error-border); color: var(--color-error-text); background: var(--color-error-bg); }

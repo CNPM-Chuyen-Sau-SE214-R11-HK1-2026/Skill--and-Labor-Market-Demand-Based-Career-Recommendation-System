@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { AdminPreferencesProvider, useAdminPreferences } from '../features/admin/AdminPreferencesContext';
+import { shortDisplayName } from '../utils/userDisplay';
 import styles from './AdminLayout.module.css';
 
 type NavigationItem = { to: string; label: string; icon: keyof typeof iconPaths; end?: boolean };
@@ -169,7 +170,7 @@ function AdminWorkspace() {
         </nav>
         <div className={styles.headerTools}>
           <button ref={searchButton} type="button" aria-label="Tìm nghề trong danh mục" aria-expanded={panel === 'search'} aria-controls="admin-header-panel" onClick={() => setPanel(value => value === 'search' ? null : 'search')}><AdminIcon name="search" /></button>
-          <button ref={globalMenuButton} type="button" aria-label="Tài khoản cá nhân" aria-expanded={panel === 'menu'} aria-controls="admin-header-panel" onClick={() => setPanel(value => value === 'menu' ? null : 'menu')}><span className={styles.headerAvatar} aria-hidden="true">{avatarLabel}</span></button>
+          <button ref={globalMenuButton} type="button" aria-label="Tài khoản cá nhân" aria-expanded={panel === 'menu'} aria-controls="admin-header-panel" onClick={() => setPanel(value => value === 'menu' ? null : 'menu')} className={styles.headerUser}><span className={styles.headerAvatar} aria-hidden="true">{avatarLabel}</span><span className={styles.headerUserName}>{shortDisplayName(accountName)}</span></button>
         </div>
         {panel && <div id="admin-header-panel" className={styles.headerPanel} ref={panelContent}
           onBlur={event => {
@@ -191,8 +192,11 @@ function AdminWorkspace() {
               <div><strong>{accountName}</strong><small>{roleLabel}</small></div>
             </div>
             <nav aria-label="Tài khoản cá nhân">
-              <Link to="/admin/settings#ho-so">Thông tin tài khoản</Link>
-              <Link to="/admin/settings">Cài đặt cá nhân</Link>
+              <Link to="/admin">Tổng quan</Link>
+              <Link to="/admin/users">Người dùng</Link>
+              <Link to="/admin/lmi">Dữ liệu thị trường</Link>
+              <Link to="/admin/settings">Cài đặt</Link>
+              <Link to="/admin/security">Mật khẩu &amp; bảo mật</Link>
             </nav>
             <button type="button" onClick={logout}>Đăng xuất</button>
           </>}

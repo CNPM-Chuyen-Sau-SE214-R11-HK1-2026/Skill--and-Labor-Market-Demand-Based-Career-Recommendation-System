@@ -86,22 +86,25 @@ function DetailContent({ id }: { id: number | null }) {
   return (
     <div className={styles.content}>
       <header className={styles.hero}>
-        <div>
+        <div className={styles.heroMain}>
           <div className={styles.category}>
-            <span>{data.groupName}</span>
+            {data.groupName && <span>{data.groupName}</span>}
             <span>{data.code}</span>
           </div>
           <h1>{data.title}</h1>
           {isCandidate ? (
-            <div className="career-actions">
-              <SaveOccupationButton occupationId={data.id} occupationTitle={data.title} />
+            <div className={styles.actions}>
+              <SaveOccupationButton occupationId={data.id} occupationTitle={data.title} variant="compact" />
               <ComparisonChoice id={data.id} title={data.title} />
-              <Link to={`/recommendations/${data.id}/skill-gap`}>Phân tích kỹ năng</Link>
+              <Link className={styles.primaryAction} to={`/recommendations/${data.id}/skill-gap`}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2" /></svg>
+                Phân tích kỹ năng
+              </Link>
             </div>
           ) : !isAuthenticated ? (
-            <div className="career-actions">
-              <Link className={styles.guestAction} to="/login" state={{ from: location }}>
-                Đăng nhập để lưu / so sánh
+            <div className={styles.actions}>
+              <Link className={styles.primaryAction} to="/login" state={{ from: location }}>
+                Đăng nhập để lưu và so sánh
               </Link>
             </div>
           ) : null}
@@ -117,7 +120,10 @@ function DetailContent({ id }: { id: number | null }) {
       </Card>
       <LmiChart occupationId={data.id} />
       <Card as="section" className={styles.skillCard}>
-        <h2>Kỹ năng yêu cầu</h2>
+        <div className={styles.sectionHead}>
+          <h2>Kỹ năng yêu cầu</h2>
+          <span>{required.length} bắt buộc · {optional.length} tùy chọn</span>
+        </div>
         <div className={styles.skillGroups}>
           <SkillGroup title="Kỹ năng cốt lõi · Bắt buộc" skills={required} core />
           <SkillGroup title="Kỹ năng bổ trợ · Tùy chọn" skills={optional} />
@@ -136,7 +142,7 @@ export default function OccupationDetailPage() {
   return (
     <div className="occ-theme">
       <div className={styles.page}>
-        <Link to="/occupations" className={styles.backLink}><span aria-hidden="true">←</span> Quay lại danh mục nghề nghiệp</Link>
+        <Link to="/occupations" className={styles.backLink}><span aria-hidden="true">←</span> Danh mục nghề</Link>
         <DetailContent key={occupationId} id={occupationId} />
       </div>
     </div>

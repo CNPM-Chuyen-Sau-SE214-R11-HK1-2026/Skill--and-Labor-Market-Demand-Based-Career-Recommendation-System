@@ -73,6 +73,25 @@ public class AuthService {
                 .orElseThrow(() -> new BadCredentialsException("Invalid user"));
     }
 
+    @Transactional
+    public void changePassword(AuthenticatedUser identity, ChangePasswordRequest request) {
+        if (identity == null) {
+            throw new BadCredentialsException("Yêu cầu token Bearer hợp lệ");
+        }
+        User user = users.findById(identity.userId()).filter(User::isActive)
+                .orElseThrow(() -> new BadCredentialsException("Invalid user"));
+        if (!passwords.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_CURRENT_PASSWORD",
+                    "Mật khẩu hiện tại không đúng.");
+        }
+        if (request.currentPassword().equals(request.newPassword())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PASSWORD_UNCHANGED",
+                    "Mật khẩu mới phải khác mật khẩu hiện tại.");
+        }
+        user.changePassword(passwords.encode(request.newPassword()));
+        users.save(user);
+    }
+
     private ApiException emailConflict() {
         return new ApiException(HttpStatus.CONFLICT, "EMAIL_ALREADY_EXISTS", "Email đã được đăng ký");
     }

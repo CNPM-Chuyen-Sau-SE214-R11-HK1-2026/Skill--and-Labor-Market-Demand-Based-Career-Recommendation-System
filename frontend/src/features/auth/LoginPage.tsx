@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../hooks/useAuth';
@@ -7,6 +7,7 @@ import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { Alert } from '../../components/common/Alert';
 import type { ApiErrorResponse } from '../../types/api';
+import { LOGIN_NOTICE_KEY } from './loginNotice';
 import styles from './LoginPage.module.css';
 
 export const LoginPage: React.FC = () => {
@@ -18,6 +19,8 @@ export const LoginPage: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [notice] = useState(() => sessionStorage.getItem(LOGIN_NOTICE_KEY));
+  useEffect(() => { sessionStorage.removeItem(LOGIN_NOTICE_KEY); }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,6 +100,7 @@ export const LoginPage: React.FC = () => {
             </p>
           </div>
 
+          {!errorMessage && notice && <Alert type="success" message={notice} />}
           {errorMessage && <Alert type="error" message={errorMessage} />}
 
           <form onSubmit={handleSubmit} noValidate>
