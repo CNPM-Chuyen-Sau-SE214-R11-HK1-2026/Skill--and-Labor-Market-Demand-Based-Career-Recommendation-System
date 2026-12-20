@@ -2,6 +2,7 @@
 import json
 import hashlib
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -113,6 +114,56 @@ if LIVE_TECHJOBS:
 def expect_status(response, *expected):
     assert response.status in expected, (response.url, response.status, response.text())
     return response.json() if response.status != 204 and response.body() else None
+
+
+def verify_market_evidence(page, web_url, occupation, other, recommendation):
+    evidence_dir = os.environ.get('CAREERREC_REVIEW_EVIDENCE')
+    output = Path(evidence_dir) if evidence_dir else None
+    if output:
+        output.mkdir(parents=True, exist_ok=True)
+
+    def fits(label):
+        assert label.evaluate('(el) => el.scrollWidth <= el.clientWidth + 1')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+
+    page.goto(web_url + f'/recommendations/compare?ids={occupation},{other}')
+    expect(page.get_by_role('heading', name='Kết quả so sánh')).to_be_visible()
+    label = page.locator('dd').filter(has_text='TechJobs.vn · Mẫu tin tuyển dụng')
+    expect(label).to_have_count(1)
+    pair = label.locator('..')
+    assert pair.evaluate('(el) => el.parentElement.tagName === "DL" && '
+                         'Array.from(el.children, node => node.tagName).join() === "DT,DD" && '
+                         'el.previousElementSibling.querySelector("dt").textContent === "Cập nhật"')
+    for width in (1440, 768, 390):
+        page.set_viewport_size({'width': width, 'height': 900})
+        fits(label)
+        if output:
+            pair.screenshot(path=output / f'so-sanh-nguon-{width}.png')
+
+    # Thẻ gợi ý dùng đúng payload đọc từ backend, với nhãn vùng dài giả lập để kiểm tra ngắt dòng.
+    long_region = 'Phạm vi kiểm thử bố cục ' + 'X' * 96
+    card_data = dict(recommendation, marketEvidence=dict(recommendation['marketEvidence'], region=long_region))
+    endpoint = re.compile(r'/api/v1/recommendations(?:\?.*)?$')
+    cors = {'Access-Control-Allow-Origin': web_url, 'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+            'Access-Control-Allow-Methods': 'GET, OPTIONS'}
+    def fixture(route):
+        if route.request.method == 'OPTIONS':
+            route.fulfill(status=204, headers=cors)
+        else:
+            route.fulfill(json=[card_data], headers=cors)
+    page.route(endpoint, fixture)
+    page.goto(web_url + '/recommendations')
+    card = page.get_by_role('article').filter(has_text='TechJobs.vn · Mẫu tin tuyển dụng')
+    expect(card.get_by_role('heading', name=recommendation['occupationTitle'])).to_be_visible()
+    expect(card.get_by_role('button', name='Bỏ lưu nghề', exact=False)).to_be_visible()
+    long_label = card.locator('p').filter(has_text=long_region)
+    for width in (1440, 768, 390):
+        page.set_viewport_size({'width': width, 'height': 900})
+        fits(long_label)
+        if output:
+            card.screenshot(path=output / f'the-goi-y-nguon-{width}.png')
+    page.unroute(endpoint)
+    print('PASS · Nguồn LMI trong so sánh và thẻ gợi ý tại 1440/768/390 px')
 
 
 with LOG.open('wb') as log:
@@ -289,8 +340,7 @@ try:
         candidate_page = candidate_context.new_page()
         candidate_page.goto(web + f'/recommendations/{occupation}/skill-gap')
         expect(candidate_page.get_by_text('Đọc hiểu văn bản', exact=True)).to_be_visible()
-        candidate_page.goto(web + f'/recommendations/compare?ids={occupation},{other}')
-        expect(candidate_page.get_by_role('heading', name='Kết quả so sánh')).to_be_visible()
+        verify_market_evidence(candidate_page, web, occupation, other, recommendation)
         candidate_page.goto(web + '/recommendations/history')
         expect(candidate_page.get_by_role('heading', name='Lịch sử gợi ý nghề nghiệp')).to_be_visible()
         candidate_context.close()

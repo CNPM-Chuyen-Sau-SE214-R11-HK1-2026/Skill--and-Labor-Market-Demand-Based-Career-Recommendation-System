@@ -30,6 +30,8 @@ Bản ghi lưu nguồn, URL, khóa ngoài, phiên bản hoặc ngày lấy mẫu
 
 ## Phiên bản và nguồn gốc
 
+- Giao diện hiện gắn nhãn TechJobs.vn cho `origin=SAMPLE` vì chuỗi tuyển dụng mẫu duy nhất được xuất bản dùng tiền tố `TECHJOBS_`. `marketEvidence` hiện chưa có trường tên nhà cung cấp. Khi bổ sung một nguồn mẫu khác, cần đưa tên nguồn đã xác minh vào hợp đồng trước khi hiển thị chung.
+
 - O*NET 31.1 có bộ đọc JSON cho danh mục nghề, kỹ năng thiết yếu và kỹ năng chuyển đổi. Khi tải lỗi, có thể đọc trọn bộ dự phòng đúng bản phát hành, kiểm tra SHA-256 từng tệp và ghi rõ trong lịch sử lượt chạy.
 - Quan sát TechJobs lưu phạm vi truy vấn, thành phố, khoảng ngày, tên chức danh đã đối chiếu, tổng tin nguồn và mã kiểm tra của tập ID đã đếm. Chỉ tin khớp chức danh mới tính vào mẫu. Tăng trưởng chỉ tính giữa hai cửa sổ cùng cấu hình liền kề và không chồng lấn. Mẫu quá hai ngày theo giờ Việt Nam không đủ điều kiện xuất bản mới hoặc dùng để chấm điểm gợi ý.
 - API gợi ý, so sánh nghề, lịch sử LMI theo nghề và danh sách LMI Admin bổ sung `marketEvidence` gồm `origin`, `status`, `region`, `observationDate`, `windowDays` và `fallbackRegion`. Nguồn có thể là `LEGACY`, `MANUAL`, `SAMPLE` hoặc `NONE`. Trạng thái có thể là `AVAILABLE`, `STALE` hoặc `UNAVAILABLE`. Mọi trường dữ liệu hiện có giữ nguyên. `fallbackRegion` mô tả khu vực thực tế dùng để tính điểm khi khác khu vực ưu tiên, không biểu thị việc chuyển provider.
