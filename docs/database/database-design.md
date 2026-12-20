@@ -364,6 +364,8 @@ không phụ thuộc việc đã khởi tạo `candidate_profiles`.
 
 Migration `V12__job_discovery_and_saved_jobs.sql` kế thừa `companies` và `job_postings` từ `V11` (không sửa đổi `V1–V11`):
 
+> **Lưu ý phân bổ phiên bản Flyway giữa các PR đang mở:** PR `#42` hiện chứa `V12__verification_cv.sql` và `V13__cv_metadata.sql`, PR `#43` chứa `V12__candidate_profile_preferences.sql`, PR `#45` chứa `V12__job_discovery_and_saved_jobs.sql`. Phiên bản cuối cùng sẽ được đánh số tuần tự theo thứ tự merge thực tế (ví dụ nếu `#42 → #43 → #45` thì migration việc làm đổi thành `V15`).
+
 1. **Mở rộng `job_postings`:**
    * `occupation_id BIGINT REFERENCES occupations(id) ON DELETE SET NULL` — liên kết nghề chuẩn hóa (phục vụ lọc và FR-28).
    * `experience_level VARCHAR(30)` — `CHECK (experience_level IN ('INTERN','FRESHER','JUNIOR','MID','SENIOR','LEAD'))`.

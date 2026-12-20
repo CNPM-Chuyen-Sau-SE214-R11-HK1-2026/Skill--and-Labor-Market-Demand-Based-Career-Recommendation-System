@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -76,12 +77,16 @@ class JobsPostgresIT {
     CompanyEntity approvedCompany;
     CompanyEntity hiddenCompany;
     Occupation occupation;
+    Occupation hiddenOnlyOccupation;
     Skill skill;
+    Skill unmatchedSkill;
     JobPostingEntity openTodayJob;
     JobPostingEntity expiredJob;
     JobPostingEntity closedJob;
     JobPostingEntity hiddenCompanyJob;
     JobPostingEntity undisclosedSalaryJob;
+    JobPostingEntity minOnlyJob;
+    JobPostingEntity maxOnlyJob;
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
@@ -109,10 +114,15 @@ class JobsPostgresIT {
         admin = createUser(Role.ROLE_ADMIN, "admin-" + suffix + "@test.invalid");
 
         occupation = occupations.saveAndFlush(new Occupation("IT-JOB-" + suffix, "Job Role " + suffix, "IT-TEST-" + suffix, null));
+        hiddenOnlyOccupation = occupations.saveAndFlush(new Occupation("IT-HID-" + suffix, "Hidden Role " + suffix, "IT-TEST-" + suffix, null));
         skill = new Skill();
         skill.setCode("SK-IT-" + suffix);
         skill.setName("Skill " + suffix);
         skill = skills.saveAndFlush(skill);
+        unmatchedSkill = new Skill();
+        unmatchedSkill.setCode("SK-NO-" + suffix);
+        unmatchedSkill.setName("Unmatched Skill " + suffix);
+        unmatchedSkill = skills.saveAndFlush(unmatchedSkill);
 
         approvedCompany = createCompany("Approved Co " + suffix, "IT-TEST-" + suffix, "APPROVED");
         hiddenCompany = createCompany("Hidden Co " + suffix, "IT-TEST-" + suffix, "HIDDEN");
@@ -123,17 +133,22 @@ class JobsPostgresIT {
                 "JUNIOR", new BigDecimal("15000000"), new BigDecimal("25000000"), today.minusDays(1), "OPEN", "APPROVED");
         closedJob = createJob(approvedCompany, occupation, "Closed Job " + suffix, "Hà Nội", "ONSITE",
                 "SENIOR", new BigDecimal("30000000"), new BigDecimal("45000000"), today.plusDays(10), "CLOSED", "APPROVED");
-        hiddenCompanyJob = createJob(hiddenCompany, occupation, "Hidden Co Job " + suffix, "Đà Nẵng", "REMOTE",
+        hiddenCompanyJob = createJob(hiddenCompany, hiddenOnlyOccupation, "Hidden Co Job " + suffix, "Đà Nẵng", "REMOTE",
                 "MID", new BigDecimal("22000000"), new BigDecimal("32000000"), today.plusDays(10), "OPEN", "APPROVED");
         undisclosedSalaryJob = createJob(approvedCompany, occupation, "Undisclosed Salary " + suffix, "TP. Hồ Chí Minh", "HYBRID",
                 "JUNIOR", null, null, null, "OPEN", "APPROVED");
+        minOnlyJob = createJob(approvedCompany, occupation, "Min Only Salary " + suffix, "TP. Hồ Chí Minh", "REMOTE",
+                "MID", new BigDecimal("15000000"), null, today.plusDays(10), "OPEN", "APPROVED");
+        maxOnlyJob = createJob(approvedCompany, occupation, "Max Only Salary " + suffix, "TP. Hồ Chí Minh", "REMOTE",
+                "MID", null, new BigDecimal("30000000"), today.plusDays(10), "OPEN", "APPROVED");
 
         jobSkills.saveAndFlush(new JobPostingSkill(openTodayJob, skill, true));
     }
 
     @AfterEach
     void tearDown() {
-        for (JobPostingEntity job : List.of(openTodayJob, expiredJob, closedJob, hiddenCompanyJob, undisclosedSalaryJob)) {
+        for (JobPostingEntity job : List.of(openTodayJob, expiredJob, closedJob, hiddenCompanyJob,
+                undisclosedSalaryJob, minOnlyJob, maxOnlyJob)) {
             if (job != null && job.getId() != null) {
                 jdbc.update("DELETE FROM saved_jobs WHERE job_posting_id = ?", job.getId());
                 jdbc.update("DELETE FROM job_posting_skills WHERE job_posting_id = ?", job.getId());
@@ -150,7 +165,9 @@ class JobsPostgresIT {
             }
         }
         if (skill != null && skill.getId() != null) skills.deleteById(skill.getId());
+        if (unmatchedSkill != null && unmatchedSkill.getId() != null) skills.deleteById(unmatchedSkill.getId());
         if (occupation != null && occupation.getId() != null) occupations.deleteById(occupation.getId());
+        if (hiddenOnlyOccupation != null && hiddenOnlyOccupation.getId() != null) occupations.deleteById(hiddenOnlyOccupation.getId());
     }
 
     @Test
@@ -167,10 +184,12 @@ class JobsPostgresIT {
         assertThat(legacyIds).contains(openTodayJob.getId(), undisclosedSalaryJob.getId());
         assertThat(legacyIds).doesNotContain(expiredJob.getId(), closedJob.getId(), hiddenCompanyJob.getId());
 
-        // Filters endpoint must not expose hidden company.
+        // Filters endpoint must not expose hidden company or hidden-company-only occupation (P1-03).
         JsonNode filters = send("GET", "/api/v1/jobs/filters", null, 200);
         List<Long> filterCompanyIds = filters.path("companies").findValues("id").stream().map(JsonNode::asLong).toList();
         assertThat(filterCompanyIds).contains(approvedCompany.getId()).doesNotContain(hiddenCompany.getId());
+        List<Long> filterOccupationIds = filters.path("occupations").findValues("id").stream().map(JsonNode::asLong).toList();
+        assertThat(filterOccupationIds).contains(occupation.getId()).doesNotContain(hiddenOnlyOccupation.getId());
 
         // Single-item detail checks (BR-UC22-01, BR-UC22-03).
         JsonNode detail = send("GET", "/api/v1/jobs/" + openTodayJob.getId(), null, 200);
@@ -187,10 +206,30 @@ class JobsPostgresIT {
     }
 
     @Test
-    void salaryFilterExcludesUndisclosedAndStatusRejectsNonActiveValues() throws Exception {
+    void salaryFilterHandlesOpenEndedBoundsExcludesUndisclosedAndRejectsNonActiveStatus() throws Exception {
+        // Complete range + open-ended ranges overlapping [18M, 40M] are included; undisclosed is excluded.
         JsonNode filtered = send("GET", "/api/v1/jobs?salaryMin=18000000&salaryMax=40000000&companyId=" + approvedCompany.getId(), null, 200);
         List<Long> ids = filtered.path("content").findValues("id").stream().map(JsonNode::asLong).toList();
-        assertThat(ids).containsExactly(openTodayJob.getId());
+        assertThat(ids).containsExactlyInAnyOrder(openTodayJob.getId(), minOnlyJob.getId(), maxOnlyJob.getId());
+
+        // Min-only ("Từ 15M") matches salaryMin=20M, excluded by salaryMax=10M.
+        List<Long> minMatchIds = send("GET", "/api/v1/jobs?salaryMin=20000000&companyId=" + approvedCompany.getId(), null, 200)
+                .path("content").findValues("id").stream().map(JsonNode::asLong).toList();
+        assertThat(minMatchIds).contains(minOnlyJob.getId(), openTodayJob.getId()).doesNotContain(undisclosedSalaryJob.getId());
+        List<Long> minExcludeIds = send("GET", "/api/v1/jobs?salaryMax=10000000&companyId=" + approvedCompany.getId(), null, 200)
+                .path("content").findValues("id").stream().map(JsonNode::asLong).toList();
+        assertThat(minExcludeIds).doesNotContain(minOnlyJob.getId(), openTodayJob.getId(), undisclosedSalaryJob.getId());
+
+        // Max-only ("Đến 30M") matches salaryMax=25M, excluded by salaryMin=35M.
+        List<Long> maxMatchIds = send("GET", "/api/v1/jobs?salaryMax=25000000&companyId=" + approvedCompany.getId(), null, 200)
+                .path("content").findValues("id").stream().map(JsonNode::asLong).toList();
+        assertThat(maxMatchIds).contains(maxOnlyJob.getId(), openTodayJob.getId(), minOnlyJob.getId())
+                .doesNotContain(undisclosedSalaryJob.getId());
+        List<Long> maxExcludeIds = send("GET", "/api/v1/jobs?salaryMin=35000000&companyId=" + approvedCompany.getId(), null, 200)
+                .path("content").findValues("id").stream().map(JsonNode::asLong).toList();
+        assertThat(maxExcludeIds).contains(openTodayJob.getId(), minOnlyJob.getId())
+                .doesNotContain(maxOnlyJob.getId(), undisclosedSalaryJob.getId());
+
         send("GET", "/api/v1/jobs?status=CLOSED", null, 400);
     }
 
@@ -212,10 +251,16 @@ class JobsPostgresIT {
                 Integer.class, candA.getId(), openTodayJob.getId());
         assertThat(count).isEqualTo(1);
 
-        // IDOR isolation: candidate B sees empty list.
+        // IDOR isolation: candidate B sees empty list and deleting does not remove candidate A's bookmark.
         assertThat(send("GET", "/api/v1/profile/saved-jobs", candB, 200).isEmpty()).isTrue();
+        send("DELETE", "/api/v1/profile/saved-jobs/" + openTodayJob.getId(), candB, 204);
+        Integer survivedCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM saved_jobs WHERE user_id = ? AND job_posting_id = ?",
+                Integer.class, candA.getId(), openTodayJob.getId());
+        assertThat(survivedCount).isEqualTo(1);
+        assertThat(send("GET", "/api/v1/profile/saved-jobs", candA, 200).size()).isEqualTo(1);
 
-        // Hide the saved job's company; saved list must redact content (P0-02).
+        // Withdraw (close) the saved job; saved list must redact content (P0-02).
         jdbc.update("UPDATE job_postings SET job_status = 'CLOSED' WHERE id = ?", openTodayJob.getId());
         JsonNode savedList = send("GET", "/api/v1/profile/saved-jobs", candA, 200);
         assertThat(savedList.size()).isEqualTo(1);
@@ -224,8 +269,23 @@ class JobsPostgresIT {
         assertThat(item.has("title")).isFalse();
         assertThat(item.has("companyName")).isFalse();
         assertThat(item.has("location")).isFalse();
+        assertThat(item.has("salaryMin")).isFalse();
+        assertThat(item.has("salaryMax")).isFalse();
 
-        // Idempotent DELETE succeeds on closed/hidden bookmark and repeated calls.
+        // Reopen / reapprove restores full saved-job payload.
+        jdbc.update("UPDATE job_postings SET job_status = 'OPEN', moderation_status = 'APPROVED' WHERE id = ?", openTodayJob.getId());
+        JsonNode restoredList = send("GET", "/api/v1/profile/saved-jobs", candA, 200);
+        assertThat(restoredList.size()).isEqualTo(1);
+        JsonNode restored = restoredList.get(0);
+        assertThat(restored.path("available").asBoolean()).isTrue();
+        assertThat(restored.path("title").asText()).isEqualTo(openTodayJob.getTitle());
+        assertThat(restored.path("companyName").asText()).isEqualTo(approvedCompany.getName());
+        assertThat(restored.path("location").asText()).isEqualTo(openTodayJob.getLocation());
+        assertThat(restored.path("salaryMin").decimalValue()).isEqualByComparingTo(openTodayJob.getSalaryMin());
+        assertThat(restored.path("salaryMax").decimalValue()).isEqualByComparingTo(openTodayJob.getSalaryMax());
+
+        // Withdraw again so idempotent DELETE is also verified against an unavailable posting.
+        jdbc.update("UPDATE job_postings SET job_status = 'CLOSED' WHERE id = ?", openTodayJob.getId());
         send("DELETE", "/api/v1/profile/saved-jobs/" + openTodayJob.getId(), candA, 204);
         send("DELETE", "/api/v1/profile/saved-jobs/" + openTodayJob.getId(), candA, 204);
     }
@@ -245,6 +305,15 @@ class JobsPostgresIT {
         assertThat(send("GET", "/api/v1/jobs/recommended", candA, 200).path("status").asText())
                 .isEqualTo("INSUFFICIENT_PROFILE");
 
+        // Skill that matches no active posting produces NO_MATCH (Alternative 5a).
+        UserSkill noMatchUs = new UserSkill();
+        noMatchUs.setUser(candA);
+        noMatchUs.setSkill(unmatchedSkill);
+        noMatchUs.setProficiencyLevel("ADVANCED");
+        userSkills.saveAndFlush(noMatchUs);
+        assertThat(send("GET", "/api/v1/jobs/recommended", candA, 200).path("status").asText())
+                .isEqualTo("NO_MATCH");
+
         // Adding matching skill produces SUCCESS with positive evidence.
         UserSkill us = new UserSkill();
         us.setUser(candA);
@@ -255,6 +324,56 @@ class JobsPostgresIT {
         assertThat(rec.path("status").asText()).isEqualTo("SUCCESS");
         assertThat(rec.path("items").findValues("jobId").stream().map(JsonNode::asLong).toList())
                 .contains(openTodayJob.getId());
+
+        // Open-ended salary preference transparently matches min-only & max-only jobs.
+        profile.setExpectedSalaryMin(new BigDecimal("20000000"));
+        profile.setExpectedSalaryMax(new BigDecimal("25000000"));
+        profiles.saveAndFlush(profile);
+        JsonNode salRec = send("GET", "/api/v1/jobs/recommended?limit=50", candA, 200);
+        assertThat(salRec.path("status").asText()).isEqualTo("SUCCESS");
+        List<Long> salJobIds = salRec.path("items").findValues("jobId").stream().map(JsonNode::asLong).toList();
+        assertThat(salJobIds).contains(openTodayJob.getId(), minOnlyJob.getId(), maxOnlyJob.getId());
+    }
+
+    @Test
+    void flywayUpgradeFromV11PreservesNonDemoRecordsAndModerationStatus() {
+        String url = required("AUTH_TEST_DATABASE_URL");
+        String user = required("AUTH_TEST_DATABASE_USER");
+        String password = required("AUTH_TEST_DATABASE_PASSWORD");
+        String schema = "jobs_upg_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        try {
+            jdbc.execute("CREATE SCHEMA " + schema);
+            var base = Flyway.configure().dataSource(url, user, password).schemas(schema);
+            base.target("11").load().migrate();
+
+            jdbc.update("INSERT INTO " + schema + ".companies "
+                    + "(name, tax_code, industry, location, contact_email, is_demo, moderation_status) "
+                    + "VALUES ('Real Upgrade Co', '9988776655', 'IT', 'TP. Hồ Chí Minh', 'real@example.invalid', FALSE, 'APPROVED')");
+            Long realCompanyId = jdbc.queryForObject(
+                    "SELECT id FROM " + schema + ".companies WHERE tax_code = '9988776655'", Long.class);
+            jdbc.update("INSERT INTO " + schema + ".job_postings "
+                    + "(company_id, title, location, work_mode, description, requirements, is_demo, moderation_status) "
+                    + "VALUES (?, 'Real Pending Job', 'Hà Nội', 'ONSITE', 'Desc', 'Req', FALSE, 'PENDING')",
+                    realCompanyId);
+
+            var latest = Flyway.configure().dataSource(url, user, password).schemas(schema).load();
+            assertThat(latest.migrate().migrationsExecuted).isGreaterThanOrEqualTo(1);
+            latest.validate();
+
+            var companyRow = jdbc.queryForMap(
+                    "SELECT is_demo, moderation_status FROM " + schema + ".companies WHERE id = ?", realCompanyId);
+            assertThat(companyRow.get("is_demo")).isEqualTo(false);
+            assertThat(companyRow.get("moderation_status")).isEqualTo("APPROVED");
+
+            var jobRow = jdbc.queryForMap(
+                    "SELECT is_demo, moderation_status, job_status FROM " + schema + ".job_postings WHERE company_id = ?",
+                    realCompanyId);
+            assertThat(jobRow.get("is_demo")).isEqualTo(false);
+            assertThat(jobRow.get("moderation_status")).isEqualTo("PENDING");
+            assertThat(jobRow.get("job_status")).isEqualTo("OPEN");
+        } finally {
+            jdbc.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+        }
     }
 
     private JsonNode send(String method, String path, User user, int expectedStatus) throws Exception {
