@@ -13,8 +13,9 @@ import com.cnpm.careerrecommendation.common.entity.JobPostingEntity;
 import com.cnpm.careerrecommendation.common.entity.Skill;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.common.policy.JobVisibilityPolicy;
-import com.cnpm.careerrecommendation.common.repository.JobPostingRepository;
 import com.cnpm.careerrecommendation.entity.Occupation;
+import com.cnpm.careerrecommendation.module.jobs.dto.JobFilterOptionsResponse.CompanyFilterOption;
+import com.cnpm.careerrecommendation.module.jobs.dto.JobFilterOptionsResponse.OccupationFilterOption;
 import com.cnpm.careerrecommendation.module.jobs.entity.JobPostingSkill;
 import com.cnpm.careerrecommendation.module.jobs.repository.JobDiscoveryRepository;
 import com.cnpm.careerrecommendation.module.jobs.repository.JobPostingSkillRepository;
@@ -45,9 +46,6 @@ class JobDiscoveryServiceTest {
     private JobDiscoveryRepository discoveryRepository;
 
     @Mock
-    private JobPostingRepository jobPostingRepository;
-
-    @Mock
     private JobPostingSkillRepository skillRepository;
 
     private JobVisibilityPolicy visibilityPolicy;
@@ -56,7 +54,7 @@ class JobDiscoveryServiceTest {
     @BeforeEach
     void setUp() {
         visibilityPolicy = new JobVisibilityPolicy(FIXED_CLOCK);
-        service = new JobDiscoveryService(discoveryRepository, jobPostingRepository, skillRepository, visibilityPolicy);
+        service = new JobDiscoveryService(discoveryRepository, skillRepository, visibilityPolicy);
     }
 
     private JobPostingEntity eligibleJob(Long id, String title) {
@@ -157,20 +155,39 @@ class JobDiscoveryServiceTest {
     }
 
     @Test
-    void getFilterOptionsUsesInjectedClockDate() {
-        JobPostingEntity job = eligibleJob(10L, "Java Dev");
-        when(jobPostingRepository.findPubliclyEligibleJobs(TODAY)).thenReturn(List.of(job));
+    void getFilterOptionsUsesDistinctProjectionsAndCanonicalEnums() {
+        when(discoveryRepository.findDistinctEligibleOccupations(TODAY))
+                .thenReturn(List.of(
+                        new OccupationFilterOption(21L, "SOC-2", "Zeta Role"),
+                        new OccupationFilterOption(20L, "SOC-1", "Alpha Role")));
+        when(discoveryRepository.findDistinctEligibleCompanies(TODAY))
+                .thenReturn(List.of(
+                        new CompanyFilterOption(2L, "VNG", "Gaming"),
+                        new CompanyFilterOption(1L, "KMS Vietnam", "IT")));
+        when(discoveryRepository.findDistinctEligibleCompanyIndustries(TODAY))
+                .thenReturn(List.of("IT", "  ", "Gaming"));
+        when(discoveryRepository.findDistinctEligibleOccupationIndustries(TODAY))
+                .thenReturn(List.of("it", "FinTech"));
+        when(discoveryRepository.findDistinctEligibleLocations(TODAY))
+                .thenReturn(List.of("TP. Hồ Chí Minh", "Hà Nội"));
+        when(discoveryRepository.findDistinctEligibleWorkModes(TODAY))
+                .thenReturn(List.of("onsite", "REMOTE", "UNKNOWN_LEGACY"));
+        when(discoveryRepository.findDistinctEligibleExperienceLevels(TODAY))
+                .thenReturn(List.of("SENIOR", "intern", "INVALID"));
 
         var options = service.getFilterOptions();
-        assertEquals(1, options.occupations().size());
-        assertEquals("Backend Engineer", options.occupations().get(0).title());
-        assertEquals("SOC-15-1254", options.occupations().get(0).code());
-        assertEquals(1, options.companies().size());
-        assertEquals("KMS Vietnam", options.companies().get(0).name());
-        assertTrue(options.industries().contains("IT"));
-        assertTrue(options.locations().contains("TP. Hồ Chí Minh"));
-        assertEquals(List.of("REMOTE", "HYBRID", "ONSITE"), options.workModes());
-        verify(jobPostingRepository).findPubliclyEligibleJobs(TODAY);
+        assertEquals(List.of("Alpha Role", "Zeta Role"),
+                options.occupations().stream().map(OccupationFilterOption::title).toList());
+        assertEquals(List.of("KMS Vietnam", "VNG"),
+                options.companies().stream().map(CompanyFilterOption::name).toList());
+        assertEquals(List.of("FinTech", "Gaming", "IT"), options.industries());
+        assertEquals(List.of("Hà Nội", "TP. Hồ Chí Minh"), options.locations());
+        assertEquals(List.of("REMOTE", "ONSITE"), options.workModes());
+        assertEquals(List.of("INTERN", "SENIOR"), options.experienceLevels());
+        verify(discoveryRepository).findDistinctEligibleOccupations(TODAY);
+        verify(discoveryRepository).findDistinctEligibleCompanies(TODAY);
+        verify(discoveryRepository).findDistinctEligibleWorkModes(TODAY);
+        verify(discoveryRepository).findDistinctEligibleExperienceLevels(TODAY);
     }
 
     @Test

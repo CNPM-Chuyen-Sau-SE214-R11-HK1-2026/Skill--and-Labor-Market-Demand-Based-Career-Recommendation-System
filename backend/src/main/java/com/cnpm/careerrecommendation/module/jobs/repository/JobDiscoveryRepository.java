@@ -1,8 +1,11 @@
 package com.cnpm.careerrecommendation.module.jobs.repository;
 
 import com.cnpm.careerrecommendation.common.entity.JobPostingEntity;
+import com.cnpm.careerrecommendation.module.jobs.dto.JobFilterOptionsResponse.CompanyFilterOption;
+import com.cnpm.careerrecommendation.module.jobs.dto.JobFilterOptionsResponse.OccupationFilterOption;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -91,4 +94,90 @@ public interface JobDiscoveryRepository extends JpaRepository<JobPostingEntity, 
             WHERE j.id = :id
             """)
     Optional<JobPostingEntity> findByIdWithDetails(@Param("id") Long id);
+
+    @Query("""
+            SELECT DISTINCT new com.cnpm.careerrecommendation.module.jobs.dto.JobFilterOptionsResponse$OccupationFilterOption(
+                o.id, o.code, o.title)
+            FROM JobPostingEntity j
+            JOIN j.company c
+            JOIN j.occupation o
+            WHERE j.moderationStatus = 'APPROVED'
+              AND c.moderationStatus = 'APPROVED'
+              AND j.jobStatus = 'OPEN'
+              AND (j.applicationDeadline IS NULL OR j.applicationDeadline >= :today)
+            """)
+    List<OccupationFilterOption> findDistinctEligibleOccupations(@Param("today") LocalDate today);
+
+    @Query("""
+            SELECT DISTINCT new com.cnpm.careerrecommendation.module.jobs.dto.JobFilterOptionsResponse$CompanyFilterOption(
+                c.id, c.name, c.industry)
+            FROM JobPostingEntity j
+            JOIN j.company c
+            WHERE j.moderationStatus = 'APPROVED'
+              AND c.moderationStatus = 'APPROVED'
+              AND j.jobStatus = 'OPEN'
+              AND (j.applicationDeadline IS NULL OR j.applicationDeadline >= :today)
+            """)
+    List<CompanyFilterOption> findDistinctEligibleCompanies(@Param("today") LocalDate today);
+
+    @Query("""
+            SELECT DISTINCT c.industry
+            FROM JobPostingEntity j
+            JOIN j.company c
+            WHERE j.moderationStatus = 'APPROVED'
+              AND c.moderationStatus = 'APPROVED'
+              AND j.jobStatus = 'OPEN'
+              AND (j.applicationDeadline IS NULL OR j.applicationDeadline >= :today)
+              AND c.industry IS NOT NULL
+            """)
+    List<String> findDistinctEligibleCompanyIndustries(@Param("today") LocalDate today);
+
+    @Query("""
+            SELECT DISTINCT o.industry
+            FROM JobPostingEntity j
+            JOIN j.company c
+            JOIN j.occupation o
+            WHERE j.moderationStatus = 'APPROVED'
+              AND c.moderationStatus = 'APPROVED'
+              AND j.jobStatus = 'OPEN'
+              AND (j.applicationDeadline IS NULL OR j.applicationDeadline >= :today)
+              AND o.industry IS NOT NULL
+            """)
+    List<String> findDistinctEligibleOccupationIndustries(@Param("today") LocalDate today);
+
+    @Query("""
+            SELECT DISTINCT j.location
+            FROM JobPostingEntity j
+            JOIN j.company c
+            WHERE j.moderationStatus = 'APPROVED'
+              AND c.moderationStatus = 'APPROVED'
+              AND j.jobStatus = 'OPEN'
+              AND (j.applicationDeadline IS NULL OR j.applicationDeadline >= :today)
+              AND j.location IS NOT NULL
+            """)
+    List<String> findDistinctEligibleLocations(@Param("today") LocalDate today);
+
+    @Query("""
+            SELECT DISTINCT j.workMode
+            FROM JobPostingEntity j
+            JOIN j.company c
+            WHERE j.moderationStatus = 'APPROVED'
+              AND c.moderationStatus = 'APPROVED'
+              AND j.jobStatus = 'OPEN'
+              AND (j.applicationDeadline IS NULL OR j.applicationDeadline >= :today)
+              AND j.workMode IS NOT NULL
+            """)
+    List<String> findDistinctEligibleWorkModes(@Param("today") LocalDate today);
+
+    @Query("""
+            SELECT DISTINCT j.experienceLevel
+            FROM JobPostingEntity j
+            JOIN j.company c
+            WHERE j.moderationStatus = 'APPROVED'
+              AND c.moderationStatus = 'APPROVED'
+              AND j.jobStatus = 'OPEN'
+              AND (j.applicationDeadline IS NULL OR j.applicationDeadline >= :today)
+              AND j.experienceLevel IS NOT NULL
+            """)
+    List<String> findDistinctEligibleExperienceLevels(@Param("today") LocalDate today);
 }

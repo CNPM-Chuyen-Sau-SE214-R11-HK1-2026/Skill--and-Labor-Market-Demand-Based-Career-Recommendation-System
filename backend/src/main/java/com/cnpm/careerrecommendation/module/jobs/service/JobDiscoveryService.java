@@ -5,7 +5,6 @@ import com.cnpm.careerrecommendation.common.entity.CompanyEntity;
 import com.cnpm.careerrecommendation.common.entity.JobPostingEntity;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.common.policy.JobVisibilityPolicy;
-import com.cnpm.careerrecommendation.common.repository.JobPostingRepository;
 import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.module.jobs.dto.JobDetailResponse;
 import com.cnpm.careerrecommendation.module.jobs.dto.JobFilterOptionsResponse;
@@ -21,7 +20,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -46,16 +45,13 @@ public class JobDiscoveryService {
             List.of("INTERN", "FRESHER", "JUNIOR", "MID", "SENIOR", "LEAD");
 
     private final JobDiscoveryRepository discoveryRepository;
-    private final JobPostingRepository jobPostingRepository;
     private final JobPostingSkillRepository jobPostingSkillRepository;
     private final JobVisibilityPolicy visibilityPolicy;
 
     public JobDiscoveryService(JobDiscoveryRepository discoveryRepository,
-                               JobPostingRepository jobPostingRepository,
                                JobPostingSkillRepository jobPostingSkillRepository,
                                JobVisibilityPolicy visibilityPolicy) {
         this.discoveryRepository = discoveryRepository;
-        this.jobPostingRepository = jobPostingRepository;
         this.jobPostingSkillRepository = jobPostingSkillRepository;
         this.visibilityPolicy = visibilityPolicy;
     }
@@ -104,50 +100,57 @@ public class JobDiscoveryService {
     }
 
     public JobFilterOptionsResponse getFilterOptions() {
-        List<JobPostingEntity> eligible = jobPostingRepository.findPubliclyEligibleJobs(visibilityPolicy.today());
+        LocalDate today = visibilityPolicy.today();
 
-        Map<Long, OccupationFilterOption> occupationMap = new LinkedHashMap<>();
-        Map<Long, CompanyFilterOption> companyMap = new LinkedHashMap<>();
-        Set<String> industries = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        Set<String> locations = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-
-        for (JobPostingEntity job : eligible) {
-            CompanyEntity company = job.getCompany();
-            if (company != null) {
-                companyMap.putIfAbsent(company.getId(),
-                        new CompanyFilterOption(company.getId(), company.getName(), company.getIndustry()));
-                if (company.getIndustry() != null && !company.getIndustry().isBlank()) {
-                    industries.add(company.getIndustry().trim());
-                }
-            }
-            Occupation occupation = job.getOccupation();
-            if (occupation != null) {
-                occupationMap.putIfAbsent(occupation.getId(),
-                        new OccupationFilterOption(occupation.getId(), occupation.getCode(), occupation.getTitle()));
-                if (occupation.getIndustry() != null && !occupation.getIndustry().isBlank()) {
-                    industries.add(occupation.getIndustry().trim());
-                }
-            }
-            if (job.getLocation() != null && !job.getLocation().isBlank()) {
-                locations.add(job.getLocation().trim());
-            }
-        }
-
-        List<OccupationFilterOption> occupations = occupationMap.values().stream()
+        List<OccupationFilterOption> occupations = discoveryRepository.findDistinctEligibleOccupations(today).stream()
                 .sorted(Comparator.comparing(OccupationFilterOption::title, String.CASE_INSENSITIVE_ORDER))
                 .toList();
 
-        List<CompanyFilterOption> companies = companyMap.values().stream()
+        List<CompanyFilterOption> companies = discoveryRepository.findDistinctEligibleCompanies(today).stream()
                 .sorted(Comparator.comparing(CompanyFilterOption::name, String.CASE_INSENSITIVE_ORDER))
                 .toList();
+
+        Set<String> industries = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        addTrimmedValues(industries, discoveryRepository.findDistinctEligibleCompanyIndustries(today));
+        addTrimmedValues(industries, discoveryRepository.findDistinctEligibleOccupationIndustries(today));
+
+        Set<String> locations = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        addTrimmedValues(locations, discoveryRepository.findDistinctEligibleLocations(today));
+
+        List<String> workModes = normalizeCanonicalOptions(
+                discoveryRepository.findDistinctEligibleWorkModes(today), ORDERED_WORK_MODES);
+        List<String> experienceLevels = normalizeCanonicalOptions(
+                discoveryRepository.findDistinctEligibleExperienceLevels(today), ORDERED_EXPERIENCE_LEVELS);
 
         return new JobFilterOptionsResponse(
                 occupations,
                 companies,
                 List.copyOf(industries),
                 List.copyOf(locations),
-                ORDERED_WORK_MODES,
-                ORDERED_EXPERIENCE_LEVELS);
+                workModes,
+                experienceLevels);
+    }
+
+    private void addTrimmedValues(Set<String> target, List<String> values) {
+        for (String value : values) {
+            String trimmed = clean(value);
+            if (trimmed != null) {
+                target.add(trimmed);
+            }
+        }
+    }
+
+    private List<String> normalizeCanonicalOptions(List<String> rawValues, List<String> canonicalOrder) {
+        Set<String> present = new HashSet<>();
+        for (String value : rawValues) {
+            String cleaned = clean(value);
+            if (cleaned != null) {
+                present.add(cleaned.toUpperCase(Locale.ROOT));
+            }
+        }
+        return canonicalOrder.stream()
+                .filter(present::contains)
+                .toList();
     }
 
     public JobDetailResponse getJobDetail(Long id) {
