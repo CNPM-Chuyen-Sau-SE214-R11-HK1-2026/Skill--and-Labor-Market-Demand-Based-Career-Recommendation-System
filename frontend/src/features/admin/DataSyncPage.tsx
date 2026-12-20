@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '../../api/client';
 import { adminError } from './adminApi';
 import { regionLabel } from './marketLabels';
+import DataPublicationPanel from './DataPublicationPanel';
 import styles from './Admin.module.css';
 
 type Provider = { name: string; enabled: boolean; priority: number; status: string; lastSuccess: string | null };
@@ -59,6 +60,7 @@ export default function DataSyncPage() {
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
+    const [selected, setSelected] = useState<number[]>([]);
     const overviewBusy = overview?.busy;
     useEffect(() => {
         const controller = new AbortController();
@@ -139,14 +141,21 @@ export default function DataSyncPage() {
         <section className={styles.panel}>
             <h2>Dữ liệu nguồn</h2>
             <label className={styles.field}>Quyết định<select value={status} onChange={event => {
-                setRows(undefined); setCursor(undefined); setStatus(event.target.value);
+                setRows(undefined); setCursor(undefined); setSelected([]); setStatus(event.target.value);
             }}><option value="PENDING">Chờ duyệt</option><option value="APPROVED">Đã duyệt</option>
                 <option value="REJECTED">Đã từ chối</option></select></label>
             <p>Kiểm tra ID nội bộ trong danh mục nghề và kỹ năng. Duyệt sẽ lưu ánh xạ vào dữ liệu nguồn để tra cứu.</p>
+            {status === 'PENDING' && <button className={styles.secondary} disabled={pending || !selected.length} onClick={() => {
+                void mutate('/observations/bulk-approve', { ids: selected }, 'Đã duyệt lô theo ánh xạ đã xác nhận');
+                setSelected([]);
+            }}>Duyệt theo ánh xạ đã xác nhận ({selected.length})</button>}
             {!rows && !error && <p role="status">Đang tải dữ liệu…</p>}
             {rows?.length === 0 && <p>Chưa có bản ghi phù hợp.</p>}
             {rows?.map(row => <details key={row.id}>
                 <summary>{providers[row.provider]} · {kinds[row.kind]} · {row.external_id}</summary>
+                {status !== 'REJECTED' && <label><input type="checkbox" checked={selected.includes(row.id)}
+                    onChange={event => setSelected(current => event.target.checked ? [...current, row.id] : current.filter(id => id !== row.id))} />
+                    {' Chọn quan sát ' + row.id}</label>}
                 <p>Lượt {row.run_id} · phiên bản {row.source_version} · thu thập {time(row.collected_at)}
                     {row.observed_on ? ' · ngày quan sát ' + row.observed_on.split('-').reverse().join('/') : ''}
                     {row.region ? ' · vùng ' + regionLabel(row.region) : ''}</p>
@@ -163,11 +172,12 @@ export default function DataSyncPage() {
                     {' · ID kỹ năng ' + (row.skill_id ?? '—')}</p>}
             </details>)}
             <div className={styles.actions}>
-                {cursor && <button className={styles.secondary} onClick={() => { setRows(undefined); setCursor(undefined); }}>Về trang đầu</button>}
+                {cursor && <button className={styles.secondary} onClick={() => { setRows(undefined); setSelected([]); setCursor(undefined); }}>Về trang đầu</button>}
                 {rows?.length === 50 && <button className={styles.secondary} onClick={() => {
-                    setCursor(rows[rows.length - 1].id); setRows(undefined);
+                    setCursor(rows[rows.length - 1].id); setRows(undefined); setSelected([]);
                 }}>Trang tiếp</button>}
             </div>
         </section>
+        <DataPublicationPanel ids={selected} open={status === 'APPROVED'} />
     </div>;
 }

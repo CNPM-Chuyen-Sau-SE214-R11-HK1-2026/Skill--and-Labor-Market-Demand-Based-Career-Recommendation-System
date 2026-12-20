@@ -4,9 +4,11 @@ const actionLabels: Record<string, string> = {
     SKILL_CREATED: 'Tạo kỹ năng', SKILL_UPDATED: 'Cập nhật kỹ năng', SKILL_DELETED: 'Xóa kỹ năng',
     OCCUPATION_SKILL_ASSIGNED: 'Gán kỹ năng cho nghề', OCCUPATION_SKILL_UPDATED: 'Cập nhật yêu cầu kỹ năng',
     OCCUPATION_SKILL_REMOVED: 'Gỡ kỹ năng khỏi nghề', LMI_BATCH_IMPORTED: 'Nhập lô dữ liệu thị trường',
+    DATA_PUBLICATION_CREATED: 'Xuất bản dữ liệu nguồn', DATA_PUBLICATION_ROLLED_BACK: 'Hoàn tác xuất bản dữ liệu',
 };
+export const auditActions = Object.keys(actionLabels);
 export const actionLabel = (code: string) => actionLabels[code] ?? 'Thao tác khác';
-export const targetLabel = (type: string) => ({ USER: 'Tài khoản', OCCUPATION: 'Nghề nghiệp', SKILL: 'Kỹ năng', OCCUPATION_SKILL: 'Ánh xạ kỹ năng', LMI_BATCH: 'Lô dữ liệu thị trường' }[type] ?? 'Đối tượng khác');
+export const targetLabel = (type: string) => ({ USER: 'Tài khoản', OCCUPATION: 'Nghề nghiệp', SKILL: 'Kỹ năng', OCCUPATION_SKILL: 'Ánh xạ kỹ năng', LMI_BATCH: 'Lô dữ liệu thị trường', DATA_PUBLICATION: 'Lượt xuất bản' }[type] ?? 'Đối tượng khác');
 
 const roles: Record<string, string> = { ROLE_ADMIN: 'Quản trị viên', ROLE_CANDIDATE: 'Ứng viên' };
 const enabled: Record<string, string> = { true: 'Được phép truy cập', false: 'Đã khóa' };

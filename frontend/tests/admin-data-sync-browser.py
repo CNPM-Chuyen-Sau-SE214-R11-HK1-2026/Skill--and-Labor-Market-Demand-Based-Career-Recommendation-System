@@ -48,6 +48,8 @@ def api(route):
             'observed_on': None, 'region': None, 'occupation_id': None, 'skill_id': None,
             'payload': '{"title":"Chief Executives"}', 'growth_rate_pct': None,
         }])
+    elif path.endswith('/publications'):
+        route.fulfill(headers=headers, json=[])
     elif path.endswith('/data-sync'):
         route.fulfill(headers=headers, json={'enabled': True, 'busy': False, 'cron': '-', 'nextRun': None,
                       'providers': [{'name': 'ONET', 'enabled': True, 'priority': 10,
