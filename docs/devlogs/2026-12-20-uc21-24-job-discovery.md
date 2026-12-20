@@ -27,20 +27,23 @@
 
 Chỉ đánh số lại migration chưa xuất bản dựa trên thứ tự merge thực tế vào `main`.
 
-## 3. Kết quả xác minh thực tế (sau chỉnh sửa hậu kiểm toán)
+## 3. Kết quả xác minh thực tế (sau chỉnh sửa hậu kiểm toán & chạy runtime đầy đủ)
 
 | Hạng mục | Thực thi | Đạt | Lỗi | Bỏ qua / Ghi chú |
 |---|---:|---:|---:|---|
-| Backend unit tests (`mvn -B -ntp -f backend/pom.xml test`) | 355 | 353 | 0 | 2 skipped (`ProviderParsingTest`: 1, `VersionedProviderTest`: 1) |
-| Backend test compilation (`JobsPostgresIT` mở rộng) | — | PASS | — | `mvn test-compile` 172 main / 55 test files |
-| JaCoCo `jobs-coverage-check` (`>= 80%`, unit-only) | 560 dòng | 519 (92,68%) | 0 | PASS |
-| JaCoCo `admin-coverage-check` (`>= 80%`, unit-only) | 332 dòng | 299 (90,06%) | 0 | PASS |
-| JaCoCo `profile-coverage-check` (`>= 80%`, unit-only) | 473 dòng | 330 (69,77%) | — | Cần `-Ppostgres-it` để đạt `>= 80%` |
+| Backend unit tests (`mvn -B -ntp -f backend/pom.xml -Ppostgres-it clean verify` — Surefire) | 355 | 353 | 0 | 2 skipped (`ProviderParsingTest`: 1, `VersionedProviderTest`: 1) |
+| PostgreSQL 16 ITs (`-Ppostgres-it` trên `career_ci_test` — Failsafe) | 92 | 91 | 0 | 1 skipped (`DataSyncPostgresIT.stagesRealArchiveInFreshIsolatedSchema`: thiếu `ONET_VALIDATION_ARCHIVE`) |
+| Trong đó: `JobsPostgresIT` (UC-21..24 + nâng cấp `V11 → latest` + IDOR `DELETE` + rút/duyệt lại tin + lương mở) | 6 | 6 | 0 | 0 skipped |
+| JaCoCo `jobs-coverage-check` (`>= 80%`, full unit + IT) | 560 dòng | 531 (94,82%) | 0 | PASS |
+| JaCoCo `admin-coverage-check` (`>= 80%`, full unit + IT) | 332 dòng | 307 (92,47%) | 0 | PASS |
+| JaCoCo `profile-coverage-check` (`>= 80%`, full unit + IT) | 473 dòng | 405 (85,62%) | 0 | PASS |
+| Docker Compose API E2E (`scripts/test-jobs-uc21-24-e2e.py`, `W4_DEMO_ACCOUNTS_ENABLED=on`) | 18 | 18 | 0 | 0 skipped |
+| Live Browser FR-28 & `SavedJobsPage` revalidation (`http://localhost:3000`, 3 lượt SPA) | 3 lượt | PASS | 0 | FR-28 (`/occupations/6` → `/jobs?occupationId=6` → `/jobs/12` → lưu), ẩn tin → `available: false` (không lộ dữ liệu), duyệt lại → `available: true` → bỏ lưu `204` |
 | Frontend tests (`node --test ...`) | 56 | 56 | 0 | 0 skipped |
 | Frontend build (`tsc -b && vite build`) | — | PASS | — | `built in 5.73s` |
 | Python syntax check (`py_compile` `jobs-fr28-browser.py`) | — | PASS | — | — |
-| PostgreSQL 16 IT (`-Ppostgres-it`), Docker E2E & trình duyệt FR-28 | **0 (chưa chạy)** | — | — | **Bị chặn:** `com.docker.service` ở trạng thái `Stopped` (`Manual`), `docker-desktop` WSL ở trạng thái `Stopped`, Docker Desktop daemon không khởi động được sau 75 giây chờ (`npipe:////./pipe/dockerDesktopLinuxEngine` không tồn tại); không có PostgreSQL cục bộ ở cổng `5432`, các bản Python hệ thống (`3.14`, `3.12`, `3.11`) chưa cài `playwright`. |
 
 ## 4. Lưu ý bàn giao
-* **Không** chỉnh sửa tài liệu Google Doc báo cáo trước khi hoàn tất kiểm toán mã nguồn cuối cùng và chạy xanh PostgreSQL IT / Docker E2E / browser check trên CI hoặc máy có Docker hoạt động.
-* Toàn bộ chỉnh sửa hậu kiểm toán (P1-01, P1-02, P1-03, nâng cấp `V11`, IDOR `DELETE`, rút/duyệt lại tin) đã được bổ sung vào các PR tương ứng `#45`–`#50`.
+* **Không** chỉnh sửa tài liệu Google Doc báo cáo trước khi hoàn tất kiểm toán mã nguồn cuối cùng và chốt thứ tự merge/đánh số Flyway giữa các PR `#42`, `#43`, `#45`.
+* Toàn bộ chỉnh sửa hậu kiểm toán (P1-01, P1-02, P1-03, nâng cấp `V11`, IDOR `DELETE`, rút/duyệt lại tin) đã được bổ sung và xác minh runtime thực tế trên PostgreSQL 16, Docker Compose và trình duyệt sống.
+* Ghi chú nhỏ: cấu hình CORS mặc định của `docker-compose.yml` cho phép `http://localhost:3000` (không gồm `http://127.0.0.1:3000`), và script Playwright `frontend/tests/jobs-fr28-browser.py` được giữ sẵn cho môi trường có `playwright`.
