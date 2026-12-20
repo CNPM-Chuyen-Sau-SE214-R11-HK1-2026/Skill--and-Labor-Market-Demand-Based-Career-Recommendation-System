@@ -11,3 +11,7 @@ API, migration, cấu hình production hoặc dữ liệu demo.
 
 Hủy đồng bộ, lịch chạy lưu bền, mở rộng dữ liệu nguồn và nghiệm thu toàn bộ
 Admin vẫn là các hạng mục riêng cần hoàn tất.
+
+CI đầu tiên phát hiện phép kiểm tra độ dài cột điện thoại đếm cả bảng
+`users` trong schema do suite khác tạo. Test đã giới hạn truy vấn trong schema
+đang dùng, giữ nguyên đối chiếu độ dài 20.

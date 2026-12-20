@@ -241,7 +241,10 @@ class AuthPostgresIT {
         assertThat(jdbc.queryForObject(
                 "select count(*) from flyway_schema_history where success and version='6'", Integer.class))
                 .isEqualTo(1);
-        assertThat(jdbc.queryForObject("select character_maximum_length from information_schema.columns where table_name='users' and column_name='phone'", Integer.class)).isEqualTo(20);
+        assertThat(jdbc.queryForObject("""
+                select character_maximum_length from information_schema.columns
+                where table_schema = current_schema() and table_name = 'users' and column_name = 'phone'
+                """, Integer.class)).isEqualTo(20);
     }
 
     @Test
