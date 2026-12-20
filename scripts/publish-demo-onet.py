@@ -65,20 +65,24 @@ def verified_records(archive_path):
         result = []
         for source, internal, name in (
             ("15-1252.00", "SOC-15-1252", "Software Developers"),
+            ("15-1253.00", "SOC-15-1251", "Software Quality Assurance Analysts and Testers"),
             ("15-2051.00", "SOC-15-2051", "Data Scientists"),
         ):
             record = occupations[source]
             if record[1] != name:
                 raise RuntimeError(f"Tên nghề nguồn {source} không khớp.")
             result.append(("OCCUPATION", source, {"title": name, "description": record[2]}, internal))
-        row = next(record for record in read("Essential Skills.txt")
-                   if record[:2] == ["15-1252.00", "2.A.1.a"] and record[3] == "IM")
-        if row[2] != "Reading Comprehension" or row[4] != "3.50" or row[9] != "N":
-            raise RuntimeError("Quan hệ kỹ năng nguồn không khớp phiên bản đã đối chiếu.")
-        result.append(("SKILL", row[1], {"name": row[2]}, SKILL))
-        result.append(("OCCUPATION_SKILL", row[0] + ":" + row[1], {
-            "occupationCode": row[0], "skillCode": row[1], "importance": 3.5, "period": row[11],
-        }, None))
+        result.append(("SKILL", "2.A.1.a", {"name": "Reading Comprehension"}, SKILL))
+        skills = read("Essential Skills.txt")
+        for source, internal, importance in (("15-1252.00", "SOC-15-1252", "3.50"),
+                                              ("15-1253.00", "SOC-15-1251", "4.00")):
+            row = next(record for record in skills
+                       if record[:2] == [source, "2.A.1.a"] and record[3] == "IM")
+            if row[2] != "Reading Comprehension" or row[4] != importance or row[9] != "N":
+                raise RuntimeError("Quan hệ kỹ năng nguồn không khớp phiên bản đã đối chiếu.")
+            result.append(("OCCUPATION_SKILL", row[0] + ":" + row[1], {
+                "occupationCode": row[0], "skillCode": row[1], "importance": float(importance), "period": row[11],
+            }, internal))
         return result
 
 
@@ -228,9 +232,9 @@ def main():
             "description": "Reading Comprehension · O*NET 30.3 · 2.A.1.a",
         })
     added = stage(records)
-    publish(review(records[:3], token), token)
-    publish(review(records[3:], token), token)
-    print(f"Đã kiểm tra 4 quan sát O*NET; mới đưa vào hàng chờ: {added}.")
+    publish(review([row for row in records if row[0] != "OCCUPATION_SKILL"], token), token)
+    publish(review([row for row in records if row[0] == "OCCUPATION_SKILL"], token), token)
+    print(f"Đã kiểm tra {len(records)} quan sát O*NET; mới đưa vào hàng chờ: {added}.")
     if args.techjobs:
         publish_techjobs(token)
 

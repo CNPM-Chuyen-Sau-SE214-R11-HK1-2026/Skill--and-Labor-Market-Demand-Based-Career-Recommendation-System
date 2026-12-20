@@ -324,3 +324,8 @@ ngày với mốc tham chiếu thí điểm. Khi nguồn không đủ dữ liệ
 
 Theo đặc tả 30 ca sử dụng, phạm vi Admin bàn giao là **UC-26 Danh mục**,
 **UC-27 LMI**, **UC-29 Báo cáo** và **UC-30 Audit**.
+
+Trong [Nguồn & đồng bộ dữ liệu](http://127.0.0.1:13077/admin/data-sync), có thể
+lưu cron như `0 0 3 * * *` để chạy lúc 03:00 giờ Việt Nam. Lưu với ô bật lịch
+bỏ chọn để tắt. Nút hủy xuất hiện khi lượt đang chạy; trạng thái chờ hủy có
+thể kéo dài đến khi nguồn trả lời hoặc hết thời gian chờ đã cấu hình.

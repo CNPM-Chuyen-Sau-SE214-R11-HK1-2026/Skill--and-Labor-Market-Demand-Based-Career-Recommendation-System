@@ -34,6 +34,24 @@ def main():
             expect(page.get_by_text("Tổng quan sát", exact=True)).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
             page.screenshot(path=output / f"demo-data-sync-{width}.png")
+        for screen, path in (
+            ("bao-cao", "/admin"), ("tai-khoan", "/admin/users"),
+            ("danh-muc-nghe", "/admin/taxonomy"), ("danh-muc-ky-nang", "/admin/taxonomy?tab=skills"),
+            ("lmi", "/admin/lmi"), ("nhap-lmi", "/admin/lmi?tab=import"),
+            ("lich-su-lmi", "/admin/lmi?tab=history"), ("chat-luong", "/admin/data-quality"),
+            ("audit", "/admin/audit"), ("cai-dat", "/admin/settings"), ("kiem-duyet", "/admin/moderation"),
+        ):
+            page.set_viewport_size({"width": 1440, "height": 950})
+            page.goto(base + path)
+            expect(page.locator("h1").first).to_be_visible()
+            assert page.url == base + path, (screen, page.url)
+            page.wait_for_load_state("networkidle")
+            for width in (1440, 1280, 768, 390):
+                page.set_viewport_size({"width": width, "height": 950})
+                page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), (screen, width)
+                if width in (1440, 390):
+                    page.screenshot(path=output / f"demo-{screen}-{width}.png")
         page.get_by_role("button", name="Tài khoản cá nhân").click()
         expect(page.get_by_role("link", name="Cài đặt tài khoản")).to_have_count(1)
         page.get_by_role("button", name="Đăng xuất", exact=True).last.click()
