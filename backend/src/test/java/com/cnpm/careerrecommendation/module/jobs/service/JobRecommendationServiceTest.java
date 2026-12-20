@@ -83,6 +83,11 @@ class JobRecommendationServiceTest {
                 assertThrows(ApiException.class, () -> service.recommendJobs(1L, 51, null)).getErrorCode());
         assertEquals("INVALID_JOB_FILTER",
                 assertThrows(ApiException.class, () -> service.recommendJobs(1L, 10, 0L)).getErrorCode());
+
+        // Valid limit boundaries: 1 and 50 succeed
+        when(jobPostingRepository.findPubliclyEligibleJobs(TODAY)).thenReturn(List.of());
+        assertEquals(JobRecommendationStatus.NO_ACTIVE_JOBS, service.recommendJobs(1L, 1, null).status());
+        assertEquals(JobRecommendationStatus.NO_ACTIVE_JOBS, service.recommendJobs(1L, 50, null).status());
     }
 
     @Test
