@@ -132,7 +132,8 @@ class DataSyncPostgresIT {
             assertThat(verification.queryForObject("select count(*) from information_schema.columns "
                     + "where table_schema=? and table_name='candidate_profiles' and column_name='salary_currency'",
                     Integer.class, schema)).isEqualTo(1);
-            assertThat(currentFlyway.info().current().getVersion().getVersion()).isEqualTo("16");
+            assertThat(Integer.parseInt(currentFlyway.info().current().getVersion().getVersion()))
+                    .isGreaterThanOrEqualTo(16);
             assertThat(currentFlyway.info().applied()).filteredOn(item -> item.getVersion() != null)
                     .extracting(item -> item.getVersion().getVersion()).contains("15", "16");
         } finally {

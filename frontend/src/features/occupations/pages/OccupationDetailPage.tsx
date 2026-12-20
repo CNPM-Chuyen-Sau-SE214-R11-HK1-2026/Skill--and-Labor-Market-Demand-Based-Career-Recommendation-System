@@ -92,19 +92,20 @@ function DetailContent({ id }: { id: number | null }) {
             <span>{data.code}</span>
           </div>
           <h1>{data.title}</h1>
-          {isCandidate ? (
-            <div className="career-actions">
-              <SaveOccupationButton occupationId={data.id} occupationTitle={data.title} />
-              <ComparisonChoice id={data.id} title={data.title} />
-              <Link to={`/recommendations/${data.id}/skill-gap`}>Phân tích kỹ năng</Link>
-            </div>
-          ) : !isAuthenticated ? (
-            <div className="career-actions">
+          <div className="career-actions">
+            <Link to={`/jobs?occupationId=${data.id}`}>Xem việc làm liên quan</Link>
+            {isCandidate ? (
+              <>
+                <SaveOccupationButton occupationId={data.id} occupationTitle={data.title} />
+                <ComparisonChoice id={data.id} title={data.title} />
+                <Link to={`/recommendations/${data.id}/skill-gap`}>Phân tích kỹ năng</Link>
+              </>
+            ) : !isAuthenticated ? (
               <Link className={styles.guestAction} to="/login" state={{ from: location }}>
                 Đăng nhập để lưu / so sánh
               </Link>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
         <div className={styles.salary}>
           <span>Mức lương tham chiếu</span>

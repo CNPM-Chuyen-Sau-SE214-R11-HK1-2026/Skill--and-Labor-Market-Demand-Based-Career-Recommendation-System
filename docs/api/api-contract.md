@@ -537,3 +537,15 @@ diễn giải thống kê recommendation log thành lượt xem hay tỷ lệ tu
 
 Đặc tả activity, A06 audit và migration V7 được ghi riêng trong
 [hợp đồng Activity và Audit](./admin-observability.md).
+
+---
+
+### 2.7. Phân hệ Khám phá Việc làm, Gợi ý & Việc làm Đã lưu (`UC-21`–`UC-24`)
+
+Đặc tả chi tiết tại [**Hợp đồng REST API Phân hệ Việc làm (`docs/api/jobs.md`)**](./jobs.md):
+* `GET /api/v1/jobs` (Public): Tìm kiếm, lọc (`keyword`, `occupationId`, `companyId`, `industry`, `location`, `workMode`, `experienceLevel`, `salaryMin`, `salaryMax`, `status=ACTIVE|OPEN`) và phân trang (`PageResponse<JobSummaryResponse>`).
+* `GET /api/v1/jobs/filters` (Public): Danh sách doanh nghiệp, ngành và địa điểm chỉ lấy từ các tin đang hợp lệ.
+* `GET /api/v1/jobs/{id}` (Public): Chi tiết tin tuyển dụng & doanh nghiệp công khai (`PublicCompanyDetailDto`); trả `400 INVALID_JOB_ID` khi ID sai định dạng và `404 JOB_NOT_AVAILABLE` khi tin đóng/hết hạn/ẩn.
+* `GET /api/v1/jobs/recommended` (`ROLE_CANDIDATE`): Gợi ý việc làm dựa trên bằng chứng thực (`SUCCESS` / `NO_ACTIVE_JOBS` / `NO_MATCH` / `INSUFFICIENT_PROFILE`).
+* `GET/POST/DELETE /api/v1/profile/saved-jobs` (`ROLE_CANDIDATE`): Quản lý việc làm đã lưu; che giấu nội dung tin không khả dụng (`{ jobId, available: false, savedAt }`) và xóa lặp idempotent `204`.
+* `GET /api/v1/public/recruitment/jobs` (Public, legacy): Giữ nguyên DTO cũ nhưng áp dụng chung `JobVisibilityPolicy` (loại tin `CLOSED`, hết hạn và doanh nghiệp bị ẩn).
