@@ -132,7 +132,7 @@ class TaxonomyServiceTest {
         MarketDemandIndicator lmi = new MarketDemandIndicator(occ, "NATIONAL", new BigDecimal("89.00"), LocalDate.now());
         lmi.setGrowthRatePct(new BigDecimal("14.00"));
         lmi.setOpenJobPostingsCount(1200);
-        when(marketDemandIndicatorRepository.findFirstByOccupationIdOrderBySnapshotDateDesc(101L))
+        when(marketDemandIndicatorRepository.findFirstByOccupationIdAndSourceObservationIdIsNullOrderBySnapshotDateDesc(101L))
             .thenReturn(Optional.of(lmi));
 
         OccupationDetailResponse response = taxonomyService.getOccupationDetail(101L);
@@ -169,7 +169,7 @@ class TaxonomyServiceTest {
         occ.setId(102L);
         when(occupationRepository.findById(102L)).thenReturn(Optional.of(occ));
         when(occupationSkillRepository.findByOccupationIdWithSkills(102L)).thenReturn(List.of());
-        when(marketDemandIndicatorRepository.findFirstByOccupationIdOrderBySnapshotDateDesc(102L))
+        when(marketDemandIndicatorRepository.findFirstByOccupationIdAndSourceObservationIdIsNullOrderBySnapshotDateDesc(102L))
             .thenReturn(Optional.empty());
 
         OccupationDetailResponse response = taxonomyService.getOccupationDetail(102L);

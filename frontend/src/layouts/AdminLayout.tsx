@@ -12,6 +12,7 @@ const navigation: { label: string; items: NavigationItem[] }[] = [
     { to: '/admin/taxonomy', label: 'Danh mục nghề & kỹ năng', icon: 'catalog' },
     { to: '/admin/lmi', label: 'Dữ liệu thị trường', icon: 'chart' },
     { to: '/admin/data-quality', label: 'Chất lượng dữ liệu', icon: 'catalog' },
+    { to: '/admin/data-sync', label: 'Nguồn & đồng bộ dữ liệu', icon: 'catalog' },
   ] },
   { label: 'Vận hành hệ thống', items: [
     { to: '/admin/audit', label: 'Nhật ký hệ thống', icon: 'log' },

@@ -39,6 +39,7 @@ public class MarketDemandIndicator {
     public static final String REGION_HANOI = "HANOI";
     public static final String REGION_HCMC = "HCMC";
     public static final String REGION_DANANG = "DANANG";
+    public static final String SAMPLE_REGION_PREFIX = "TECHJOBS_";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,6 +64,28 @@ public class MarketDemandIndicator {
 
     @Column(name = "competitive_index", precision = 3, scale = 2)
     private BigDecimal competitiveIndex;
+
+    @Column(name = "source_observation_id")
+    private Long sourceObservationId;
+
+    public boolean isSampled() { return sourceObservationId != null; }
+
+    @Column(name = "data_origin", nullable = false, length = 12)
+    private String dataOrigin = "LEGACY";
+
+    @Column(name = "sample_window_days")
+    private Integer sampleWindowDays;
+
+    public String getDataOrigin() { return dataOrigin; }
+    public Integer getSampleWindowDays() { return sampleWindowDays; }
+    public void markManualImport() { dataOrigin = "MANUAL"; }
+    public boolean isSampleStale() {
+        return isSampled() && isStaleSampleDate(snapshotDate);
+    }
+    public static boolean isStaleSampleDate(LocalDate date) {
+        var today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        return date == null || date.isBefore(today.minusDays(2)) || date.isAfter(today);
+    }
 
     @Column(name = "snapshot_date", nullable = false)
     private LocalDate snapshotDate;

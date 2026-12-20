@@ -92,6 +92,7 @@ public class SavedOccupationService {
     private Map<Long, MarketDemandIndicator> latestIndicators(List<Long> occupationIds) {
         Map<Long, MarketDemandIndicator> latest = new HashMap<>();
         for (var indicator : indicators.findLatestSnapshotsByOccupationIds(occupationIds)) {
+            if (indicator.isSampled()) continue;
             // The query returns snapshots newest first, breaking date ties by descending ID.
             latest.putIfAbsent(indicator.getOccupation().getId(), indicator);
         }

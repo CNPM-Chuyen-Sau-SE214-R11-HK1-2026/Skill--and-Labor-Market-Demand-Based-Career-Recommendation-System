@@ -1,3 +1,4 @@
+import type { MarketEvidence } from '../../../types/marketEvidence';
 /**
  * Types & DTOs for Career Recommendations and Skill Gap Diagnostic.
  * Aligned with backend W3-T1 DTOs (RecommendationResponse, ScoreBreakdownResponse,
@@ -19,6 +20,7 @@ export interface CareerRecommendationItem {
   groupName?: string | null;
   finalScore: number;
   scoreBreakdown: ScoreBreakdown;
+  marketEvidence?: MarketEvidence | null;
   marketGrowth?: string | null;
   matchedSkillsCount?: number | null;
   totalRequiredSkillsCount?: number | null;
@@ -68,6 +70,7 @@ export interface CareerComparisonLmi {
   growthRatePct: number | null;
   openJobPostingsCount: number | null;
   snapshotDate: string;
+  marketEvidence?: MarketEvidence | null;
 }
 
 /**

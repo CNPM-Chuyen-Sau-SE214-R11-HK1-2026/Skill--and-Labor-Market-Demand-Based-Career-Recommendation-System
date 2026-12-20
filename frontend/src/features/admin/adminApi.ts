@@ -1,3 +1,4 @@
+import type { MarketEvidence } from '../../types/marketEvidence';
 import { apiClient } from '../../api/client';
 import type { OccupationSummary, PageResponse } from '../occupations/types/occupation.types';
 import type {
@@ -85,6 +86,7 @@ export interface AuditEvent {
 }
 
 export interface AdminLmiRecord {
+    marketEvidence?: MarketEvidence | null;
     id: number;
     occupationId: number;
     occupationCode: string;

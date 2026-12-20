@@ -13,9 +13,12 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value;
 
 @Component
 public class RecommendationEngine {
+  @Value("${CAREERREC_RECOMMENDATION_SAMPLE_ENABLED:false}")
+  private boolean sampledDemandEnabled;
   public record Score(
       double skillMatchPct,
       double demandScore,
@@ -100,12 +103,17 @@ public class RecommendationEngine {
     String location = profile == null ? null : profile.getPreferredLocation();
     if (location != null && !location.isBlank()) {
       for (MarketDemandIndicator i : indicators)
-        if (i.getRegion() != null && location.trim().equalsIgnoreCase(i.getRegion().trim()))
+        if (!i.isSampled() && i.getRegion() != null && location.trim().equalsIgnoreCase(i.getRegion().trim()))
           return i;
+      if (sampledDemandEnabled) {
+        String sampleRegion = MarketDemandIndicator.SAMPLE_REGION_PREFIX + location.trim();
+        for (MarketDemandIndicator i : indicators)
+          if (i.isSampled() && !i.isSampleStale() && sampleRegion.equalsIgnoreCase(i.getRegion())) return i;
+      }
     }
     for (MarketDemandIndicator i : indicators)
-      if ("NATIONAL".equalsIgnoreCase(i.getRegion())) return i;
-    return indicators.get(0);
+      if (!i.isSampled() && "NATIONAL".equalsIgnoreCase(i.getRegion())) return i;
+    return indicators.stream().filter(i -> !i.isSampled()).findFirst().orElse(null);
   }
 
   public static double round1(double value) {

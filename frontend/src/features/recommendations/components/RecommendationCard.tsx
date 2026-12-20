@@ -7,6 +7,7 @@ import type { CareerRecommendationItem } from '../types/recommendation.types';
 import { ScoreBar } from './ScoreBar';
 import { SaveOccupationButton } from '../../profile/components/SaveOccupationButton';
 import { localizeRecommendationExplanation } from '../utils/localizeRecommendationText';
+import { marketEvidenceLabel } from '../../../types/marketEvidence';
 import styles from './RecommendationCard.module.css';
 
 export interface RecommendationCardProps {
@@ -93,6 +94,7 @@ export const RecommendationCard: React.FC<RecommendationCardProps> = ({
       {localizedExplanation && (
         <p className={styles.explanation}>{localizedExplanation}</p>
       )}
+      {item.marketEvidence && <p className={styles.explanation}>{marketEvidenceLabel(item.marketEvidence)}</p>}
 
       <div className={styles.footer}>
         {item.scoreBreakdown.formula ? (

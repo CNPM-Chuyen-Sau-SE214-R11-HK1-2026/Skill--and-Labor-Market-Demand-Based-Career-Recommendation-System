@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { adminApi, adminError } from './adminApi';
 import type { AuditEvent } from './adminApi';
-import { actionLabel, auditDateBounds } from './auditLabels';
+import { actionLabel, auditActions, auditDateBounds } from './auditLabels';
 import { AuditAction, AuditDetails, AuditOutcome, AuditTime, auditTarget } from './AuditPresentation';
 import styles from './Admin.module.css';
 
@@ -42,7 +42,7 @@ export function AuditLog({ fixedAction }: { fixedAction?: string }) {
         <section className={styles.panel} aria-label="Bộ lọc nhật ký">
             <div className={styles.toolbar}>
                 <label className={styles.field}>Người thực hiện<input value={actor} onChange={e => { setActor(e.target.value); setPage(0); }} placeholder="Email hoặc admin#ID trong nhật ký" /></label>
-                {!fixedAction && <label className={styles.field}>Hành động<select value={action} onChange={e => { setAction(e.target.value); setPage(0); }}><option value="">Tất cả hành động</option>{['USER_STATUS_CHANGED','USER_ROLE_CHANGED','OCCUPATION_CREATED','OCCUPATION_UPDATED','OCCUPATION_DELETED','SKILL_CREATED','SKILL_UPDATED','SKILL_DELETED','OCCUPATION_SKILL_ASSIGNED','OCCUPATION_SKILL_UPDATED','OCCUPATION_SKILL_REMOVED','LMI_BATCH_IMPORTED'].map(x => <option key={x} value={x}>{actionLabel(x)}</option>)}</select></label>}
+                {!fixedAction && <label className={styles.field}>Hành động<select value={action} onChange={e => { setAction(e.target.value); setPage(0); }}><option value="">Tất cả hành động</option>{auditActions.map(x => <option key={x} value={x}>{actionLabel(x)}</option>)}</select></label>}
                 <label className={styles.field}>Từ ngày<input type="date" aria-invalid={Boolean(bounds.error)} value={from} onChange={e=>{setFrom(e.target.value);setPage(0);}} /></label>
                 <label className={styles.field}>Đến ngày<input type="date" aria-invalid={Boolean(bounds.error)} value={to} onChange={e=>{setTo(e.target.value);setPage(0);}} /></label>
                 {!fixedAction && <label className={styles.field}>Kết quả<select value={outcome} onChange={e=>{setOutcome(e.target.value);setPage(0);}}><option value="">Tất cả kết quả</option><option value="SUCCESS">Thành công</option></select></label>}

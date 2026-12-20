@@ -153,6 +153,9 @@ public class LmiIngestionService {
         if (region.length() > MAX_CODE_OR_REGION_LENGTH) {
             throw invalidRequest("region tối đa 50 ký tự (vị trí " + index + ").");
         }
+        if (region.startsWith(MarketDemandIndicator.SAMPLE_REGION_PREFIX)) {
+            throw invalidRequest("Mã vùng này dành riêng cho chuỗi tin tuyển dụng đã xuất bản.");
+        }
 
         BigDecimal demandScore = raw.demandScore();
         if (demandScore == null) {
@@ -304,6 +307,7 @@ public class LmiIngestionService {
     }
 
     private void applyMetrics(MarketDemandIndicator indicator, NormalizedItem item) {
+        indicator.markManualImport();
         indicator.setRegion(item.region());
         indicator.setDemandScore(item.demandScore());
         indicator.setGrowthRatePct(item.growthRatePct());
