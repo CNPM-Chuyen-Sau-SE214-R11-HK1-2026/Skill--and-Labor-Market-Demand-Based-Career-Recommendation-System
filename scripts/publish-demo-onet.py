@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 ARCHIVE_HASH = "7758ec966fd91895b3d290b83c9f1f1d46730d37fdda4faac67104d1c0d2a780"
@@ -160,14 +161,14 @@ def review(records, token):
     return ids
 
 
-def publish(ids, token):
+def publish(ids, token, evidence):
     preview = request(SCOPE + "/publications/preview", token, {"ids": ids})
     if not preview["enabled"] or preview["conflicting"] or preview["rejected"]:
         raise RuntimeError(f"Dừng xuất bản vì preview chưa hợp lệ: {preview['items']}")
     if not (preview["inserted"] or preview["updated"]):
         return
     result = request(SCOPE + "/publications", token, {
-        "ids": ids, "token": preview["token"], "evidence": "O*NET 30.3, SHA-256 đã đối chiếu; bản demo cô lập.",
+        "ids": ids, "token": preview["token"], "evidence": evidence,
     })
     print(f"Đã xuất bản lượt {result['id']} ({preview['inserted']} thêm, {preview['updated']} cập nhật).")
 
@@ -182,7 +183,9 @@ def publish_techjobs(token):
         select json_build_object('id',o.id,'status',o.status,'count',o.payload->'openJobPostingsCount',
             'total',o.payload->'providerResultCount','score',o.payload->'demandScore','published',exists(
                 select 1 from data_publication_items i join data_publications p on p.id=i.publication_id
-                where i.observation_id=o.id and p.rolled_back_at is null))
+                where i.observation_id=o.id and p.rolled_back_at is null),
+            'provider',o.provider,'region',o.region,'sourceUrl',o.source_url,
+            'sourceVersion',o.source_version,'observedOn',o.observed_on,'collectedAt',o.collected_at)
         from data_sync_observations o
         where o.provider='TECHJOBS' and o.kind='SAMPLED_LMI' and o.external_id={scope} and o.observed_on={today};
     """
@@ -210,7 +213,16 @@ def publish_techjobs(token):
     elif sample["status"] != "APPROVED":
         raise RuntimeError("Mẫu TechJobs đã bị từ chối. Giữ nguyên quyết định.")
     if not sample["published"]:
-        publish([sample["id"]], token)
+        source = urlsplit(str(sample.get("sourceUrl") or ""))
+        if (sample.get("provider") != "TECHJOBS" or sample.get("region") != "HCMC" or
+                source.scheme != "https" or source.netloc.lower() != "techjobs.vn" or
+                not source.path.startswith("/developers") or not sample.get("observedOn") or
+                sample.get("count") is None or sample.get("total") is None):
+            raise RuntimeError("Thiếu metadata TechJobs HCMC đã xác minh; không tạo bằng chứng xuất bản.")
+        source_url = f"{source.scheme}://{source.netloc}{source.path}"
+        evidence = (f"TechJobs.vn; mẫu tuyển dụng HCMC; quan sát {sample['observedOn']}; "
+                    f"{sample['count']}/{sample['total']} tin khớp; nguồn {source_url}.")
+        publish([sample["id"]], token, evidence)
     print(f"TechJobs HCMC · {sample['count']}/{sample['total']} tin khớp · điểm thí điểm {sample['score']}.")
 
 
@@ -232,8 +244,9 @@ def main():
             "description": "Reading Comprehension · O*NET 30.3 · 2.A.1.a",
         })
     added = stage(records)
-    publish(review([row for row in records if row[0] != "OCCUPATION_SKILL"], token), token)
-    publish(review([row for row in records if row[0] == "OCCUPATION_SKILL"], token), token)
+    onet_evidence = f"O*NET 30.3; SHA-256 {ARCHIVE_HASH}; bản demo cô lập."
+    publish(review([row for row in records if row[0] != "OCCUPATION_SKILL"], token), token, onet_evidence)
+    publish(review([row for row in records if row[0] == "OCCUPATION_SKILL"], token), token, onet_evidence)
     print(f"Đã kiểm tra {len(records)} quan sát O*NET; mới đưa vào hàng chờ: {added}.")
     if args.techjobs:
         publish_techjobs(token)

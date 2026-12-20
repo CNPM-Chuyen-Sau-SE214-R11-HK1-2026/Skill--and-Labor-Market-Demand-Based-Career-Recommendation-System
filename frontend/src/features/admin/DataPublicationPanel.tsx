@@ -45,7 +45,9 @@ function Provenance({ id }: { id: number }) {
     </li>)}</ul>;
 }
 
-export default function DataPublicationPanel({ ids, open }: { ids: number[]; open: boolean }) {
+export default function DataPublicationPanel({ ids, open, onPublicationSuccess }: {
+    ids: number[]; open: boolean; onPublicationSuccess: () => void;
+}) {
     const [result, setResult] = useState<{ ids: number[]; preview: Preview }>();
     const [history, setHistory] = useState<Published[]>();
     const [revision, refresh] = useState(0);
@@ -106,6 +108,7 @@ export default function DataPublicationPanel({ ids, open }: { ids: number[]; ope
                     setResult(undefined);
                     setEvidence('');
                     refresh(value => value + 1);
+                    onPublicationSuccess();
                 });
             }}>
                 <label className={styles.field}>Bằng chứng đối chiếu

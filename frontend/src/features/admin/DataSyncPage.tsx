@@ -20,6 +20,7 @@ type Observation = { id: number; provider: string; kind: string; run_id: number;
 type Filters = { status: string; provider: string; kind: string; q: string };
 type ObservationPage = { items: Observation[]; nextBefore: number | null };
 type ObservationSummary = { total: number; pending: number; approved: number; rejected: number; published: number };
+type OccupationSelection = { id: string; label: string };
 const initialFilters: Filters = { status: 'PENDING', provider: '', kind: '', q: '' };
 const endpoint = '/admin/data-sync';
 const providers: Record<string, string> = { ONET: 'O*NET®', TECHJOBS: 'TechJobs.vn' };
@@ -53,13 +54,18 @@ function ReviewForm({ row, submit, pending }: {
     row: Observation; pending: boolean;
     submit: (approved: boolean, occupationId?: number, skillId?: number) => void;
 }) {
-    const [occupation, setOccupation] = useState(row.occupation_id?.toString() ?? '');
+    const [occupationSelection, setOccupationSelection] = useState<OccupationSelection>(() => ({
+        id: row.occupation_id?.toString() ?? '',
+        label: row.occupation_id ? `ID ${row.occupation_id} · đang xác minh danh mục` : '',
+    }));
+    const occupationSelectionRef = useRef(occupationSelection);
+    const occupationRequest = useRef(0);
+    const mounted = useRef(true);
     const [skill, setSkill] = useState(row.skill_id?.toString() ?? '');
     const [occupationQuery, setOccupationQuery] = useState('');
     const [occupationPage, setOccupationPage] = useState(0);
     const [occupations, setOccupations] = useState<{ id: string; label: string }[]>([]);
     const [occupationHasNext, setOccupationHasNext] = useState(false);
-    const [occupationLabel, setOccupationLabel] = useState(row.occupation_id ? `ID ${row.occupation_id} · đang xác minh danh mục` : '');
     const [occupationLoading, setOccupationLoading] = useState(false);
     const [occupationError, setOccupationError] = useState('');
     const [occupationRetry, setOccupationRetry] = useState(0);
@@ -74,13 +80,43 @@ function ReviewForm({ row, submit, pending }: {
     const needsSkill = row.kind === 'SKILL' || row.kind === 'OCCUPATION_SKILL';
     const payload = payloadOf(row);
     useEffect(() => {
-        if (row.occupation_id === null) return;
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+            occupationRequest.current += 1;
+        };
+    }, []);
+    useEffect(() => {
+        if (row.occupation_id === null) {
+            occupationRequest.current += 1;
+            const cleared = { id: '', label: '' };
+            occupationSelectionRef.current = cleared;
+            setOccupationSelection(cleared);
+            return;
+        }
+        const requestedId = String(row.occupation_id);
+        if (occupationSelectionRef.current.id !== requestedId) {
+            const pending = { id: requestedId, label: `ID ${requestedId} · đang xác minh danh mục` };
+            occupationSelectionRef.current = pending;
+            setOccupationSelection(pending);
+        }
+        const generation = ++occupationRequest.current;
         const controller = new AbortController();
         adminApi.occupationForEdit(row.occupation_id, controller.signal).then(value => {
-            if (!controller.signal.aborted) setOccupationLabel(`${value.title} · ${value.code}`);
-        }).catch(error => { if (!controller.signal.aborted) setOccupationError(adminError(error)); });
-        return () => controller.abort();
-    }, [row.occupation_id]);
+            if (controller.signal.aborted || !mounted.current || occupationRequest.current !== generation ||
+                occupationSelectionRef.current.id !== requestedId) return;
+            const next = { id: requestedId, label: `${value.title} · ${value.code}` };
+            occupationSelectionRef.current = next;
+            setOccupationSelection(next);
+        }).catch(error => {
+            if (!controller.signal.aborted && mounted.current && occupationRequest.current === generation &&
+                occupationSelectionRef.current.id === requestedId) setOccupationError(adminError(error));
+        });
+        return () => {
+            controller.abort();
+            if (occupationRequest.current === generation) occupationRequest.current += 1;
+        };
+    }, [row.id, row.occupation_id]);
     useEffect(() => {
         if (!needsOccupation) return;
         const controller = new AbortController();
@@ -113,20 +149,33 @@ function ReviewForm({ row, submit, pending }: {
     }, [skillPage, skillQuery, skills]);
     return <form onSubmit={event => {
         event.preventDefault();
-        if ((needsOccupation && (!Number.isSafeInteger(Number(occupation)) || Number(occupation) < 1)) ||
+        const occupationId = occupationSelectionRef.current.id;
+        if ((needsOccupation && (!Number.isSafeInteger(Number(occupationId)) || Number(occupationId) < 1)) ||
             (needsSkill && (!Number.isSafeInteger(Number(skill)) || Number(skill) < 1))) {
             setFormError('Hãy chọn nghề và kỹ năng nội bộ hợp lệ từ danh sách.');
             return;
         }
         setFormError('');
-        submit(true, needsOccupation ? Number(occupation) : undefined, needsSkill ? Number(skill) : undefined);
+        submit(true, needsOccupation ? Number(occupationId) : undefined, needsSkill ? Number(skill) : undefined);
     }}>
-        {needsOccupation && <AdminCombobox label="Nghề nghiệp nội bộ" query={occupationQuery} selectedId={occupation}
-            selectedLabel={occupationLabel} showSelection={false} items={occupations} loading={occupationLoading} error={occupationError}
+        {needsOccupation && <AdminCombobox label="Nghề nghiệp nội bộ" query={occupationQuery} selectedId={occupationSelection.id}
+            selectedLabel={occupationSelection.label} showSelection={false} items={occupations} loading={occupationLoading} error={occupationError}
             page={occupationPage} hasNext={occupationHasNext} placeholder="Tìm theo tên hoặc mã nghề"
             listLabel="Nghề nghiệp nội bộ" loadingText="Đang tìm nghề…" emptyText="Không tìm thấy nghề phù hợp."
-            onQuery={value => { setOccupationQuery(value); setOccupationPage(0); }} onPage={setOccupationPage}
-            onRetry={() => setOccupationRetry(value => value + 1)} onSelect={item => { setOccupation(item.id); setOccupationLabel(item.label); }} />}
+            onQuery={value => {
+                setOccupationQuery(value); setOccupationPage(0);
+                occupationRequest.current += 1;
+                const cleared = { id: '', label: '' };
+                occupationSelectionRef.current = cleared;
+                setOccupationSelection(cleared);
+            }} onPage={setOccupationPage}
+            onRetry={() => setOccupationRetry(value => value + 1)} onSelect={item => {
+                occupationRequest.current += 1;
+                const next = { id: item.id, label: item.label };
+                occupationSelectionRef.current = next;
+                setOccupationSelection(next);
+                setOccupationError('');
+            }} />}
         {needsSkill && <AdminCombobox label="Kỹ năng nội bộ" query={skillQuery} selectedId={skill}
             selectedLabel={skills.find(item => item.id === skill)?.label ?? (skill ? `ID ${skill} · đang xác minh danh mục` : '')}
             showSelection={false} items={skillFiltered.items} loading={skillLoading} error={skillError}
@@ -147,6 +196,7 @@ export default function DataSyncPage() {
     const [overview, setOverview] = useState<Overview>();
     const [summary, setSummary] = useState<ObservationSummary>();
     const [summaryError, setSummaryError] = useState('');
+    const [summaryRevision, refreshSummary] = useState(0);
     const [filters, setFilters] = useState(initialFilters);
     const { status } = filters;
     const [search, setSearch] = useState('');
@@ -175,11 +225,15 @@ export default function DataSyncPage() {
         }).catch(error => {
             if (!controller.signal.aborted) setError(adminError(error));
         });
+        return () => controller.abort();
+    }, [version]);
+    useEffect(() => {
+        const controller = new AbortController();
         apiClient.get<ObservationSummary>(endpoint + '/observations/summary', { signal: controller.signal }).then(({ data }) => {
             if (!controller.signal.aborted) { setSummary(data); setSummaryError(''); }
         }).catch(error => { if (!controller.signal.aborted) { setSummary(undefined); setSummaryError(adminError(error)); } });
         return () => controller.abort();
-    }, [version]);
+    }, [summaryRevision]);
     useEffect(() => {
         const controller = new AbortController();
         listRequest.current = controller;
@@ -403,6 +457,6 @@ export default function DataSyncPage() {
                 }}>Trang tiếp</button>}
             </div>
         </section>
-        <DataPublicationPanel ids={selected} open={status === 'APPROVED'} />
+        <DataPublicationPanel ids={selected} open={status === 'APPROVED'} onPublicationSuccess={() => refreshSummary(value => value + 1)} />
     </div>;
 }
