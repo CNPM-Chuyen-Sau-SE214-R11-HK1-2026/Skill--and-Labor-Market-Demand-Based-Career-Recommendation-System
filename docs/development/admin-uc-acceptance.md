@@ -1,0 +1,46 @@
+# Ma trận nghiệm thu Admin · UC-26, UC-27, UC-30, UC-31
+
+- **Phụ trách** · Đoàn Việt Khang
+- **Nhánh** · `feat/admin-uc-completion`, bắt đầu từ `f8b1766` của PR #38. `origin/main` tại lúc xác minh là `615b634`. PR #38 đang mở.
+- **Môi trường** · React production build, Spring Boot và PostgreSQL cô lập. Các ca gắn nhãn fixture dùng dữ liệu thử. Mẫu TechJobs và bản phát hành O*NET live được ghi riêng.
+
+## Quy tắc nghiệp vụ
+
+| Quy tắc | Triển khai và luồng ngoại lệ | Bằng chứng | Kết quả |
+|---|---|---|---|
+| BR-UC26-01 | Mutation danh mục chỉ dành cho Admin. Duyệt nhóm nghề và nhóm kỹ năng qua cấu trúc có sẵn. | `AdminTaxonomyPostgresIT` · RBAC, nhóm nghề, loại kỹ năng và CRUD. Chromium tạo nghề và xóa bản ghi không có tham chiếu. | PASS |
+| BR-UC26-02 | Khóa duy nhất cho cặp nghề–kỹ năng. Gửi gán lại cập nhật một liên kết. Gỡ ánh xạ đang xuất bản trả 409. | `AdminTaxonomyPostgresIT`, `AdminTaxonomyServiceTest` · gán lặp, trọng số, bắt buộc/tùy chọn, mã tham chiếu thiếu và gỡ bị chặn. | PASS |
+| BR-UC26-03 | Mã nghề và kỹ năng duy nhất trong từng danh mục. Khoá hàng đích trước khi kiểm tra tham chiếu lúc xoá. | `AdminTaxonomyPostgresIT` · mã trùng; 409 giữ lịch sử gợi ý và kỹ năng ứng viên. | PASS |
+| BR-UC27-01 | Xác minh nghề, ngày, điểm 0–100 và trường được hỗ trợ trước khi hiện preview. Trường lương chưa có trong hợp đồng LMI. Khoảng lương nghề vẫn kiểm tra trong danh mục. | `LmiPostgresIT` · trường lạ, điểm sai, số nguyên sai, nghề không tồn tại. Chromium · mã nghề sai bị chặn trước preview. | PASS |
+| BR-UC27-02 | Upsert theo nghề–vùng–ngày, giữ ID. Xem trước chỉ đọc. Ghi khi xác nhận. | `LmiPostgresIT` · lặp lại, cập nhật cùng khóa. Chromium · preview 0 dòng được ghi, xác nhận lô gồm 3 dòng, 2 nghề và 2 vùng, có lịch sử nhập. | PASS |
+| BR-UC27-03 | Kiểm tra toàn lô và ghi dữ liệu cùng audit trong giao dịch. | `LmiPostgresIT` · lô trộn nghề hợp lệ/không hợp lệ. Chromium · trigger fixture làm lỗi ghi sổ xuất bản, không còn dòng LMI của giao dịch lỗi. | PASS |
+| BR-UC30-01 | Dashboard và API thống kê toàn hệ thống dành cho Admin. API dữ liệu theo nghề giữ hợp đồng dùng chung với ứng viên. | `AdminPostgresIT`, `AdminInsightsControllerTest`; Chromium · Candidate bị từ chối đọc `/admin/stats`, số lượt lưu nghề khớp SQL. | PASS |
+| BR-UC30-02 | Hiển thị phạm vi, nguồn, đơn vị, kỳ, thời điểm cập nhật. So sánh nghề/vùng/kỳ bằng dữ liệu đồng phạm vi, giới hạn mẫu TechJobs theo kỳ của cùng chuỗi. | `admin-lmi-analytics.test.cjs`, Chromium fixture và Chromium thật · khoảng ngày, trục thời gian, 3 chế độ so sánh, đối chiếu CSV toàn bộ phần đã lọc. | PASS |
+| BR-UC30-03 | Trả về trạng thái nạp/lỗi/rỗng; giữ giá trị thiếu và số 0 thật. Dùng số kết quả đã ghi, tránh gán thành lượt hiển thị. | `admin-lmi-analytics.test.cjs` và fixture Chromium · null, số 0, tăng trưởng âm, lỗi nguồn riêng và thử lại. | PASS |
+| BR-UC31-01 | Audit tra cứu yêu cầu Admin, sắp mới trước và phân trang có giới hạn. | `AdminAuditControllerTest`, `AdminAuditServiceTest` và Chromium · anonymous/Candidate bị chặn. | PASS |
+| BR-UC31-02 | Audit chỉ tra cứu; lọc tác nhân, hành động, loại/mã đích và thời gian. Mốc không hợp lệ bị từ chối. | `AdminAuditServiceTest`, Chromium · lọc đúng 1 sự kiện xuất bản theo ID, từ chối mã vượt giới hạn. | PASS |
+| BR-UC31-03 | Lưu tác nhân, hành động, đích, thời điểm và tóm tắt nghiệp vụ. Không lưu khóa nhà cung cấp hoặc payload bí mật vào nhật ký. Ghi lượt thu tay khi bắt đầu, lưu kết quả trong sổ đồng bộ; xuất bản và hoàn tác có audit giao dịch. | `AdminAuditServiceTest`, Chromium · đối chiếu tác nhân/đích, các trường trả về, chạy thu thật và hoàn tác thử nghiệm. | PASS |
+
+## Hồi quy và phạm vi bằng chứng
+
+- **PASS** · Maven 302 kiểm thử đơn vị, PostgreSQL 82 kiểm thử tích hợp; Flyway cài mới đến V10 và nâng cấp V7 → V10. Ca tập trung kiểm tra cờ tắt, mốc lịch kế tiếp, giả lập lượt đến hạn, trùng dữ liệu và lỗi nguồn. Không thêm migration.
+- **PASS** · 75 kiểm thử frontend, TypeScript, Vite production build; cảnh báo bundle vượt ngưỡng 500 kB. Chromium thật ở 1440/768/390 px. Chromium fixture kiểm tra thêm 1024 px, chuột/bàn phím, lỗi từng chuỗi, retry, kiểu đường/cột và CSV.
+- **PASS** · Luồng ứng viên trên bộ hiện có gồm xác thực, hồ sơ, khai báo kỹ năng, danh mục, gợi ý, Skill Gap, so sánh, nghề đã lưu và lịch sử. Công thức 60/30/10 không đổi.
+- **PASS** · TechJobs TP.HCM: thu 5 tin, 3 khớp, lần chạy kế tiếp báo trùng. Pilot dùng mốc 6 cho 33,33 điểm. 90,00 là dữ liệu nền của ca thử. Hai giá trị không đại diện thống kê toàn quốc. Ba liên kết/ánh xạ từ O*NET 30.3 được kiểm thử xuất bản và hoàn tác. Bản O*NET 31.1 được kiểm chứng bằng bộ tệp chính thức.
+- **NOT RUN** · Không có lệnh lint cấu hình trong repo. Chưa nghiệm thu độ chính xác trên các phạm vi TechJobs khác hoặc đồng hồ cron chạy dài ngày. Lịch, cờ tắt và lượt đến hạn đã kiểm tra với fixture.
+- **BLOCKED** · Chưa có nguồn tuyển dụng dự phòng đã xác minh quyền và phạm vi tương đương. Không có dữ liệu ứng tuyển được triển khai trong phạm vi này để thống kê.
+
+### Ảnh nghiệm thu
+
+Thư mục bằng chứng của phiên `admin-uc-evidence/real/` chứa `uc26-danh-muc-1440.png`, `uc27-xem-truoc-1440.png`, `uc30-phan-tich-{1440,768,390}.png` và `uc31-nhat-ky-1440.png`. Danh mục và nhập LMI trong ảnh dùng fixture. Thư mục `fixture/` lưu các ảnh kiểm tra ba chế độ so sánh. Các ảnh lưu bên ngoài Git.
+
+## Bản nháp PR
+
+**Tiêu đề đề xuất** · `feat(admin): hoàn thiện UC-26, UC-27, UC-30 và UC-31`
+
+**Mô tả đề xuất**
+
+- Bảo vệ danh mục đang được tham chiếu và các ánh xạ do nguồn quản lý. Xác minh lô LMI trước bản xem trước, giữ giao dịch upsert và audit hiện có.
+- Bổ sung thống kê nghề đã lưu, chất lượng danh mục, lịch sử nhu cầu, so sánh và CSV có phạm vi, nguồn gốc rõ ràng. Audit lọc theo đối tượng và truy vết lượt thu tay.
+- Mã thay đổi dựa trên PR #38, không có migration mới và giữ mặc định tắt. Khi đưa lên review, đối chiếu nền của PR #38 để phần thay đổi UC xuất hiện riêng. Nếu PR #38 còn mở, dùng nhánh của nó làm nền review.
+- Minh chứng tại `docs/development/admin-uc-acceptance.md` và [DevLog](../devlogs/2026-12-20-admin-uc-completion-acceptance.md). [API danh mục](../api/taxonomy.md) · [API LMI](../api/lmi.md) · [API audit](../api/admin-observability.md)
