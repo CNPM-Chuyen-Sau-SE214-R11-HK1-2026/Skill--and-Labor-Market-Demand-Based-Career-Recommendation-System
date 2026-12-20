@@ -21,7 +21,7 @@ from urllib.request import Request, urlopen
 
 from playwright.sync_api import expect, sync_playwright
 
-WEB_URL = os.environ.get("E2E_WEB_URL", "http://127.0.0.1:3000").rstrip("/")
+WEB_URL = os.environ.get("E2E_WEB_URL", "http://localhost:3000").rstrip("/")
 API_URL = os.environ.get("E2E_BASE_URL", "http://127.0.0.1:8080").rstrip("/")
 
 
@@ -70,6 +70,10 @@ def main():
     job_id = target["id"]
     job_title = target["title"]
     occ_id = target["occupationId"]
+
+    saved_status, saved_list = api("GET", "/api/v1/profile/saved-jobs", token=cand_token)
+    assert saved_status == 200 and isinstance(saved_list, list), f"Failed to read saved jobs: {saved_status}"
+    initially_saved = any(item.get("jobId") == job_id for item in saved_list)
 
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -126,7 +130,8 @@ def main():
         finally:
             api("POST", f"/api/v1/admin/moderation/jobs/{job_id}/decision",
                 token=admin_token, payload={"action": "APPROVE", "reason": "Ensure restored"})
-            api("DELETE", f"/api/v1/profile/saved-jobs/{job_id}", token=cand_token)
+            if not initially_saved:
+                api("DELETE", f"/api/v1/profile/saved-jobs/{job_id}", token=cand_token)
             browser.close()
 
     print(f"PASS - FR-28 navigation & SavedJobs revalidation verified for occupation {occ_id} / job {job_id}")

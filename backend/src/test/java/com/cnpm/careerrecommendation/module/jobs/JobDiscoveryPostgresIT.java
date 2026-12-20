@@ -27,6 +27,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +50,7 @@ import org.springframework.test.context.TestPropertySource;
 class JobDiscoveryPostgresIT {
 
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private final AtomicInteger companyTaxSeq = new AtomicInteger();
 
     @LocalServerPort int port;
     @Autowired UserRepository users;
@@ -304,7 +306,8 @@ class JobDiscoveryPostgresIT {
     private CompanyEntity createCompany(String name, String industry, String status) {
         CompanyEntity c = new CompanyEntity();
         c.setName(name);
-        c.setTaxCode(String.valueOf(System.nanoTime()).substring(0, 10));
+        c.setTaxCode("TAX-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8)
+                + "-" + companyTaxSeq.incrementAndGet());
         c.setIndustry(industry);
         c.setLocation("TP. Hồ Chí Minh");
         c.setContactEmail("hr@test.invalid");
