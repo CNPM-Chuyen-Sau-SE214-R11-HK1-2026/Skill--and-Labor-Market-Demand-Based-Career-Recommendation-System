@@ -81,6 +81,16 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
                           (occupation, 'UC27_TEST_B', today, 66, 16), (occupation, 'UC27_TEST_B', previous, 70, 20),
                           (other, 'UC27_TEST_B', today, 71, 28))]}
     page.goto(web + '/admin/lmi?tab=import')
+    manual = page.locator('details').filter(has_text='Nhập từng bản ghi')
+    manual.locator('summary').click()
+    manual.get_by_label('Mã nghề').fill('SOC-15-1252')
+    manual.get_by_label('Khu vực').fill('UC27_TEST_A')
+    manual.get_by_label('Ngày thống kê').fill(today)
+    manual.get_by_label('Điểm nhu cầu').fill('80')
+    manual.get_by_role('button', name='Thêm vào lô').click()
+    page.get_by_role('button', name='Kiểm tra và xem trước').click()
+    expect(page.get_by_role('region', name='Bảng xem trước LMI')).to_contain_text('SOC-15-1252')
+    assert sql("select count(*) from market_demand_indicators where region='UC27_TEST_A'") == '0'
     invalid = {'items': [dict(data['items'][0], occupationId=99999999)]}
     page.get_by_label('Nội dung JSON').fill(json.dumps(invalid))
     page.get_by_role('button', name='Kiểm tra và xem trước').click()
@@ -93,6 +103,7 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     })
     page.get_by_role('button', name='Kiểm tra và xem trước').click()
     expect(page.get_by_role('region', name='Bảng xem trước LMI')).to_be_visible()
+    expect(page.get_by_role('region', name='Bảng xem trước LMI')).to_contain_text('SOC-15-1252')
     assert sql("select count(*) from market_demand_indicators where region like 'UC27_TEST_%'") == '0'
     layouts('uc27-xem-truoc')
     page.get_by_role('button', name='Xác nhận nhập 5 bản ghi').click()

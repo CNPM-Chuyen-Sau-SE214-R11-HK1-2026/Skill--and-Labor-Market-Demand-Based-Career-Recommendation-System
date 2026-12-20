@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { adminApi, adminError } from './adminApi';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -12,6 +12,7 @@ import { lmiCsvTemplate, lmiCsvToJson } from './lmiCsv';
 import styles from './Admin.module.css';
 
 const example = JSON.stringify({ items: [{ occupationCode: 'SOC-15-1252', region: 'HCMC', demandScore: 80, openJobPostingsCount: 120, snapshotDate: '2026-11-01' }] }, null, 2);
+type OccupationLabel = { code: string; title: string };
 const columns: { key: keyof LmiItem; label: string }[] = [
     { key: 'occupationCode', label: 'Mã nghề' }, { key: 'occupationId', label: 'ID nghề' },
     { key: 'region', label: 'Khu vực' }, { key: 'snapshotDate', label: 'Ngày thống kê' },
@@ -46,6 +47,8 @@ export default function LmiPage() {
 function LmiImport({ active }: { active: boolean }) {
     const [raw, setRaw] = useState('');
     const [preview, setPreview] = useState<ValidatedLmiPreview | null>(null);
+    const [occupationLabels, setOccupationLabels] = useState<Map<string | number, OccupationLabel>>(new Map());
+    const [manualError, setManualError] = useState('');
     const [error, setError] = useState('');
     const [result, setResult] = useState<LmiResult | null>(null);
     const [confirmOpen, setConfirmOpen] = useState(false);
@@ -118,11 +121,52 @@ function LmiImport({ active }: { active: boolean }) {
         try {
             const next = createLmiPreview(raw);
             await adminApi.validateLmi(next.items, controller.signal);
-            if (!controller.signal.aborted) setPreview(next);
+            const keys = [...new Set(next.items.map(item => item.occupationId ?? item.occupationCode!))];
+            const labels = new Map<string | number, OccupationLabel>();
+            for (let offset = 0; offset < keys.length && !controller.signal.aborted; offset += 8) {
+                await Promise.all(keys.slice(offset, offset + 8).map(async key => {
+                    try {
+                        const occupation = typeof key === 'number'
+                            ? await adminApi.occupationForEdit(key, controller.signal)
+                            : (await adminApi.occupations(key, 0, controller.signal)).content
+                                .find(item => item.code.toLowerCase() === key.toLowerCase());
+                        if (occupation) labels.set(key, occupation);
+                    } catch {
+                        // Lỗi tải nhãn không thay đổi kết quả xác thực lô từ máy chủ.
+                    }
+                }));
+            }
+            if (!controller.signal.aborted) {
+                setOccupationLabels(labels);
+                setPreview(next);
+            }
         } catch (err) {
             if (!controller.signal.aborted) setError(adminError(err));
         } finally {
             if (!controller.signal.aborted) setChecking(false);
+        }
+    }
+
+    function addManualRecord(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (lock.current) return;
+        const form = event.currentTarget;
+        const values = new FormData(form);
+        const item = Object.fromEntries([...values].flatMap(([key, value]) => {
+            const text = String(value).trim();
+            if (!text) return [];
+            return [[key, ['demandScore', 'openJobPostingsCount', 'growthRatePct', 'competitiveIndex']
+                .includes(key) ? Number(text) : text]];
+        }));
+        try {
+            const previous = raw.trim() ? createLmiPreview(raw).items : [];
+            const draft = JSON.stringify({ items: [...previous, item] }, null, 2);
+            createLmiPreview(draft);
+            updateInput(draft);
+            setManualError('');
+            form.reset();
+        } catch (err) {
+            setManualError(adminError(err));
         }
     }
 
@@ -152,6 +196,22 @@ function LmiImport({ active }: { active: boolean }) {
             <li aria-current={confirmOpen && !result ? 'step' : undefined}>Xác nhận</li>
             <li aria-current={result ? 'step' : undefined}>Kết quả</li>
         </ol>
+        <details className={styles.panel}>
+            <summary>Nhập từng bản ghi</summary>
+            <form onSubmit={addManualRecord}>
+                <fieldset disabled={busy} className={styles.toolbar}>
+                    <label className={styles.field}>Mã nghề<input name="occupationCode" required maxLength={100} /></label>
+                    <label className={styles.field}>Khu vực<input name="region" required maxLength={50} /></label>
+                    <label className={styles.field}>Ngày thống kê<input name="snapshotDate" type="date" required /></label>
+                    <label className={styles.field}>Điểm nhu cầu<input name="demandScore" type="number" min="0" max="100" step="0.01" required /></label>
+                    <label className={styles.field}>Số tin tuyển dụng<input name="openJobPostingsCount" type="number" min="0" step="1" /></label>
+                    <label className={styles.field}>Tăng trưởng (%)<input name="growthRatePct" type="number" step="0.01" /></label>
+                    <label className={styles.field}>Chỉ số cạnh tranh<input name="competitiveIndex" type="number" step="0.01" /></label>
+                    <button className={styles.secondary} type="submit">Thêm vào lô</button>
+                </fieldset>
+                {manualError && <OperationNotice tone="error">{manualError}</OperationNotice>}
+            </form>
+        </details>
         <form className={styles.panel} onSubmit={event => { event.preventDefault(); validate(); }}>
             <div className={styles.toolbar}>
                 <button type="button" className={styles.secondary} disabled={busy} onClick={() => updateInput(example)}>Chèn JSON mẫu</button>
@@ -178,7 +238,12 @@ function LmiImport({ active }: { active: boolean }) {
                 <table className={styles.table}>
                     <thead><tr>{columns.map(column => <th key={column.key}>{column.label}</th>)}</tr></thead>
                     <tbody>{currentPreview.items.map((item, index) => <tr key={`${item.occupationId ?? item.occupationCode}-${item.region}-${item.snapshotDate}-${index}`}>
-                        {columns.map(column => <td key={column.key}>{item[column.key] ?? '—'}</td>)}
+                        {columns.map(column => {
+                            const label = occupationLabels.get(item.occupationId ?? item.occupationCode!);
+                            return <td key={column.key}>{column.key === 'occupationCode'
+                                ? (label ? `${label.title} · ${label.code}` : item.occupationCode ?? 'Chưa tải được tên và mã nghề')
+                                : item[column.key] ?? '—'}</td>;
+                        })}
                     </tr>)}</tbody>
                 </table>
             </div>

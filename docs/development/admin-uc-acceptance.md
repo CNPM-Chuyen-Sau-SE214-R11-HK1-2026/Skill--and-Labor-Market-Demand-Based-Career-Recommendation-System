@@ -94,6 +94,11 @@ Xem [DevLog xử lý review](../devlogs/2026-12-20-pr40-review-6429185662.md).
 
 ## Đối chiếu phiên demo theo đặc tả 30 ca
 
+UC-27 đã có biểu mẫu thêm từng dòng vào lô cùng với CSV và JSON. Lô vẫn phải
+xác thực và xác nhận trước khi ghi. Bảng xem trước tra cứu tên và mã nghề sau
+khi máy chủ xác thực. Nếu tra cứu nhãn lỗi, hệ thống hiển thị mã có sẵn hoặc
+thông báo thiếu nhãn, đồng thời giữ kết quả xác thực.
+
 | Ca | Bằng chứng mới | Phần chưa nghiệm thu |
 |---|---|---|
 | UC-25 | PASS · Đăng nhập và phân quyền Admin trên demo. Bảo toàn API tài khoản. | NOT RUN · Mọi thao tác quản lý tài khoản qua trình duyệt |
