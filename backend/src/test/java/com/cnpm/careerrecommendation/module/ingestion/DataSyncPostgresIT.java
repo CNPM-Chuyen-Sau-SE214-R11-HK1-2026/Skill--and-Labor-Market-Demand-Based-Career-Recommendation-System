@@ -41,7 +41,7 @@ class DataSyncPostgresIT {
             public List<Observation> collect() throws IOException { return OnetProvider.parse(Files.readAllBytes(archive)); }
         };
         var service = new DataSyncService(db, new TransactionTemplate(new DataSourceTransactionManager(source)),
-                new ObjectMapper(), List.of(mirror), true, "-");
+                new ObjectMapper(), List.of(mirror), true, "-", null);
         try {
             assertThat(service.submit("ONET", "Kiểm thử bản tải thật")).isTrue();
             await(service, 120);
@@ -72,8 +72,14 @@ class DataSyncPostgresIT {
         var release = new CountDownLatch(1);
         var provider = new Fixture(good, started, release);
         var transaction = new TransactionTemplate(new DataSourceTransactionManager(dbSource));
-        var service = new DataSyncService(db, transaction, new ObjectMapper(), List.of(provider), true, "-");
+        var service = new DataSyncService(db, transaction, new ObjectMapper(), List.of(provider), true, "0 0 4 * * *", null);
+        var disabled = new DataSyncService(db, transaction, new ObjectMapper(), List.of(provider), false, "0 0 4 * * *", null);
         try {
+            disabled.scheduled();
+            assertThat(disabled.submit("TEST", "Kiểm thử")).isFalse();
+            assertThat(disabled.overview().nextRun()).isNull();
+            assertThat(disabled.overview().runs()).isEmpty();
+            assertThat(service.overview().nextRun()).isAfter(java.time.Instant.now());
             assertThat(service.submit("TEST", "Kiểm thử")).isTrue();
             assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
             assertThat(service.submit("TEST", "Kiểm thử")).isFalse();
@@ -83,9 +89,10 @@ class DataSyncPostgresIT {
             long observationId = ((Number) service.observations("PENDING", Long.MAX_VALUE).get(0).get("id")).longValue();
             assertThat(service.review(observationId, true, null, null, "Kiểm thử")).isFalse();
             assertThat(service.review(observationId, true, occupationId, null, "Kiểm thử")).isTrue();
-            assertThat(service.submit("TEST", "Kiểm thử")).isTrue();
+            service.scheduled();
             await(service);
-            assertThat(service.overview().runs().get(0)).containsEntry("duplicate_count", 1);
+            assertThat(service.overview().runs().get(0))
+                    .containsEntry("duplicate_count", 1).containsEntry("requested_by", "Lịch tự động");
             provider.phase = 1;
             assertThat(service.submit("TEST", "Kiểm thử")).isTrue();
             await(service);
@@ -97,7 +104,7 @@ class DataSyncPostgresIT {
             assertThat(service.observations("PENDING", Long.MAX_VALUE)).isEmpty();
             assertThat(service.observations("APPROVED", Long.MAX_VALUE)).hasSize(1);
             assertThat(catalog(db)).isEqualTo(occupations);
-        } finally { service.stop(); }
+        } finally { service.stop(); disabled.stop(); }
     }
 
     private static List<Map<String,Object>> catalog(JdbcTemplate db) {

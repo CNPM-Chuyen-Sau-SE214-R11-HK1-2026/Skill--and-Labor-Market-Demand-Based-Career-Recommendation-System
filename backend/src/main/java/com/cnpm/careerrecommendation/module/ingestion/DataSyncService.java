@@ -1,5 +1,7 @@
 package com.cnpm.careerrecommendation.module.ingestion;
 
+import com.cnpm.careerrecommendation.common.security.AuthenticatedUser;
+import com.cnpm.careerrecommendation.module.admin.audit.AdminAuditService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
@@ -25,6 +27,7 @@ public class DataSyncService {
     private final JdbcTemplate db;
     private final TransactionTemplate transaction;
     private final ObjectMapper json;
+    private final AdminAuditService audit;
     private final List<SyncProvider> providers;
     private final boolean enabled;
     private final String cron;
@@ -34,13 +37,14 @@ public class DataSyncService {
     DataSyncService(JdbcTemplate db, TransactionTemplate transaction, ObjectMapper json,
                     List<SyncProvider> providers,
                     @Value("${CAREERREC_DATA_SYNC_ENABLED:false}") boolean enabled,
-                    @Value("${CAREERREC_DATA_SYNC_CRON:-}") String cron) {
+                    @Value("${CAREERREC_DATA_SYNC_CRON:-}") String cron, AdminAuditService audit) {
         this.db = db;
         this.transaction = transaction;
         this.json = json;
         this.providers = providers.stream().sorted(Comparator.comparingInt(SyncProvider::priority)).toList();
         this.enabled = enabled;
         this.cron = cron;
+        this.audit = audit;
     }
 
     @PreDestroy
@@ -52,12 +56,20 @@ public class DataSyncService {
     }
 
     boolean submit(String name, String actor) {
+        return submit(name, actor, null);
+    }
+
+    boolean submit(String name, AuthenticatedUser actor) {
+        return submit(name, actor.email(), actor.userId());
+    }
+
+    private boolean submit(String name, String actor, Long actorId) {
         var selected = providers.stream().filter(SyncProvider::enabled)
                 .filter(provider -> name == null || provider.name().equals(name)).toList();
         if (!enabled || selected.isEmpty() || !submitted.compareAndSet(false, true)) return false;
         try {
             worker.execute(() -> {
-                try { execute(selected, actor); }
+                try { execute(selected, actor, actorId); }
                 catch (RuntimeException error) {
                     org.slf4j.LoggerFactory.getLogger(DataSyncService.class)
                             .error("Không thể thực thi đồng bộ dữ liệu ({})", error.getClass().getSimpleName());
@@ -70,7 +82,7 @@ public class DataSyncService {
         }
     }
 
-    private void execute(List<SyncProvider> selected, String actor) {
+    private void execute(List<SyncProvider> selected, String actor, Long actorId) {
         db.execute((ConnectionCallback<Void>) connection -> {
             try (PreparedStatement lock = connection.prepareStatement("select pg_try_advisory_lock(?)")) {
                 lock.setLong(1, LOCK);
@@ -88,7 +100,7 @@ public class DataSyncService {
                 var completedScopes = new HashSet<String>();
                 for (SyncProvider provider : selected) {
                     if (Thread.currentThread().isInterrupted()) break;
-                    if (!completedScopes.contains(provider.compatibleScope()) && run(provider, actor))
+                    if (!completedScopes.contains(provider.compatibleScope()) && run(provider, actor, actorId))
                         completedScopes.add(provider.compatibleScope());
                 }
             } finally {
@@ -101,10 +113,16 @@ public class DataSyncService {
         });
     }
 
-    private boolean run(SyncProvider provider, String actor) {
-        Long id = db.queryForObject("""
-                insert into data_sync_runs(provider,status,requested_by) values(?,'RUNNING',?) returning id
-                """, Long.class, provider.name(), actor);
+    private boolean run(SyncProvider provider, String actor, Long actorId) {
+        Long id = transaction.execute(status -> {
+            Long runId = db.queryForObject("""
+                    insert into data_sync_runs(provider,status,requested_by) values(?,'RUNNING',?) returning id
+                    """, Long.class, provider.name(), actor);
+            if (actorId != null)
+                audit.record(actorId, actor, "DATA_SYNC_STARTED", "DATA_SYNC_RUN", runId,
+                        "Bắt đầu thu thập dữ liệu từ " + provider.name());
+            return runId;
+        });
         try {
             var batch = provider.collectBatch();
             var observations = batch.observations();
