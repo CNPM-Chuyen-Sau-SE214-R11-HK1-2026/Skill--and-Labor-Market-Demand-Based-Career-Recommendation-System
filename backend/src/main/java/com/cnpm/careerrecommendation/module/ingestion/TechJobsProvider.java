@@ -7,6 +7,7 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
@@ -27,6 +28,9 @@ class TechJobsProvider implements SyncProvider {
     private final String city;
     private final long occupationId;
     private final int referenceCount;
+    private final int windowDays;
+    private final List<String> titleAliases;
+    private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
 
     TechJobsProvider(ProviderHttp http, ObjectMapper json,
                      @Value("${CAREERREC_TECHJOBS_ENABLED:false}") boolean enabled,
@@ -35,7 +39,9 @@ class TechJobsProvider implements SyncProvider {
                      @Value("${CAREERREC_TECHJOBS_QUERY:}") String query,
                      @Value("${CAREERREC_TECHJOBS_CITY:}") String city,
                      @Value("${CAREERREC_TECHJOBS_OCCUPATION_ID:0}") long occupationId,
-                     @Value("${CAREERREC_TECHJOBS_REFERENCE_COUNT:0}") int referenceCount) {
+                     @Value("${CAREERREC_TECHJOBS_REFERENCE_COUNT:0}") int referenceCount,
+                     @Value("${CAREERREC_TECHJOBS_WINDOW_DAYS:7}") int windowDays,
+                     @Value("${CAREERREC_TECHJOBS_TITLE_ALIASES:}") String titleAliases) {
         this.http = http;
         this.json = json;
         this.enabled = enabled;
@@ -45,6 +51,9 @@ class TechJobsProvider implements SyncProvider {
         this.city = city;
         this.occupationId = occupationId;
         this.referenceCount = referenceCount;
+        this.windowDays = windowDays;
+        this.titleAliases = java.util.Arrays.stream(titleAliases.split("\\|")).map(TechJobsProvider::normalize)
+                .filter(alias -> !alias.isBlank()).distinct().sorted().toList();
     }
 
     public String name() { return "TECHJOBS"; }
@@ -52,12 +61,18 @@ class TechJobsProvider implements SyncProvider {
     public int priority() { return priority; }
 
     public List<Observation> collect() throws Exception {
-        if (query.isBlank() || query.length() > 200 || !REGIONS.containsKey(city) || occupationId <= 0)
-            throw new IOException("Cần cấu hình truy vấn, thành phố và ID nghề đã đối chiếu");
+        if (query.isBlank() || query.length() > 200 || !REGIONS.containsKey(city) || occupationId <= 0
+                || windowDays < 1 || windowDays > 90 || titleAliases.isEmpty() || titleAliases.size() > 20
+                || titleAliases.stream().anyMatch(alias -> alias.length() > 120))
+            throw new IOException("Cần cấu hình truy vấn, thành phố, cửa sổ ngày, ID nghề và tên chức danh đã đối chiếu");
         int limit = token.isBlank() ? 10 : 50;
         int maxPages = token.isBlank() ? 3 : 10;
-        URI scope = URI.create(ENDPOINT + "?q=" + URLEncoder.encode(query, StandardCharsets.UTF_8) + "&city=" + city);
+        URI scope = URI.create(ENDPOINT + "?q=" + URLEncoder.encode(query, StandardCharsets.UTF_8) + "&city=" + city
+                + "&posted_within_days=" + windowDays + "&response_format=detailed");
         var ids = new HashSet<Long>();
+        var matched = new java.util.TreeSet<Long>();
+        Instant started = Instant.now();
+        LocalDate date = started.atZone(VIETNAM).toLocalDate();
         int expected = -1;
         for (int page = 1; page <= maxPages; page++) {
             JsonNode response = json.readTree(http.get(URI.create(scope + "&limit=" + limit + "&page=" + page), token, 1024 * 1024));
@@ -67,22 +82,54 @@ class TechJobsProvider implements SyncProvider {
                 throw new IOException("Phạm vi kết quả thay đổi hoặc vượt giới hạn thu thập");
             for (long id : feed.ids())
                 if (!ids.add(id)) throw new IOException("Phân trang có mã tin trùng, cần thu thập lại");
+            for (JsonNode job : response.get("jobs")) {
+                if (matches(job, city, titleAliases, started, windowDays)) matched.add(job.get("id").longValue());
+            }
             if (ids.size() == expected) break;
             if (ids.size() > expected || feed.ids().size() < limit)
                 throw new IOException("Danh sách tin không đầy đủ");
         }
         if (ids.isEmpty() || ids.size() != expected)
             throw new IOException("Phản hồi rỗng hoặc thiếu; giữ kết quả đã duyệt");
-        LocalDate date = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        if (matched.isEmpty()) throw new IOException("Không có tin khớp tên nghề đã đối chiếu");
+        if (!date.equals(LocalDate.now(VIETNAM))) throw new IOException("Lượt lấy mẫu đi qua ngày thống kê");
         var payload = new java.util.HashMap<String, Object>(Map.of(
-                "openJobPostingsCount", ids.size(), "coverage", "Tin IT đang mở trong phạm vi truy vấn TechJobs.vn",
+                "openJobPostingsCount", matched.size(), "coverage", "Tin IT đang mở, đăng gần đây và khớp chức danh",
                 "query", query, "city", city, "sampled", true));
-        payload.put("demandScore", SampleMetrics.score(ids.size(), referenceCount));
+        payload.put("observationWindowDays", windowDays);
+        payload.put("titleAliases", titleAliases);
+        payload.put("providerResultCount", expected);
+        payload.put("matchedIdsDigest", digest(matched.toString()));
+        payload.put("demandScore", SampleMetrics.score(matched.size(), referenceCount));
         payload.put("referenceCount", referenceCount > 0 ? referenceCount : null);
         payload.put("growthRatePct", null);
         payload.put("competitiveIndex", null);
-        return List.of(new Observation("SAMPLED_LMI", scope, occupationId + ":" + city + ":" + referenceCount + ":" + query,
+        return List.of(new Observation("SAMPLED_LMI", scope, occupationId + ":" + city + ":" + referenceCount
+                + ":" + windowDays + ":" + digest(titleAliases.toString()) + ":" + query,
                 date.toString(), date, REGIONS.get(city), occupationId, payload));
+    }
+
+    static boolean matches(JsonNode job, String city, List<String> aliases, Instant at, int windowDays) throws IOException {
+        if (!city.equals(job.path("city").asText())) throw new IOException("Tin tuyển dụng thiếu hoặc sai thành phố của truy vấn");
+        Instant posted;
+        try { posted = Instant.parse(job.path("posted_at").asText()); }
+        catch (java.time.format.DateTimeParseException error) { throw new IOException("Tin tuyển dụng thiếu ngày đăng hợp lệ"); }
+        if (posted.isAfter(at) || posted.isBefore(at.minus(java.time.Duration.ofDays(windowDays))))
+            throw new IOException("Tin tuyển dụng nằm ngoài cửa sổ ngày đã cấu hình");
+        String title = " " + normalize(job.path("title").asText()) + " ";
+        return aliases.stream().anyMatch(alias -> title.contains(" " + alias + " "));
+    }
+
+    private static String normalize(String input) {
+        return java.text.Normalizer.normalize(input, java.text.Normalizer.Form.NFKC)
+                .toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").strip();
+    }
+
+    static String digest(String value) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException error) { throw new IllegalStateException(error); }
     }
 
     record Feed(int total, List<Long> ids) {}

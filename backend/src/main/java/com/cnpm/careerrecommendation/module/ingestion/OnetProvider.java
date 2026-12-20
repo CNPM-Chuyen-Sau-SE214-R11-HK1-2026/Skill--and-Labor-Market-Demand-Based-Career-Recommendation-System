@@ -23,19 +23,39 @@ class OnetProvider implements SyncProvider {
     private final ProviderHttp http;
     private final boolean enabled;
     private final int priority;
+    private final String version;
+    private final String fallbackDirectory;
+    private final String verifiedHashes;
 
+    @org.springframework.beans.factory.annotation.Autowired
     OnetProvider(ProviderHttp http, @Value("${CAREERREC_ONET_ENABLED:false}") boolean enabled,
-                 @Value("${CAREERREC_ONET_PRIORITY:10}") int priority) {
+                 @Value("${CAREERREC_ONET_PRIORITY:10}") int priority,
+                 @Value("${CAREERREC_ONET_VERSION:30.3}") String version,
+                 @Value("${CAREERREC_ONET_FALLBACK_DIR:}") String fallbackDirectory,
+                 @Value("${CAREERREC_ONET_FALLBACK_HASHES:}") String verifiedHashes) {
         this.http = http;
         this.enabled = enabled;
         this.priority = priority;
+        this.version = version;
+        this.fallbackDirectory = fallbackDirectory;
+        this.verifiedHashes = verifiedHashes;
+    }
+
+    OnetProvider(ProviderHttp http, boolean enabled, int priority) {
+        this(http, enabled, priority, VERSION, "", "");
     }
 
     public String name() { return "ONET"; }
     public boolean enabled() { return enabled; }
     public int priority() { return priority; }
     public List<Observation> collect() throws Exception {
-        return parse(http.get(SOURCE, "", 24 * 1024 * 1024));
+        return collectBatch().observations();
+    }
+    public CollectionBatch collectBatch() throws Exception {
+        if (OnetJsonRelease.VERSION.equals(version))
+            return OnetJsonRelease.collect(uri -> http.get(uri, "", OnetJsonRelease.LIMIT), fallbackDirectory, verifiedHashes);
+        if (!VERSION.equals(version)) throw new IOException("Phiên bản O*NET chưa được hỗ trợ");
+        return new CollectionBatch(parse(http.get(SOURCE, "", 24 * 1024 * 1024)), null);
     }
 
     static List<Observation> parse(byte[] archive) throws IOException {

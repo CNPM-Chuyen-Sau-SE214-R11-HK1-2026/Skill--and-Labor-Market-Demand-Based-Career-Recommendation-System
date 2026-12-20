@@ -106,7 +106,8 @@ public class DataSyncService {
                 insert into data_sync_runs(provider,status,requested_by) values(?,'RUNNING',?) returning id
                 """, Long.class, provider.name(), actor);
         try {
-            var observations = provider.collect();
+            var batch = provider.collectBatch();
+            var observations = batch.observations();
             if (observations.isEmpty()) throw new java.io.IOException("Nguồn không trả quan sát có thể duyệt");
             transaction.executeWithoutResult(status -> {
                 int inserted = 0;
@@ -145,8 +146,8 @@ public class DataSyncService {
                 db.update("""
                         update data_sync_runs set status='SUCCESS',finished_at=current_timestamp,
                           inserted_count=?,duplicate_count=?,rejected_count=?,
-                          detail=case when ?>0 then 'Xung đột cùng phiên bản; giữ bản ghi đã lưu' else null end where id=?
-                        """, inserted, duplicate, rejected, rejected, id);
+                          detail=case when ?>0 then 'Xung đột cùng phiên bản; giữ bản ghi đã lưu' else ? end where id=?
+                        """, inserted, duplicate, rejected, rejected, batch.fallbackNote(), id);
             });
             return true;
         } catch (Exception error) {
@@ -236,7 +237,9 @@ public class DataSyncService {
                     (prior.payload->>'openJobPostingsCount')::int as previous
                 from data_sync_observations current left join data_sync_observations prior
                   on prior.provider=current.provider and prior.kind=current.kind
-                  and prior.external_id=current.external_id and prior.observed_on=current.observed_on-1
+                  and prior.external_id=current.external_id
+                  and prior.observed_on=current.observed_on-(current.payload->>'observationWindowDays')::int
+                  and prior.payload->>'observationWindowDays'=current.payload->>'observationWindowDays'
                   and prior.status='APPROVED'
                 where current.id=?
                 """, (rs, n) -> SampleMetrics.growth(rs.getInt("count"), rs.getObject("previous", Integer.class)), id);
