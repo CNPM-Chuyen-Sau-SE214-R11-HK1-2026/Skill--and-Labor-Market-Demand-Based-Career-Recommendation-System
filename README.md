@@ -281,3 +281,26 @@ Bằng chứng: [`docs/audit/week5-clean-reset-verification.md`](docs/audit/week
 Workflow: `.github/workflows/ci.yml`, gồm ba job: Backend Tests, Frontend Build và Docker Integration/E2E. W4 được gọi một lần trong luồng Docker Integration; bước W5 dùng `--skip-week4`. PR #31 đã xác nhận CI **3/3 job PASS** trên commit `17e536d` (run `48107472774`): W4 **89/89** chỉ chạy một lần, W5-T2 **33/33**, W5 E2E **105/105**. Đây là kết quả của commit trước review; các commit chỉnh sửa theo review vẫn phải chạy CI lại.
 
 Không commit `.env`, mật khẩu thật, JWT secret hoặc token.
+
+## Khởi động bản demo cục bộ
+
+Từ thư mục gốc, chạy trên Windows PowerShell với Docker Desktop đang hoạt động.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-demo.ps1 -Build
+```
+
+Mở http://127.0.0.1:13077/login và đăng nhập bằng tài khoản demo công khai
+`admin.demo@example.com` với mật khẩu `CareerRecDemo@2026`. Backend lắng nghe trên
+`127.0.0.1:18077`. Compose dùng volume riêng cho `careerrec_local_demo`.
+Các lần sau có thể bỏ `-Build` nếu mã nguồn và image chưa đổi.
+
+Nếu địa chỉ demo đã thuộc về một tài khoản có trạng thái, vai trò hoặc mật khẩu khác,
+ứng dụng báo lỗi và giữ tài khoản hiện có. Dừng riêng các container demo đang chiếm
+hai cổng nêu trên rồi chạy script với `-Project careerrec-local-demo-recovery`
+để dùng volume demo mới. Không cần xóa volume cũ.
+
+Profile `local-demo` yêu cầu cấu hình độc lập và đúng tên DB demo. Triển khai
+production sử dụng Compose chuẩn và không truyền cấu hình thông tin đăng nhập demo.
+Xem [hướng dẫn dữ liệu nguồn](docs/development/data-sync.md) để thẩm định và xuất bản
+một lô có bằng chứng trước khi trình diễn.
