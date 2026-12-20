@@ -2,7 +2,6 @@ import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert } from '../../../components/common/Alert';
 import { Badge } from '../../../components/common/Badge';
-import type { BadgeTone } from '../../../components/common/Badge';
 import { Button } from '../../../components/common/Button';
 import { Card } from '../../../components/common/Card';
 import { LoadingSpinner } from '../../../components/common/LoadingSpinner';
@@ -15,70 +14,18 @@ import type {
 import styles from './SkillGapPage.module.css';
 import { SaveOccupationButton } from '../../profile/components/SaveOccupationButton';
 import { localizeSkillGapNote } from '../utils/localizeRecommendationText';
-
-function formatPercentage(value: number): string {
-  if (!Number.isFinite(value)) {
-    return '0';
-  }
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
-}
-
-function formatWeight(weight: number | null | undefined): string | null {
-  if (typeof weight !== 'number' || !Number.isFinite(weight)) {
-    return null;
-  }
-  return weight.toFixed(2);
-}
-
-function getPriorityTone(priority: string | null | undefined): BadgeTone {
-  switch (priority?.toUpperCase()) {
-    case 'CRITICAL':
-    case 'HIGH':
-      return 'danger';
-    case 'MEDIUM':
-      return 'warning';
-    case 'LOW':
-      return 'info';
-    default:
-      return 'neutral';
-  }
-}
-
-function formatPriorityLabel(priority: string): string {
-  switch (priority.toUpperCase()) {
-    case 'CRITICAL':
-      return 'Ưu tiên rất cao (CRITICAL)';
-    case 'HIGH':
-      return 'Ưu tiên cao (HIGH)';
-    case 'MEDIUM':
-      return 'Ưu tiên trung bình (MEDIUM)';
-    case 'LOW':
-      return 'Ưu tiên thấp (LOW)';
-    default:
-      return `Ưu tiên: ${priority}`;
-  }
-}
-
-function formatImportanceLabel(importance: string): string {
-  switch (importance.toUpperCase()) {
-    case 'HIGH':
-      return 'Mức quan trọng: Cao (HIGH)';
-    case 'MEDIUM':
-      return 'Mức quan trọng: Trung bình (MEDIUM)';
-    case 'LOW':
-      return 'Mức quan trọng: Thấp (LOW)';
-    case 'ESSENTIAL':
-      return 'Cốt lõi (ESSENTIAL)';
-    case 'OPTIONAL':
-      return 'Bổ trợ (OPTIONAL)';
-    default:
-      return importance;
-  }
-}
+import { formatScore } from '../../../utils/formatters';
+import {
+  formatImportanceLabel,
+  formatPriorityLabel,
+  formatProficiencyLabel,
+  formatRelevanceLabel,
+  getPriorityTone,
+} from '../../../utils/labels';
 
 const MatchedSkillRow: React.FC<{ skill: MatchedSkillItem }> = ({ skill }) => {
-  const formattedWeight = formatWeight(skill.importanceWeight);
-  const localizedNote = localizeSkillGapNote(skill.recommendationNote);
+  const relevanceLabel = formatRelevanceLabel(skill.importanceWeight);
+  const localizedNote = localizeSkillGapNote(skill.recommendationNote, formatRelevanceLabel);
 
   return (
     <li className={styles.skillItem}>
@@ -86,13 +33,13 @@ const MatchedSkillRow: React.FC<{ skill: MatchedSkillItem }> = ({ skill }) => {
         <span className={styles.skillName}>{skill.name}</span>
         <div className={styles.badgesRow}>
           {skill.userProficiency && (
-            <Badge tone="success">Trình độ: {skill.userProficiency}</Badge>
+            <Badge tone="success">{formatProficiencyLabel(skill.userProficiency)}</Badge>
           )}
           {skill.requiredImportance && (
             <Badge tone="info">{formatImportanceLabel(skill.requiredImportance)}</Badge>
           )}
-          {formattedWeight !== null && (
-            <Badge tone="neutral">Trọng số: {formattedWeight}</Badge>
+          {relevanceLabel && (
+            <Badge tone="neutral">{relevanceLabel}</Badge>
           )}
         </div>
       </div>
@@ -104,8 +51,8 @@ const MatchedSkillRow: React.FC<{ skill: MatchedSkillItem }> = ({ skill }) => {
 };
 
 const MissingSkillRow: React.FC<{ skill: MissingSkillItem }> = ({ skill }) => {
-  const formattedWeight = formatWeight(skill.importanceWeight);
-  const localizedNote = localizeSkillGapNote(skill.recommendationNote);
+  const relevanceLabel = formatRelevanceLabel(skill.importanceWeight);
+  const localizedNote = localizeSkillGapNote(skill.recommendationNote, formatRelevanceLabel);
 
   return (
     <li className={styles.skillItem}>
@@ -120,8 +67,8 @@ const MissingSkillRow: React.FC<{ skill: MissingSkillItem }> = ({ skill }) => {
           {skill.requiredImportance && (
             <Badge tone="info">{formatImportanceLabel(skill.requiredImportance)}</Badge>
           )}
-          {formattedWeight !== null && (
-            <Badge tone="neutral">Trọng số: {formattedWeight}</Badge>
+          {relevanceLabel && (
+            <Badge tone="neutral">{relevanceLabel}</Badge>
           )}
         </div>
       </div>
@@ -153,9 +100,6 @@ export const SkillGapPage: React.FC = () => {
         <Link to="/recommendations" className={styles.backLink}>
           ← Quay lại danh sách gợi ý
         </Link>
-        <Link to="/profile" className={styles.profileLink}>
-          Cập nhật kỹ năng cá nhân
-        </Link>
       </div>
 
       {isInvalidId ? (
@@ -176,7 +120,7 @@ export const SkillGapPage: React.FC = () => {
         </Card>
       ) : isNotFound ? (
         <Card as="section" className={styles.stateCard}>
-          <Badge tone="warning">404 Not Found</Badge>
+          <Badge tone="warning">Không tìm thấy (404)</Badge>
           <h1 className={styles.stateTitle}>Không tìm thấy nghề nghiệp yêu cầu</h1>
           <p className={styles.stateDescription}>
             Nghề nghiệp này không tồn tại trong hệ thống hoặc đã bị gỡ khỏi danh mục. Vui lòng quay lại danh sách gợi ý để chọn nghề khác.
@@ -211,7 +155,6 @@ export const SkillGapPage: React.FC = () => {
             <div className={styles.stateActions}>
               <SaveOccupationButton occupationId={skillGap.occupationId} occupationTitle={skillGap.occupationTitle} />
               <Link to={`/recommendations/compare?ids=${skillGap.occupationId}`}>Chọn để so sánh</Link>
-              <Link to="/recommendations/history">Lịch sử gợi ý</Link>
             </div>
             <div className={styles.heroTop}>
               <div className={styles.heroInfo}>
@@ -221,7 +164,7 @@ export const SkillGapPage: React.FC = () => {
               <div className={styles.matchBox} aria-label="Tỷ lệ đáp ứng kỹ năng">
                 <span className={styles.matchLabel}>Tỷ lệ phù hợp kỹ năng</span>
                 <span className={styles.matchValue}>
-                  {formatPercentage(skillGap.matchPercentage)}%
+                  {formatScore(skillGap.matchPercentage)}%
                 </span>
               </div>
             </div>

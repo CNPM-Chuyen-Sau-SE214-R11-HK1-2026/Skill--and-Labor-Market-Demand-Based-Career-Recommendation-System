@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../hooks/useAuth';
+import { resolvePostLoginPath } from '../../routes/roleRouting';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { Alert } from '../../components/common/Alert';
@@ -16,6 +17,7 @@ export const LoginPage: React.FC = () => {
 
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,8 +37,8 @@ export const LoginPage: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      await login({ email: email.trim(), password });
-      navigate('/dashboard', { replace: true });
+      const loggedInUser = await login({ email: email.trim(), password });
+      navigate(resolvePostLoginPath(loggedInUser.role, location.state), { replace: true });
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         const errorData = err.response?.data as ApiErrorResponse | undefined;
@@ -128,7 +130,7 @@ export const LoginPage: React.FC = () => {
           <div className={styles.authFooter}>
             <p>
               Chưa có tài khoản?{' '}
-              <Link to="/register" className={styles.link}>
+              <Link to="/register" state={location.state} className={styles.link}>
                 Đăng ký ngay
               </Link>
             </p>

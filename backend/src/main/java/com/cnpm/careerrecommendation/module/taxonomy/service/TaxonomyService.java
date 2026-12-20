@@ -8,6 +8,7 @@ import com.cnpm.careerrecommendation.common.repository.SkillRepository;
 import com.cnpm.careerrecommendation.entity.MarketDemandIndicator;
 import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.entity.OccupationSkill;
+import com.cnpm.careerrecommendation.module.taxonomy.dto.IndustryOccupationsResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationDetailResponse;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationLmiHistoryPoint;
 import com.cnpm.careerrecommendation.module.taxonomy.dto.OccupationSummaryResponse;
@@ -22,10 +23,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /**
@@ -64,6 +68,36 @@ public class TaxonomyService {
      */
     public List<OccupationRepository.GroupOption> getGroupOptions() {
         return occupationRepository.findGroupOptions();
+    }
+
+    public List<IndustryOccupationsResponse> getIndustriesWithOccupations() {
+        List<Occupation> allOccupations = occupationRepository.findAllWithGroup();
+        Map<String, List<Occupation>> byIndustry = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (Occupation occ : allOccupations) {
+            if (occ.getIndustry() == null || occ.getIndustry().isBlank()) {
+                continue;
+            }
+            String industry = occ.getIndustry().trim();
+            byIndustry.computeIfAbsent(industry, ignored -> new ArrayList<>()).add(occ);
+        }
+
+        Comparator<Occupation> occupationOrder = Comparator
+                .comparing(Occupation::getTitle, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                .thenComparing(Occupation::getId, Comparator.nullsLast(Long::compareTo));
+
+        return byIndustry.entrySet().stream()
+                .map(entry -> new IndustryOccupationsResponse(
+                        entry.getKey(),
+                        entry.getValue().stream()
+                                .sorted(occupationOrder)
+                                .map(occ -> new IndustryOccupationsResponse.IndustryOccupationOption(
+                                        occ.getId(),
+                                        occ.getTitle(),
+                                        occ.getGroup() != null ? occ.getGroup().getName() : null
+                                ))
+                                .toList()
+                ))
+                .toList();
     }
 
     public PageResponse<OccupationSummaryResponse> searchOccupations(String query, Long groupId, Pageable pageable) {

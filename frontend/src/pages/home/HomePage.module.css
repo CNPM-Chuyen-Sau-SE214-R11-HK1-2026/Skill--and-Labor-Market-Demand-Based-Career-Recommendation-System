@@ -72,6 +72,12 @@
   box-shadow: var(--shadow-md);
   margin-top: 24px;
   max-width: 620px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.searchBox:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-focus-ring), var(--shadow-md);
 }
 
 .searchField {
@@ -87,7 +93,7 @@
 .searchField input {
   border: 0;
   outline: none;
-  background: transparent;
+  background-color: transparent;
   width: 100%;
   min-width: 0;
   padding: 10px 4px;
@@ -95,11 +101,23 @@
   color: var(--color-text-main);
 }
 
+.searchBox .searchField input:focus,
+.searchBox .searchField input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+:global([data-theme='dark'][data-candidate-theme]) .searchBox .searchField input {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--color-text-main);
+}
+
 .searchBox select {
   border: 0;
   border-left: 1px solid var(--color-border);
-  background: transparent;
-  padding: 10px 12px;
+  background-color: transparent;
+  padding: 10px 2.5rem 10px 12px;
   font-size: 14px;
   color: var(--color-text-muted);
   font-weight: 600;
@@ -108,11 +126,17 @@
   cursor: pointer;
 }
 
+:global([data-theme='dark'][data-candidate-theme]) .searchBox select {
+  background-color: transparent;
+  border-left-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+
 .searchSubmit {
   border: 0;
   border-radius: 12px;
-  background: var(--color-primary);
-  color: #ffffff;
+  background: var(--color-primary-fill);
+  color: var(--color-on-primary-fill);
   font-size: 14px;
   font-weight: 700;
   padding: 11px 18px;
@@ -127,7 +151,7 @@
 }
 
 .searchSubmit:hover {
-  background: var(--color-primary-hover);
+  background: var(--color-primary-fill-hover);
 }
 
 .heroChips {
@@ -322,13 +346,13 @@
 }
 
 .primaryLink {
-  background: var(--color-primary);
-  color: #ffffff;
+  background: var(--color-primary-fill);
+  color: var(--color-on-primary-fill);
   border: 1px solid transparent;
 }
 
 .primaryLink:hover {
-  background: var(--color-primary-hover);
+  background: var(--color-primary-fill-hover);
   text-decoration: none;
 }
 
@@ -482,63 +506,125 @@
 }
 
 .modeBar button[aria-selected='true'] {
-  background: var(--color-primary);
-  color: #ffffff;
+  background: var(--color-primary-fill);
+  color: var(--color-on-primary-fill);
+}
+
+.taxonomyTitle {
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  line-height: 1.2;
+  margin: 10px 0 12px;
+  color: var(--color-text-main);
+}
+
+.wheelControlRow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  max-width: 520px;
+  min-width: 0;
 }
 
 .roleInput {
-  width: 100%;
-  max-width: 400px;
-  padding: 11px 14px;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
   min-height: 44px;
+  padding: 0 14px;
   border: 1px solid var(--color-border-strong, var(--color-border));
   border-radius: 12px;
-  background: var(--color-surface);
+  background-color: var(--color-surface);
   color: var(--color-text-main);
   font-size: 14px;
+  box-sizing: border-box;
+}
+
+:global([data-theme='dark'][data-candidate-theme]) .roleInput {
+  background-color: var(--color-surface);
 }
 
 .roleCount {
   font-size: 13px;
   color: var(--color-text-muted);
-  margin: 10px 0 16px;
+  margin: 10px 0 0;
 }
 
-.wheelActions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.wheelDeepBtn {
-  border: 0;
-  border-radius: 12px;
-  background: var(--color-primary-deep, #102e50);
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 700;
-  padding: 11px 18px;
-  min-height: 44px;
-  cursor: pointer;
+.wheelNavGroup {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 6px;
+  flex: none;
 }
 
 .wheelNavBtn {
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  min-height: 44px;
+  flex: none;
+  border-radius: 12px;
   border: 1px solid var(--color-border-strong, var(--color-border));
   background: var(--color-surface);
   color: var(--color-text-main);
   display: inline-grid;
   place-items: center;
   cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
 }
 
-.wheelNavBtn:hover {
+.wheelNavBtn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wheelNavBtn:hover:not(:disabled) {
   border-color: var(--color-primary);
   color: var(--color-primary);
   background: var(--color-primary-light);
+}
+
+.wheelNavBtn:disabled,
+.wheelGoBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wheelGoBtn {
+  height: 44px;
+  min-height: 44px;
+  flex: none;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--color-primary-fill);
+  color: var(--color-on-primary-fill);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 0.16s ease;
+}
+
+.wheelGoBtn:hover:not(:disabled) {
+  background: var(--color-primary-fill-hover);
+}
+
+.wheelEmpty {
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0 16px;
+  text-align: center;
 }
 
 .wheel {
@@ -570,7 +656,7 @@
 .wheel::after { bottom: 0; background: linear-gradient(transparent, var(--color-bg-alt, var(--color-bg))); }
 
 .wheelItem {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: clamp(15px, 1.8vw, 22px);
   font-weight: 800;
   line-height: 1.25;
@@ -828,12 +914,37 @@
   .floatOne { width: 190px; top: 8px; }
   .floatTwo { width: 186px; top: 118px; }
   .floatThree { width: 198px; left: 8px; bottom: 4px; }
+
+  .wheelControlRow {
+    max-width: none;
+    gap: 6px;
+  }
+
+  .roleInput {
+    padding: 0 10px;
+  }
+
+  .wheelNavGroup {
+    gap: 4px;
+  }
+
+  .wheelNavBtn {
+    width: 38px;
+  }
+
+  .wheelGoBtn {
+    padding: 0 12px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .orb,
   .floatCard,
-  .cvCard {
+  .cvCard,
+  .searchBox,
+  .searchSubmit,
+  .wheelGoBtn,
+  .wheelNavBtn {
     animation: none !important;
     transition: none !important;
   }

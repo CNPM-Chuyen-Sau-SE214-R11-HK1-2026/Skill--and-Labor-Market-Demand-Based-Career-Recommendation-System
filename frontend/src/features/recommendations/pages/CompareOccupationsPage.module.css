@@ -1,0 +1,372 @@
+.headerBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.headerBlock h1 {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.8vw, 1.9rem);
+  line-height: 1.25;
+  color: var(--color-text-main);
+}
+
+.headerBlock p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+/* Sticky compact selection bar */
+.selectionBar {
+  position: sticky;
+  top: var(--header-offset);
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.selectionBarRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.selectionTitle {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.chipList {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  padding: 0.25rem 0.3rem 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--color-primary-light);
+  border: 1px solid var(--color-primary-tint);
+  color: var(--color-text-main);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chipLink {
+  color: var(--color-text-main);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 210px;
+}
+
+.chipLink:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.chipRemove {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.chipRemove:hover {
+  background: var(--color-hover-subtle);
+  color: var(--color-text-main);
+}
+
+.barActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.barActionBtn {
+  min-height: 38px;
+  padding: 0.45rem 0.95rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.selectionHint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.resultsSection {
+  scroll-margin-top: calc(var(--header-offset) + 5.5rem);
+}
+
+/* Catalog section reusing occupation-card styles without min-height constraint */
+.catalogSection {
+  min-height: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.catalogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.25rem;
+}
+
+.catalogHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.catalogHeading h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.limitBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-text);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.inlineSearch {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  flex: 1 1 300px;
+  max-width: 460px;
+  min-width: 0;
+}
+
+.searchInputWrap {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 0.45rem 0 0.85rem;
+  border-radius: 9px;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text-main);
+  box-sizing: border-box;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.searchInputWrap:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.searchInputWrap input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background-color: transparent;
+  color: var(--color-text-main);
+  font-size: 0.92rem;
+  outline: none;
+}
+
+.inlineSearch .searchInputWrap input:focus,
+.inlineSearch .searchInputWrap input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+:global([data-theme='dark'][data-candidate-theme]) .searchInputWrap input {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--color-text-main);
+}
+
+.searchInputWrap input::placeholder {
+  color: var(--color-text-placeholder);
+}
+
+.clearBtn {
+  border: 0;
+  border-radius: 999px;
+  height: 30px;
+  padding: 0 0.65rem;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex: none;
+}
+
+.searchBtn {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  white-space: nowrap;
+  flex: none;
+}
+
+/* Comparison cards extending .occupation-card */
+.catalogSection .compareCard {
+  transition: border-color 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+
+.catalogSection .compareCard.compareCardSelected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+
+.catalogSection .compareCard.compareCardLocked {
+  opacity: 0.68;
+}
+
+.catalogSection .compareCard.compareCardLocked:hover {
+  background: var(--occ-card);
+  box-shadow: none;
+}
+
+.cardBadges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.cardFooter {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.75rem;
+}
+
+.toggleBtn {
+  min-height: 38px;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-primary);
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 0.86rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.toggleBtn:hover:not(:disabled) {
+  background: var(--color-primary-light);
+}
+
+.toggleBtnSelected {
+  background: var(--color-primary-fill);
+  border-color: var(--color-primary-fill);
+  color: var(--color-on-primary-fill);
+}
+
+.toggleBtnSelected:hover:not(:disabled) {
+  background: var(--color-primary-fill-hover);
+  border-color: var(--color-primary-fill-hover);
+}
+
+.toggleBtn:disabled {
+  border-color: var(--color-border-strong);
+  color: var(--color-text-disabled);
+  background: var(--color-bg-alt);
+  cursor: not-allowed;
+}
+
+.secondaryLink {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.secondaryLink:hover {
+  color: var(--color-primary);
+}
+
+@media (max-width: 600px) {
+  .selectionBar {
+    position: static;
+    padding: 0.75rem;
+  }
+
+  .barActions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .barActionBtn {
+    width: 100%;
+  }
+
+  .inlineSearch {
+    max-width: none;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chipRemove,
+  .searchInputWrap,
+  .compareCard,
+  .toggleBtn {
+    transition: none !important;
+  }
+}

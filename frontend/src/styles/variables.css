@@ -1,29 +1,92 @@
 :root {
   /* Brand & Status Colors */
   --color-primary: #2563eb;
-  --color-on-primary: #fff;
+  --color-on-primary: #ffffff;
   --color-primary-hover: #1d4ed8;
+  --color-primary-fill: #2563eb;
+  --color-primary-fill-hover: #1d4ed8;
+  --color-on-primary-fill: #ffffff;
   --color-primary-light: #eff6ff;
   --color-secondary: #64748b;
+  --color-on-secondary: #ffffff;
   --color-secondary-hover: #475569;
   --color-success: #10b981;
   --color-success-bg: #ecfdf5;
+  --color-success-text: #166534;
+  --color-success-border: #bbf7d0;
   --color-error: #ef4444;
+  --color-error-hover: #dc2626;
+  --color-on-danger: #ffffff;
   --color-error-bg: #fef2f2;
+  --color-error-text: #991b1b;
+  --color-error-border: #fecaca;
   --color-warning: #f59e0b;
   --color-warning-bg: #fffbeb;
+  --color-warning-text: #92400e;
+  --color-warning-border: #fde68a;
+  --color-info: #0284c7;
+  --color-info-bg: #eff6ff;
+  --color-info-text: #1e40af;
+  --color-info-border: #bfdbfe;
+  --color-badge-neutral-bg: #f1f5f9;
+  --color-badge-neutral-text: #334155;
+  --color-badge-neutral-border: #e2e8f0;
+  --color-accent-bg: #ede9fe;
+  --color-accent-text: #6d28d9;
 
   /* Surfaces & Text */
   --color-bg: #f8fafc;
   --color-bg-alt: #f1f5f9;
   --color-surface: #ffffff;
-  --color-surface-glass: rgba(255, 255, 255, 0.92);
+  --color-surface-glass: rgba(255, 255, 255, 0.97);
   --color-text-main: #0f172a;
   --color-text-muted: #64748b;
+  --color-text-disabled: #a0acbb;
+  --color-text-placeholder: #94a3b8;
   --color-border: #e2e8f0;
   --color-border-strong: #cbd5e1;
   --color-primary-deep: #102e50;
   --color-primary-tint: #dbeafe;
+  --color-on-primary-tint: rgba(255, 255, 255, 0.22);
+  --color-hover-subtle: rgba(15, 23, 42, 0.06);
+  --color-on-deep: #ffffff;
+  --color-on-deep-muted: #c9d9ee;
+  --color-logo-surface: transparent;
+  --color-logo-border: transparent;
+  --color-focus-ring: rgba(37, 99, 235, 0.22);
+  --color-error-ring: rgba(239, 68, 68, 0.2);
+
+  /* Sidebar */
+  --color-sidebar-bg: #f0f6fe;
+  --color-sidebar-border: #e1eaf5;
+  --color-sidebar-hover: #e4eefb;
+  --color-sidebar-active-bg: #ffffff;
+  --color-sidebar-active-shadow: 0 3px 10px rgba(18, 61, 115, 0.06);
+  --color-sidebar-text: #59708c;
+  --color-sidebar-label: #647992;
+  --color-sidebar-avatar-bg: #daeaff;
+  --color-sidebar-avatar-text: #164472;
+  --color-sidebar-action: #38516d;
+
+  /* Dashboard Poster */
+  --color-poster-slide-0: #071d40;
+  --color-poster-slide-1: #123856;
+  --color-poster-slide-2: #23335b;
+  --color-poster-kicker: #b4ccea;
+  --color-poster-body: #d2def0;
+  --color-poster-ring: rgba(255, 255, 255, 0.14);
+  --color-poster-ring-glow-1: rgba(255, 255, 255, 0.03);
+  --color-poster-ring-glow-2: rgba(255, 255, 255, 0.02);
+  --color-poster-primary-border: rgba(255, 255, 255, 0.24);
+  --color-poster-outline-bg: rgba(255, 255, 255, 0.08);
+  --color-poster-outline-hover-bg: rgba(255, 255, 255, 0.16);
+  --color-poster-outline-border: rgba(255, 255, 255, 0.36);
+  --color-poster-control-bg: rgba(6, 19, 40, 0.56);
+  --color-poster-control-border: rgba(255, 255, 255, 0.16);
+  --color-poster-dot: #92a5bf;
+
+  /* Layout */
+  --header-offset: 6rem;
 
   /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -53,26 +116,86 @@
   --color-primary: #60a5fa;
   --color-on-primary: #0b1120;
   --color-primary-hover: #93c5fd;
+  --color-primary-fill: #2563eb;
+  --color-primary-fill-hover: #2f6feb;
+  --color-on-primary-fill: #ffffff;
   --color-primary-light: rgba(96, 165, 250, 0.14);
   --color-primary-deep: #0f2947;
   --color-primary-tint: rgba(96, 165, 250, 0.24);
+  --color-on-deep: #f8fafc;
+  --color-on-deep-muted: #cbd5e1;
   --color-secondary: #94a3b8;
+  --color-on-secondary: #0b1120;
   --color-secondary-hover: #cbd5e1;
   --color-success: #34d399;
-  --color-success-bg: rgba(16, 185, 129, 0.16);
+  --color-success-bg: rgba(16, 185, 129, 0.18);
+  --color-success-text: #a7f3d0;
+  --color-success-border: rgba(52, 211, 153, 0.4);
   --color-error: #f87171;
-  --color-error-bg: rgba(239, 68, 68, 0.16);
+  --color-error-hover: #fca5a5;
+  --color-on-danger: #0b1120;
+  --color-error-bg: rgba(239, 68, 68, 0.18);
+  --color-error-text: #fecaca;
+  --color-error-border: rgba(248, 113, 113, 0.4);
   --color-warning: #fbbf24;
-  --color-warning-bg: rgba(245, 158, 11, 0.16);
+  --color-warning-bg: rgba(245, 158, 11, 0.18);
+  --color-warning-text: #fde68a;
+  --color-warning-border: rgba(251, 191, 36, 0.4);
+  --color-info: #38bdf8;
+  --color-info-bg: rgba(59, 130, 246, 0.18);
+  --color-info-text: #bfdbfe;
+  --color-info-border: rgba(96, 165, 250, 0.4);
+  --color-badge-neutral-bg: #1e293b;
+  --color-badge-neutral-text: #e2e8f0;
+  --color-badge-neutral-border: #334155;
+  --color-accent-bg: rgba(139, 92, 246, 0.22);
+  --color-accent-text: #ddd6fe;
 
   --color-bg: #0b1120;
   --color-bg-alt: #0f172a;
   --color-surface: #111827;
-  --color-surface-glass: rgba(17, 24, 39, 0.92);
+  --color-surface-glass: rgba(17, 24, 39, 0.97);
   --color-text-main: #f8fafc;
   --color-text-muted: #cbd5e1;
+  --color-text-disabled: #64748b;
+  --color-text-placeholder: #94a3b8;
   --color-border: #1e293b;
   --color-border-strong: #334155;
+  --color-on-primary-tint: rgba(255, 255, 255, 0.22);
+  --color-hover-subtle: rgba(248, 250, 252, 0.08);
+  --color-logo-surface: #f1f5f9;
+  --color-logo-border: rgba(248, 250, 252, 0.2);
+  --color-focus-ring: rgba(96, 165, 250, 0.3);
+  --color-error-ring: rgba(248, 113, 113, 0.28);
+
+  /* Sidebar */
+  --color-sidebar-bg: #111827;
+  --color-sidebar-border: #1e293b;
+  --color-sidebar-hover: #0f172a;
+  --color-sidebar-active-bg: rgba(96, 165, 250, 0.14);
+  --color-sidebar-active-shadow: none;
+  --color-sidebar-text: #cbd5e1;
+  --color-sidebar-label: #94a3b8;
+  --color-sidebar-avatar-bg: rgba(96, 165, 250, 0.14);
+  --color-sidebar-avatar-text: #60a5fa;
+  --color-sidebar-action: #cbd5e1;
+
+  /* Dashboard Poster */
+  --color-poster-slide-0: #0c1f3d;
+  --color-poster-slide-1: #102b46;
+  --color-poster-slide-2: #1c2a4d;
+  --color-poster-kicker: #93c5fd;
+  --color-poster-body: #cbd5e1;
+  --color-poster-ring: rgba(148, 163, 184, 0.18);
+  --color-poster-ring-glow-1: rgba(148, 163, 184, 0.04);
+  --color-poster-ring-glow-2: rgba(148, 163, 184, 0.02);
+  --color-poster-primary-border: rgba(147, 197, 253, 0.32);
+  --color-poster-outline-bg: rgba(248, 250, 252, 0.08);
+  --color-poster-outline-hover-bg: rgba(248, 250, 252, 0.16);
+  --color-poster-outline-border: rgba(203, 213, 225, 0.34);
+  --color-poster-control-bg: rgba(11, 17, 32, 0.68);
+  --color-poster-control-border: rgba(148, 163, 184, 0.24);
+  --color-poster-dot: #94a3b8;
 
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);

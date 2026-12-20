@@ -1,21 +1,45 @@
 package com.cnpm.careerrecommendation.module.recommendation.service;
 
+import com.cnpm.careerrecommendation.config.CurrencyProperties;
 import com.cnpm.careerrecommendation.entity.CandidateProfile;
 import com.cnpm.careerrecommendation.entity.MarketDemandIndicator;
 import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.entity.OccupationSkill;
 import com.cnpm.careerrecommendation.entity.UserSkill;
+import com.cnpm.careerrecommendation.module.lmi.service.MarketDemandIndicatorSelector;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
 public class RecommendationEngine {
+  private static final double SKILL_WEIGHT = 0.6;
+  private static final double DEMAND_WEIGHT = 0.3;
+  private static final double PREFERENCE_WEIGHT = 0.1;
+  private static final double NEUTRAL_SCORE = 50.0;
+  private static final double FULL_SCORE = 100.0;
+  private static final double ZERO_SCORE = 0.0;
+  private static final BigDecimal SALARY_TOLERANCE_LOWER = new BigDecimal("0.8");
+  private static final BigDecimal SALARY_TOLERANCE_UPPER = new BigDecimal("1.2");
+
+  private final SalaryNormalizer salaryNormalizer;
+
+  @Autowired
+  public RecommendationEngine(SalaryNormalizer salaryNormalizer) {
+    this.salaryNormalizer = salaryNormalizer;
+  }
+
+  public RecommendationEngine() {
+    this(new SalaryNormalizer(new CurrencyProperties()));
+  }
+
   public record Score(
       double skillMatchPct,
       double demandScore,
@@ -34,18 +58,22 @@ public class RecommendationEngine {
     double demand =
         clamp(
             indicator == null || indicator.getDemandScore() == null
-                ? 50
+                ? NEUTRAL_SCORE
                 : indicator.getDemandScore().doubleValue());
     double preference = preferenceMatch(occupation, profile);
     return new Score(
-        skill, demand, preference, clamp(.6 * skill + .3 * demand + .1 * preference), indicator);
+        skill,
+        demand,
+        preference,
+        clamp(SKILL_WEIGHT * skill + DEMAND_WEIGHT * demand + PREFERENCE_WEIGHT * preference),
+        indicator);
   }
 
   public double skillMatch(List<UserSkill> userSkills, List<OccupationSkill> occupationSkills) {
     if (userSkills == null
         || userSkills.isEmpty()
         || occupationSkills == null
-        || occupationSkills.isEmpty()) return 0;
+        || occupationSkills.isEmpty()) return ZERO_SCORE;
     Map<Long, UserSkill> skills =
         userSkills.stream()
             .collect(Collectors.toMap(s -> s.getSkill().getId(), Function.identity(), (a, b) -> a));
@@ -56,11 +84,11 @@ public class RecommendationEngine {
       UserSkill user = skills.get(os.getSkill().getId());
       if (user != null) matched += weight * proficiency(user.getProficiencyLevel());
     }
-    return total <= 0 ? 0 : clamp(matched / total * 100);
+    return total <= 0 ? ZERO_SCORE : clamp(matched / total * FULL_SCORE);
   }
 
   public double preferenceMatch(Occupation occupation, CandidateProfile profile) {
-    if (profile == null) return 50;
+    if (profile == null) return NEUTRAL_SCORE;
     double total = 0;
     int criteria = 0;
     if (profile.getTargetIndustry() != null && !profile.getTargetIndustry().isBlank()) {
@@ -70,42 +98,49 @@ public class RecommendationEngine {
                   .trim()
                   .equalsIgnoreCase(
                       occupation.getIndustry() == null ? "" : occupation.getIndustry().trim())
-              ? 100
-              : 0;
+              ? FULL_SCORE
+              : ZERO_SCORE;
       criteria++;
     }
-    BigDecimal min = profile.getExpectedSalaryMin(), max = profile.getExpectedSalaryMax();
-    if (min != null || max != null) {
+    Set<Long> targetOccupationIds = profile.getTargetOccupationIds();
+    if (targetOccupationIds != null && !targetOccupationIds.isEmpty()) {
+      total +=
+          occupation.getId() != null && targetOccupationIds.contains(occupation.getId())
+              ? FULL_SCORE
+              : ZERO_SCORE;
+      criteria++;
+    }
+    BigDecimal rawMin = profile.getExpectedSalaryMin();
+    BigDecimal rawMax = profile.getExpectedSalaryMax();
+    if (rawMin != null || rawMax != null) {
+      BigDecimal min =
+          salaryNormalizer.toMonthlyVnd(
+              rawMin, profile.getSalaryCurrency(), profile.getSalaryPeriod());
+      BigDecimal max =
+          salaryNormalizer.toMonthlyVnd(
+              rawMax, profile.getSalaryCurrency(), profile.getSalaryPeriod());
       BigDecimal a = occupation.getEntrySalaryAvg(), b = occupation.getMidSalaryAvg();
-      double salary = 50;
+      double salary = NEUTRAL_SCORE;
       if (a != null || b != null) {
         BigDecimal lo = a == null ? b : b == null ? a : a.min(b),
             hi = a == null ? b : b == null ? a : a.max(b);
         boolean overlaps =
             (max == null || lo.compareTo(max) <= 0) && (min == null || hi.compareTo(min) >= 0);
-        if (overlaps) salary = 100;
-        else if (min != null && hi.compareTo(min.multiply(new BigDecimal("0.8"))) >= 0
-            || max != null && lo.compareTo(max.multiply(new BigDecimal("1.2"))) <= 0) salary = 50;
-        else salary = 0;
+        if (overlaps) salary = FULL_SCORE;
+        else if (min != null && hi.compareTo(min.multiply(SALARY_TOLERANCE_LOWER)) >= 0
+            || max != null && lo.compareTo(max.multiply(SALARY_TOLERANCE_UPPER)) <= 0)
+          salary = NEUTRAL_SCORE;
+        else salary = ZERO_SCORE;
       }
       total += salary;
       criteria++;
     }
-    return criteria == 0 ? 50 : total / criteria;
+    return criteria == 0 ? NEUTRAL_SCORE : total / criteria;
   }
 
   public MarketDemandIndicator selectIndicator(
       CandidateProfile profile, List<MarketDemandIndicator> indicators) {
-    if (indicators == null || indicators.isEmpty()) return null;
-    String location = profile == null ? null : profile.getPreferredLocation();
-    if (location != null && !location.isBlank()) {
-      for (MarketDemandIndicator i : indicators)
-        if (i.getRegion() != null && location.trim().equalsIgnoreCase(i.getRegion().trim()))
-          return i;
-    }
-    for (MarketDemandIndicator i : indicators)
-      if ("NATIONAL".equalsIgnoreCase(i.getRegion())) return i;
-    return indicators.get(0);
+    return MarketDemandIndicatorSelector.select(profile, indicators);
   }
 
   public static double round1(double value) {
@@ -113,7 +148,7 @@ public class RecommendationEngine {
   }
 
   public static double clamp(double value) {
-    return Math.max(0, Math.min(100, value));
+    return Math.max(ZERO_SCORE, Math.min(FULL_SCORE, value));
   }
 
   public static double proficiency(String level) {
@@ -138,7 +173,9 @@ public class RecommendationEngine {
   public static String recommendationNote(boolean required, BigDecimal weight) {
     String requirement = required ? "required" : "optional";
     String importanceWeight =
-        (weight == null ? BigDecimal.ZERO : weight).setScale(2, RoundingMode.HALF_UP).toPlainString();
+        (weight == null ? BigDecimal.ZERO : weight)
+            .setScale(2, RoundingMode.HALF_UP)
+            .toPlainString();
     return "Develop this "
         + requirement
         + " skill ("

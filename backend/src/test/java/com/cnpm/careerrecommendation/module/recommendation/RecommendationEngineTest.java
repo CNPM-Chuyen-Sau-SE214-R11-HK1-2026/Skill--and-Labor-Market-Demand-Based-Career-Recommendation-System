@@ -3,11 +3,14 @@ package com.cnpm.careerrecommendation.module.recommendation;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.cnpm.careerrecommendation.common.entity.Skill;
+import com.cnpm.careerrecommendation.config.CurrencyProperties;
 import com.cnpm.careerrecommendation.entity.*;
 import com.cnpm.careerrecommendation.module.recommendation.service.RecommendationEngine;
+import com.cnpm.careerrecommendation.module.recommendation.service.SalaryNormalizer;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -109,6 +112,77 @@ class RecommendationEngineTest {
     CandidateProfile p = new CandidateProfile();
     p.setExpectedSalaryMin(new BigDecimal("120"));
     assertEquals(50, engine.preferenceMatch(o, p));
+  }
+
+  @Test
+  @DisplayName("Salary normalization converts USD and YEAR expectations into monthly VND using configured rate")
+  void salaryCurrencyAndPeriodNormalization() {
+    CurrencyProperties props = new CurrencyProperties();
+    props.setUsdToVnd(new BigDecimal("25000"));
+    RecommendationEngine customEngine = new RecommendationEngine(new SalaryNormalizer(props));
+
+    Occupation o = new Occupation("SOC-1", "Backend", "Công nghệ Thông tin", null);
+    o.setId(10L);
+    o.setEntrySalaryAvg(new BigDecimal("15000000"));
+    o.setMidSalaryAvg(new BigDecimal("35000000"));
+
+    // $1,000/month * 25,000 = 25,000,000 VND/month -> overlaps [15M, 35M] -> 100
+    CandidateProfile usdMonth = new CandidateProfile();
+    usdMonth.setExpectedSalaryMin(new BigDecimal("1000"));
+    usdMonth.setExpectedSalaryMax(new BigDecimal("1200"));
+    usdMonth.setSalaryCurrency(CandidateProfile.SALARY_CURRENCY_USD);
+    usdMonth.setSalaryPeriod(CandidateProfile.SALARY_PERIOD_MONTH);
+    assertEquals(100, customEngine.preferenceMatch(o, usdMonth));
+
+    // 240M-360M VND/year / 12 = 20M-30M VND/month -> overlaps [15M, 35M] -> 100
+    CandidateProfile vndYear = new CandidateProfile();
+    vndYear.setExpectedSalaryMin(new BigDecimal("240000000"));
+    vndYear.setExpectedSalaryMax(new BigDecimal("360000000"));
+    vndYear.setSalaryCurrency(CandidateProfile.SALARY_CURRENCY_VND);
+    vndYear.setSalaryPeriod(CandidateProfile.SALARY_PERIOD_YEAR);
+    assertEquals(100, customEngine.preferenceMatch(o, vndYear));
+
+    // $12,000/year * 25,000 / 12 = 25M VND/month -> overlaps [15M, 35M] -> 100
+    CandidateProfile usdYear = new CandidateProfile();
+    usdYear.setExpectedSalaryMin(new BigDecimal("12000"));
+    usdYear.setSalaryCurrency(CandidateProfile.SALARY_CURRENCY_USD);
+    usdYear.setSalaryPeriod(CandidateProfile.SALARY_PERIOD_YEAR);
+    assertEquals(100, customEngine.preferenceMatch(o, usdYear));
+
+    // $5,000/month * 25,000 = 125M VND/month -> far above 35M -> 0
+    CandidateProfile tooHigh = new CandidateProfile();
+    tooHigh.setExpectedSalaryMin(new BigDecimal("5000"));
+    tooHigh.setSalaryCurrency(CandidateProfile.SALARY_CURRENCY_USD);
+    tooHigh.setSalaryPeriod(CandidateProfile.SALARY_PERIOD_MONTH);
+    assertEquals(0, customEngine.preferenceMatch(o, tooHigh));
+  }
+
+  @Test
+  @DisplayName("Target occupation preference scores 100 for selected occupations, 0 otherwise, and averages with active criteria")
+  void targetOccupationPreferenceCriterion() {
+    Occupation matched = new Occupation("SOC-1", "Backend", "Công nghệ Thông tin", null);
+    matched.setId(1L);
+    matched.setEntrySalaryAvg(new BigDecimal("15000000"));
+    matched.setMidSalaryAvg(new BigDecimal("35000000"));
+
+    Occupation unmatched = new Occupation("SOC-2", "Frontend", "Công nghệ Thông tin", null);
+    unmatched.setId(2L);
+    unmatched.setEntrySalaryAvg(new BigDecimal("15000000"));
+    unmatched.setMidSalaryAvg(new BigDecimal("35000000"));
+
+    CandidateProfile onlyTargets = new CandidateProfile();
+    onlyTargets.setTargetOccupationIds(Set.of(1L, 3L));
+    assertEquals(100, engine.preferenceMatch(matched, onlyTargets));
+    assertEquals(0, engine.preferenceMatch(unmatched, onlyTargets));
+
+    // Industry (100) + TargetOccupation (0 for unmatched) + Salary (100) -> 200 / 3 = 66.666...
+    CandidateProfile combined = new CandidateProfile();
+    combined.setTargetIndustry("Công nghệ Thông tin");
+    combined.setTargetOccupationIds(Set.of(1L));
+    combined.setExpectedSalaryMin(new BigDecimal("20000000"));
+    combined.setExpectedSalaryMax(new BigDecimal("30000000"));
+    assertEquals(100, engine.preferenceMatch(matched, combined), 0.001);
+    assertEquals(200.0 / 3.0, engine.preferenceMatch(unmatched, combined), 0.001);
   }
 
   @Test

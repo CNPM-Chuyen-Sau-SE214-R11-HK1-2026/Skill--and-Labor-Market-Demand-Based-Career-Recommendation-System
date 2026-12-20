@@ -7,8 +7,10 @@ import com.cnpm.careerrecommendation.common.repository.SkillRepository;
 import com.cnpm.careerrecommendation.entity.UserSkill;
 import com.cnpm.careerrecommendation.module.profile.dto.AddSkillRequest;
 import com.cnpm.careerrecommendation.module.profile.dto.UpdateSkillRequest;
+import com.cnpm.careerrecommendation.module.profile.service.ProfileMapper;
 import com.cnpm.careerrecommendation.module.profile.service.ProfileService;
 import com.cnpm.careerrecommendation.repository.CandidateProfileRepository;
+import com.cnpm.careerrecommendation.repository.OccupationRepository;
 import com.cnpm.careerrecommendation.repository.UserSkillRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -43,6 +45,7 @@ class ProfileSkillServiceTest {
     @Mock CandidateProfileRepository profiles;
     @Mock UserSkillRepository userSkills;
     @Mock SkillRepository skills;
+    @Mock OccupationRepository occupations;
     @Mock EntityManager entityManager;
 
     private ProfileService service;
@@ -51,7 +54,7 @@ class ProfileSkillServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ProfileService(profiles, userSkills, skills, entityManager);
+        service = new ProfileService(profiles, userSkills, skills, occupations, new ProfileMapper(), entityManager);
         owner = user(USER_ID);
         catalogSkill = skill(SKILL_ID);
     }

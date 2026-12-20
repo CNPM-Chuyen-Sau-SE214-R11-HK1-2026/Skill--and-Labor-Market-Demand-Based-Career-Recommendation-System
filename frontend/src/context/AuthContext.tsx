@@ -11,7 +11,7 @@ export interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (payload: LoginRequest) => Promise<void>;
+  login: (payload: LoginRequest) => Promise<User>;
   register: (payload: RegisterRequest) => Promise<User>;
   logout: () => void;
 }
@@ -85,12 +85,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, [token]);
 
   const login = useCallback(
-    async (payload: LoginRequest): Promise<void> => {
+    async (payload: LoginRequest): Promise<User> => {
       const response: AuthResponse = await authService.login(payload);
       tokenStorage.saveSession(response);
       setToken(response.accessToken);
       setUser(response.user);
       resetUnauthorizedHandling();
+      return response.user;
     },
     []
   );

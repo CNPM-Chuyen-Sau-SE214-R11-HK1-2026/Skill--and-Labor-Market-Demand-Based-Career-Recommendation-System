@@ -52,7 +52,12 @@ import org.springframework.transaction.annotation.Transactional;
 class RecommendationQueryCountPostgresIT {
 
   private static final int FIXTURE_GROUPS = 5;
-  private static final long OPTIMIZED_STATEMENT_COUNT = 6;
+  // F5 checks the latest recommendation log before inserting:
+  // 5 recommendation SELECTs + 1 latest-log SELECT = 6 queries per call;
+  // sample 1 inserts 1 audit log (7 statements), sample 2 skips INSERT on identical snapshot (6 statements).
+  private static final long OPTIMIZED_QUERY_COUNT = 6;
+  private static final long FIRST_RUN_STATEMENT_COUNT = 7;
+  private static final long DEDUPED_RUN_STATEMENT_COUNT = 6;
 
   @Autowired private EntityManager entityManager;
   @Autowired private EntityManagerFactory entityManagerFactory;
@@ -163,11 +168,20 @@ class RecommendationQueryCountPostgresIT {
       assertThat(result.stream().map(RecommendationResponse::groupName)
           .filter(java.util.Objects::nonNull).distinct().count())
           .isEqualTo(FIXTURE_GROUPS);
+      long expectedStatements =
+          sample == 1 ? FIRST_RUN_STATEMENT_COUNT : DEDUPED_RUN_STATEMENT_COUNT;
+      long expectedInserts = sample == 1 ? 1L : 0L;
       assertThat(statements)
-          .as("optimized SQL statements, including one audit INSERT; Phase 1 baseline was 11")
-          .isEqualTo(OPTIMIZED_STATEMENT_COUNT);
-      assertThat(queries).isEqualTo(5);
-      assertThat(inserts).isEqualTo(1);
+          .as(
+              "sample %d SQL statements (F5: 6 SELECTs including latest-log lookup + %d audit INSERT; Phase 1 baseline was 11)",
+              sample, expectedInserts)
+          .isEqualTo(expectedStatements);
+      assertThat(queries)
+          .as("5 recommendation SELECTs + 1 latest-log SELECT for F5 deduplication")
+          .isEqualTo(OPTIMIZED_QUERY_COUNT);
+      assertThat(inserts)
+          .as("sample 1 inserts audit log; sample 2 skips INSERT because snapshot matches")
+          .isEqualTo(expectedInserts);
       assertThat(groupFetches).isZero();
     }
   }

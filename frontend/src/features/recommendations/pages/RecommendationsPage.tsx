@@ -32,9 +32,6 @@ export const RecommendationsPage: React.FC = () => {
           </div>
           <div className={styles.heroActions}>
             <Link to="/recommendations/history" className={styles.secondaryLink}>Lịch sử gợi ý</Link>
-            <Link to="/profile" className={styles.profileLink}>
-              Cập nhật hồ sơ &amp; kỹ năng
-            </Link>
             <Button
               type="button"
               variant="outline"

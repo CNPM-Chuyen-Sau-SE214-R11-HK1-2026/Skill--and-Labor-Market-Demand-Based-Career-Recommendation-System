@@ -100,6 +100,99 @@ class RecommendationServiceImplTest {
   }
 
   @Test
+  @DisplayName("Skips saving audit log when latest snapshot matches limit, skill set, and top recommendations")
+  void skipsDuplicateRecommendationLogWhenLatestSnapshotMatches() {
+    Skill javaSkill = skill(1L, "Java");
+    Skill sqlSkill = skill(2L, "SQL");
+    Occupation high = occ(1L, "High");
+    Occupation low = occ(2L, "Low");
+    when(userskills.findByUserId(7L)).thenReturn(List.of(userSkill(javaSkill), userSkill(sqlSkill)));
+    when(profiles.findByUserId(7L)).thenReturn(Optional.empty());
+    when(occupations.findAllWithGroup()).thenReturn(List.of(low, high));
+    when(occSkills.findByOccupationIdInWithSkills(List.of(2L, 1L)))
+        .thenReturn(
+            List.of(
+                new OccupationSkill(low, javaSkill, BigDecimal.ONE, true),
+                new OccupationSkill(high, javaSkill, BigDecimal.ONE, true)));
+    when(indicators.findLatestSnapshotsByOccupationIds(List.of(2L, 1L)))
+        .thenReturn(
+            List.of(
+                new MarketDemandIndicator(low, "NATIONAL", new BigDecimal("20"), LocalDate.now()),
+                new MarketDemandIndicator(high, "NATIONAL", new BigDecimal("90"), LocalDate.now())));
+    // Same limit (10), same skill set in reversed order ([2, 1]), same ranked topRecommendations.
+    String existingSnapshot =
+        """
+        {
+          "limit": 10,
+          "userSkillIds": [2, 1],
+          "topRecommendations": [
+            {"rank": 1, "occupationId": 1, "finalScore": 92},
+            {"rank": 2, "occupationId": 2, "finalScore": 71.0}
+          ]
+        }
+        """;
+    RecommendationLog latest =
+        new RecommendationLog(null, high, new BigDecimal("92.00"), 0, existingSnapshot);
+    latest.setId(99L);
+    when(logs.findFirstByUserIdOrderByRecommendationDateDescIdDesc(7L))
+        .thenReturn(Optional.of(latest));
+
+    var result = service.getRecommendations(7L, 10);
+
+    assertEquals(2, result.size());
+    assertEquals(1L, result.get(0).occupationId());
+    verify(logs, never()).save(any(RecommendationLog.class));
+    verifyNoInteractions(users);
+  }
+
+  @Test
+  @DisplayName("Saves a new audit log when latest snapshot differs in limit, skills, score, or JSON validity")
+  void savesRecommendationLogWhenLatestSnapshotDiffers() {
+    Skill javaSkill = skill(1L, "Java");
+    Occupation high = occ(1L, "High");
+    Occupation low = occ(2L, "Low");
+    when(userskills.findByUserId(7L)).thenReturn(List.of(userSkill(javaSkill)));
+    when(profiles.findByUserId(7L)).thenReturn(Optional.empty());
+    when(occupations.findAllWithGroup()).thenReturn(List.of(low, high));
+    when(occSkills.findByOccupationIdInWithSkills(List.of(2L, 1L)))
+        .thenReturn(
+            List.of(
+                new OccupationSkill(low, javaSkill, BigDecimal.ONE, true),
+                new OccupationSkill(high, javaSkill, BigDecimal.ONE, true)));
+    when(indicators.findLatestSnapshotsByOccupationIds(List.of(2L, 1L)))
+        .thenReturn(
+            List.of(
+                new MarketDemandIndicator(low, "NATIONAL", new BigDecimal("20"), LocalDate.now()),
+                new MarketDemandIndicator(high, "NATIONAL", new BigDecimal("90"), LocalDate.now())));
+    when(users.getReferenceById(7L)).thenReturn(null);
+
+    List<String> differentSnapshots =
+        List.of(
+            // Different limit (5 vs 10)
+            "{\"limit\":5,\"userSkillIds\":[1],\"topRecommendations\":[{\"rank\":1,\"occupationId\":1,\"finalScore\":92.0},{\"rank\":2,\"occupationId\":2,\"finalScore\":71.0}]}",
+            // Different userSkillIds ([1, 9] vs [1])
+            "{\"limit\":10,\"userSkillIds\":[1,9],\"topRecommendations\":[{\"rank\":1,\"occupationId\":1,\"finalScore\":92.0},{\"rank\":2,\"occupationId\":2,\"finalScore\":71.0}]}",
+            // Different finalScore (91.5 vs 92.0)
+            "{\"limit\":10,\"userSkillIds\":[1],\"topRecommendations\":[{\"rank\":1,\"occupationId\":1,\"finalScore\":91.5},{\"rank\":2,\"occupationId\":2,\"finalScore\":71.0}]}",
+            // Different occupation ordering ([2, 1] vs [1, 2])
+            "{\"limit\":10,\"userSkillIds\":[1],\"topRecommendations\":[{\"rank\":1,\"occupationId\":2,\"finalScore\":71.0},{\"rank\":2,\"occupationId\":1,\"finalScore\":92.0}]}",
+            // Malformed snapshot JSON
+            "{broken-json");
+
+    for (String snapshotJson : differentSnapshots) {
+      RecommendationLog latest =
+          new RecommendationLog(null, high, new BigDecimal("92.00"), 0, snapshotJson);
+      latest.setId(100L);
+      when(logs.findFirstByUserIdOrderByRecommendationDateDescIdDesc(7L))
+          .thenReturn(Optional.of(latest));
+
+      service.getRecommendations(7L, 10);
+    }
+
+    verify(logs, times(differentSnapshots.size())).save(any(RecommendationLog.class));
+  }
+
+  @Test
   @DisplayName("Recommendations count required skills only, retain weighted scoring, and allow no group")
   void recommendationsCountOnlyRequiredSkillsForUngroupedOccupation() {
     Skill requiredMatched = skill(1L, "Required matched");

@@ -6,6 +6,7 @@ import type {
   AddCandidateSkillResponse,
   CandidateProfile,
   CandidateSkill,
+  IndustryOccupationsGroup,
   SkillCatalogItem,
   UpdateCandidateProfileRequest,
   UpdateCandidateSkillRequest,
@@ -45,13 +46,21 @@ const PROFILE_FIELD_LABELS: Record<string, string> = {
   yearsOfExperience: 'Số năm kinh nghiệm',
   expectedSalaryMin: 'Mức lương tối thiểu',
   expectedSalaryMax: 'Mức lương tối đa',
+  salaryCurrency: 'Đơn vị tiền tệ',
+  salaryPeriod: 'Kỳ lương',
   preferredLocation: 'Địa điểm làm việc ưu tiên',
+  preferredProvinceCode: 'Tỉnh/thành phố ưu tiên',
+  preferredWards: 'Phường/xã ưu tiên',
   workMode: 'Hình thức làm việc',
   targetIndustry: 'Ngành nghề mục tiêu',
+  targetOccupationIds: 'Nghề mục tiêu',
   skillId: 'Kỹ năng',
   proficiencyLevel: 'Trình độ kỹ năng',
   yearsExperience: 'Số năm kinh nghiệm kỹ năng',
 };
+
+const VIETNAMESE_DIACRITIC_PATTERN =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
 
 function localizeValidationReason(reason: string): string | null {
   const sizeMatch = reason.match(/^size must be between (\d+) and (\d+)$/i);
@@ -92,14 +101,16 @@ function formatProfileFieldError(fieldError: ApiFieldError | null | undefined): 
     return null;
   }
 
-  const fieldLabel =
-    typeof fieldError?.field === 'string'
-      ? PROFILE_FIELD_LABELS[fieldError.field.trim()]
-      : undefined;
+  const fieldKey = typeof fieldError?.field === 'string' ? fieldError.field.trim().replace(/\[\d+\].*$/, '') : '';
+  const fieldLabel = fieldKey ? PROFILE_FIELD_LABELS[fieldKey] : undefined;
   const localizedReason = localizeValidationReason(trimmedReason);
 
   if (localizedReason) {
     return fieldLabel ? `${fieldLabel}: ${localizedReason}` : localizedReason;
+  }
+
+  if (VIETNAMESE_DIACRITIC_PATTERN.test(trimmedReason)) {
+    return trimmedReason;
   }
 
   if (fieldLabel) {
@@ -194,6 +205,15 @@ export async function searchSkills(
   return response.data;
 }
 
+export async function getOccupationIndustries(
+  signal?: AbortSignal
+): Promise<IndustryOccupationsGroup[]> {
+  const response = await apiClient.get<IndustryOccupationsGroup[]>('/occupations/industries', {
+    signal,
+  });
+  return Array.isArray(response.data) ? response.data : [];
+}
+
 export const profileService = {
   getCandidateProfile,
   updateCandidateProfile,
@@ -202,4 +222,5 @@ export const profileService = {
   updateCandidateSkill,
   deleteCandidateSkill,
   searchSkills,
+  getOccupationIndustries,
 };

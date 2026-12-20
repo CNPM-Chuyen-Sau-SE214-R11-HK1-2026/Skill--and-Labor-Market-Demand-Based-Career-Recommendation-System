@@ -5,6 +5,7 @@ import com.cnpm.careerrecommendation.common.entity.User;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.common.repository.SkillRepository;
 import com.cnpm.careerrecommendation.entity.CandidateProfile;
+import com.cnpm.careerrecommendation.entity.PreferredWard;
 import com.cnpm.careerrecommendation.entity.UserSkill;
 import com.cnpm.careerrecommendation.module.profile.dto.AddSkillRequest;
 import com.cnpm.careerrecommendation.module.profile.dto.CreatedSkillResponse;
@@ -13,6 +14,7 @@ import com.cnpm.careerrecommendation.module.profile.dto.ProfileResponse;
 import com.cnpm.careerrecommendation.module.profile.dto.SkillResponse;
 import com.cnpm.careerrecommendation.module.profile.dto.UpdateSkillRequest;
 import com.cnpm.careerrecommendation.repository.CandidateProfileRepository;
+import com.cnpm.careerrecommendation.repository.OccupationRepository;
 import com.cnpm.careerrecommendation.repository.UserSkillRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -33,19 +35,30 @@ public class ProfileService {
     private static final Set<String> PROFICIENCY_LEVELS = Set.of(
             UserSkill.LEVEL_BEGINNER, UserSkill.LEVEL_INTERMEDIATE,
             UserSkill.LEVEL_ADVANCED, UserSkill.LEVEL_EXPERT);
+    private static final Set<String> SALARY_CURRENCIES = Set.of(
+            CandidateProfile.SALARY_CURRENCY_VND, CandidateProfile.SALARY_CURRENCY_USD);
+    private static final Set<String> SALARY_PERIODS = Set.of(
+            CandidateProfile.SALARY_PERIOD_MONTH, CandidateProfile.SALARY_PERIOD_YEAR);
+    private static final int MAX_PREFERRED_WARDS = 20;
+    private static final int MAX_TARGET_OCCUPATIONS = 10;
     private static final BigDecimal MAX_SKILL_YEARS = new BigDecimal("999.9");
     private static final String USER_SKILL_UNIQUE_CONSTRAINT = "uq_user_skills_user_skill";
 
     private final CandidateProfileRepository profiles;
     private final UserSkillRepository userSkills;
     private final SkillRepository skills;
+    private final OccupationRepository occupations;
+    private final ProfileMapper mapper;
     private final EntityManager entityManager;
 
     public ProfileService(CandidateProfileRepository profiles, UserSkillRepository userSkills,
-                          SkillRepository skills, EntityManager entityManager) {
+                          SkillRepository skills, OccupationRepository occupations,
+                          ProfileMapper mapper, EntityManager entityManager) {
         this.profiles = profiles;
         this.userSkills = userSkills;
         this.skills = skills;
+        this.occupations = occupations;
+        this.mapper = mapper;
         this.entityManager = entityManager;
     }
 
@@ -53,7 +66,7 @@ public class ProfileService {
         CandidateProfile profile = profiles.findByUserId(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND",
                         "Hồ sơ ứng viên chưa được khởi tạo. Vui lòng cập nhật qua PUT /api/v1/profile."));
-        return toProfileResponse(profile);
+        return mapper.toProfileResponse(profile, userSkills.countByUserId(userId));
     }
 
     @Transactional
@@ -65,21 +78,52 @@ public class ProfileService {
                     "expectedSalaryMin phải nhỏ hơn hoặc bằng expectedSalaryMax.");
         }
 
+        String salaryCurrency = resolveSalaryCurrency(request.salaryCurrency());
+        String salaryPeriod = resolveSalaryPeriod(request.salaryPeriod());
+        String preferredProvinceCode = mapper.trimToNull(request.preferredProvinceCode());
+        String preferredLocation = mapper.trimToNull(request.preferredLocation());
+        Set<PreferredWard> preferredWards = mapper.toPreferredWards(request.preferredWards());
+        if (preferredWards.size() > MAX_PREFERRED_WARDS) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PREFERRED_WARDS",
+                    "Chỉ được chọn tối đa " + MAX_PREFERRED_WARDS + " phường/xã.");
+        }
+        if (!preferredWards.isEmpty() && preferredProvinceCode == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PREFERRED_LOCATION",
+                    "Vui lòng chọn tỉnh/thành phố trước khi chọn phường/xã.");
+        }
+
+        Set<Long> targetOccupationIds = mapper.toTargetOccupationIds(request.targetOccupationIds());
+        if (targetOccupationIds.size() > MAX_TARGET_OCCUPATIONS) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TARGET_OCCUPATION",
+                    "Chỉ được chọn tối đa " + MAX_TARGET_OCCUPATIONS + " nghề mục tiêu.");
+        }
+        validateTargetOccupationsExist(targetOccupationIds);
+
         User owner = lockOwner(userId);
         CandidateProfile profile = profiles.findByUserId(userId)
                 .orElseGet(() -> new CandidateProfile(owner));
-        profile.setHeadline(request.headline());
+        profile.setHeadline(mapper.trimToNull(request.headline()));
         profile.setYearsOfExperience(Objects.requireNonNullElse(request.yearsOfExperience(), BigDecimal.ZERO));
         profile.setExpectedSalaryMin(min);
         profile.setExpectedSalaryMax(max);
-        profile.setPreferredLocation(request.preferredLocation());
+        profile.setSalaryCurrency(salaryCurrency);
+        profile.setSalaryPeriod(salaryPeriod);
+        profile.setPreferredLocation(preferredLocation);
+        profile.setPreferredProvinceCode(preferredProvinceCode);
         profile.setPreferredWorkMode(Objects.requireNonNullElse(request.workMode(), CandidateProfile.WORK_MODE_HYBRID));
-        profile.setTargetIndustry(request.targetIndustry());
-        return toProfileResponse(profiles.saveAndFlush(profile));
+        profile.setTargetIndustry(mapper.trimToNull(request.targetIndustry()));
+
+        profile.getPreferredWards().clear();
+        profile.getPreferredWards().addAll(preferredWards);
+        profile.getTargetOccupationIds().clear();
+        profile.getTargetOccupationIds().addAll(targetOccupationIds);
+
+        CandidateProfile saved = profiles.saveAndFlush(profile);
+        return mapper.toProfileResponse(saved, userSkills.countByUserId(userId));
     }
 
     public List<SkillResponse> getSkills(Long userId) {
-        return userSkills.findByUserId(userId).stream().map(this::toSkillResponse).toList();
+        return userSkills.findByUserId(userId).stream().map(mapper::toSkillResponse).toList();
     }
 
     @Transactional
@@ -118,13 +162,54 @@ public class ProfileService {
         if (request.yearsExperience() != null) {
             skill.setYearsOfExperience(request.yearsExperience());
         }
-        return toSkillResponse(skill);
+        return mapper.toSkillResponse(skill);
     }
 
     @Transactional
     public void deleteSkill(Long userId, Long skillId) {
         lockOwner(userId);
         userSkills.delete(findOwnedSkill(userId, skillId));
+    }
+
+    private String resolveSalaryCurrency(String rawCurrency) {
+        String currency = mapper.trimToNull(rawCurrency);
+        if (currency == null) {
+            return CandidateProfile.SALARY_CURRENCY_VND;
+        }
+        if (!SALARY_CURRENCIES.contains(currency)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SALARY_CURRENCY",
+                    "Đơn vị tiền tệ phải là VND hoặc USD.");
+        }
+        return currency;
+    }
+
+    private String resolveSalaryPeriod(String rawPeriod) {
+        String period = mapper.trimToNull(rawPeriod);
+        if (period == null) {
+            return CandidateProfile.SALARY_PERIOD_MONTH;
+        }
+        if (!SALARY_PERIODS.contains(period)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SALARY_PERIOD",
+                    "Kỳ lương phải là MONTH hoặc YEAR.");
+        }
+        return period;
+    }
+
+    private void validateTargetOccupationsExist(Set<Long> targetOccupationIds) {
+        if (targetOccupationIds.isEmpty()) {
+            return;
+        }
+        for (Long id : targetOccupationIds) {
+            if (id <= 0) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TARGET_OCCUPATION",
+                        "Mã nghề mục tiêu phải là số nguyên dương.");
+            }
+        }
+        int existingCount = occupations.findAllById(targetOccupationIds).size();
+        if (existingCount != targetOccupationIds.size()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TARGET_OCCUPATION",
+                    "Một hoặc nhiều nghề mục tiêu không tồn tại trong danh mục.");
+        }
     }
 
     private User lockOwner(Long userId) {
@@ -197,20 +282,5 @@ public class ProfileService {
             }
         }
         return false;
-    }
-
-    private ProfileResponse toProfileResponse(CandidateProfile profile) {
-        Long userId = profile.getUser().getId();
-        return new ProfileResponse(profile.getId(), userId, profile.getHeadline(), profile.getYearsOfExperience(),
-                profile.getExpectedSalaryMin(), profile.getExpectedSalaryMax(), profile.getPreferredLocation(),
-                profile.getPreferredWorkMode(), profile.getTargetIndustry(), userSkills.countByUserId(userId),
-                profile.getUpdatedAt().toInstant());
-    }
-
-    private SkillResponse toSkillResponse(UserSkill userSkill) {
-        Skill skill = userSkill.getSkill();
-        String categoryName = skill.getCategory() == null ? null : skill.getCategory().getName();
-        return new SkillResponse(skill.getId(), skill.getCode(), skill.getName(), categoryName,
-                userSkill.getProficiencyLevel(), userSkill.getYearsOfExperience(), userSkill.getVerified());
     }
 }

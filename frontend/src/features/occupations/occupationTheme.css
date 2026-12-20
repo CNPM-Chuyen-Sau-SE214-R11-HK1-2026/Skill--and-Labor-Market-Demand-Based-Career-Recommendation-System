@@ -1,24 +1,55 @@
 .occ-theme {
-  --occ-surface: #f6f8fe;
-  --occ-card: #ffffff;
-  --occ-container: #e9effb;
+  --occ-surface: var(--color-bg);
+  --occ-card: var(--color-surface);
+  --occ-container: var(--color-bg-alt);
   --occ-tonal-surface: var(--color-primary-light);
   --occ-primary: var(--color-primary);
   --occ-primary-hover: var(--color-primary-hover);
-  --occ-primary-container: #d9e7ff;
-  --occ-secondary-container: #e0eaff;
-  --occ-rose: #f4e7e5;
-  --occ-rose-ink: #773f42;
-  --occ-ink: #16233a;
-  --occ-muted: #4b5b74;
-  --occ-outline: #ccd8ea;
-  --occ-secondary: #496d9e;
-  --occ-shadow: #162c551c;
-  --occ-focus: var(--occ-primary);
+  --occ-primary-fill: var(--color-primary-fill);
+  --occ-primary-fill-hover: var(--color-primary-fill-hover);
+  --occ-on-primary-fill: var(--color-on-primary-fill);
+  --occ-primary-ink: var(--color-info-text);
+  --occ-on-primary: var(--color-on-primary);
+  --occ-primary-container: var(--color-primary-tint);
+  --occ-secondary-container: var(--color-primary-light);
+  --occ-rose: var(--color-error-bg);
+  --occ-rose-ink: var(--color-error-text);
+  --occ-ink: var(--color-text-main);
+  --occ-muted: var(--color-text-muted);
+  --occ-outline: var(--color-border);
+  --occ-outline-strong: var(--color-border-strong);
+  --occ-secondary: var(--color-secondary);
+  --occ-shadow: var(--shadow-md);
+  --occ-focus: var(--color-primary);
   min-height: 65vh;
   color: var(--occ-ink);
   background: var(--occ-surface);
-  font-family: Roboto, var(--font-sans);
+  font-family: var(--font-sans);
+}
+
+[data-theme='dark'][data-candidate-theme] .occ-theme {
+  --occ-surface: var(--color-bg);
+  --occ-card: var(--color-surface);
+  --occ-container: var(--color-bg-alt);
+  --occ-tonal-surface: var(--color-primary-light);
+  --occ-primary: var(--color-primary);
+  --occ-primary-hover: var(--color-primary-hover);
+  --occ-primary-fill: var(--color-primary-fill);
+  --occ-primary-fill-hover: var(--color-primary-fill-hover);
+  --occ-on-primary-fill: var(--color-on-primary-fill);
+  --occ-primary-ink: var(--color-info-text);
+  --occ-on-primary: var(--color-on-primary);
+  --occ-primary-container: var(--color-primary-tint);
+  --occ-secondary-container: var(--color-badge-neutral-bg);
+  --occ-rose: var(--color-error-bg);
+  --occ-rose-ink: var(--color-error-text);
+  --occ-ink: var(--color-text-main);
+  --occ-muted: var(--color-text-muted);
+  --occ-outline: var(--color-border);
+  --occ-outline-strong: var(--color-border-strong);
+  --occ-secondary: var(--color-secondary);
+  --occ-shadow: var(--shadow-md);
+  --occ-focus: var(--color-primary);
 }
 
 .occ-theme :is(a, button, input, select):focus-visible {

@@ -29,6 +29,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class RecommendationServiceImpl implements RecommendationService {
   private static final Logger LOG = LoggerFactory.getLogger(RecommendationServiceImpl.class);
   private static final String FORMULA = "0.6 * SkillMatch + 0.3 * DemandScore + 0.1 * PrefMatch";
+  private static final String SNAPSHOT_FIELD_LIMIT = "limit";
+  private static final String SNAPSHOT_FIELD_USER_SKILL_IDS = "userSkillIds";
+  private static final String SNAPSHOT_FIELD_TOP_RECOMMENDATIONS = "topRecommendations";
+  private static final String SNAPSHOT_FIELD_RANK = "rank";
+  private static final String SNAPSHOT_FIELD_OCCUPATION_ID = "occupationId";
+  private static final String SNAPSHOT_FIELD_FINAL_SCORE = "finalScore";
   private static final int MAX_HISTORY_PAGE_SIZE = 100;
   private static final Sort HISTORY_SORT =
       Sort.by(Sort.Order.desc("recommendationDate"), Sort.Order.desc("id"));
@@ -154,25 +160,31 @@ public class RecommendationServiceImpl implements RecommendationService {
 
   private void saveLog(
       Long userId, int limit, List<UserSkill> mine, List<RecommendationEngine.Ranked> ranked) {
+    Optional<RecommendationLog> latestLog =
+        logs.findFirstByUserIdOrderByRecommendationDateDescIdDesc(userId);
+    if (latestLog.isPresent() && isSameSnapshot(latestLog.get(), limit, mine, ranked)) {
+      return;
+    }
     var first = ranked.get(0);
     int matched = (int) matchedRequiredSkills(mine, first.skills());
     int requiredCount = requiredSkills(first.skills()).size();
     Map<String, Object> snapshot = new LinkedHashMap<>();
-    snapshot.put("limit", limit);
-    snapshot.put("userSkillIds", mine.stream().map(s -> s.getSkill().getId()).toList());
+    snapshot.put(SNAPSHOT_FIELD_LIMIT, limit);
     snapshot.put(
-        "topRecommendations",
-        ranked.stream()
-            .map(
-                r ->
-                    Map.of(
-                        "rank",
-                        ranked.indexOf(r) + 1,
-                        "occupationId",
-                        r.occupation().getId(),
-                        "finalScore",
-                        RecommendationEngine.round1(r.score().finalScore())))
-            .toList());
+        SNAPSHOT_FIELD_USER_SKILL_IDS, mine.stream().map(s -> s.getSkill().getId()).toList());
+    List<Map<String, Object>> topRecommendations = new ArrayList<>(ranked.size());
+    for (int i = 0; i < ranked.size(); i++) {
+      var r = ranked.get(i);
+      topRecommendations.add(
+          Map.of(
+              SNAPSHOT_FIELD_RANK,
+              i + 1,
+              SNAPSHOT_FIELD_OCCUPATION_ID,
+              r.occupation().getId(),
+              SNAPSHOT_FIELD_FINAL_SCORE,
+              RecommendationEngine.round1(r.score().finalScore())));
+    }
+    snapshot.put(SNAPSHOT_FIELD_TOP_RECOMMENDATIONS, topRecommendations);
     try {
       logs.save(
           new RecommendationLog(
@@ -185,6 +197,65 @@ public class RecommendationServiceImpl implements RecommendationService {
     } catch (JsonProcessingException e) {
       throw new IllegalStateException("Could not serialize recommendation audit snapshot", e);
     }
+  }
+
+  private boolean isSameSnapshot(
+      RecommendationLog latestLog,
+      int limit,
+      List<UserSkill> mine,
+      List<RecommendationEngine.Ranked> ranked) {
+    JsonNode previous = parseSnapshot(latestLog.getId(), latestLog.getInputSnapshotJson());
+    if (previous == null || !previous.isObject()) {
+      return false;
+    }
+    JsonNode limitNode = previous.get(SNAPSHOT_FIELD_LIMIT);
+    if (limitNode == null || !limitNode.canConvertToInt() || limitNode.asInt() != limit) {
+      return false;
+    }
+    JsonNode skillIdsNode = previous.get(SNAPSHOT_FIELD_USER_SKILL_IDS);
+    if (skillIdsNode == null || !skillIdsNode.isArray()) {
+      return false;
+    }
+    Set<Long> previousSkillIds = new HashSet<>();
+    for (JsonNode idNode : skillIdsNode) {
+      if (idNode == null || !idNode.canConvertToLong()) {
+        return false;
+      }
+      previousSkillIds.add(idNode.asLong());
+    }
+    Set<Long> currentSkillIds =
+        mine.stream().map(s -> s.getSkill().getId()).collect(Collectors.toSet());
+    if (!previousSkillIds.equals(currentSkillIds)) {
+      return false;
+    }
+    JsonNode topNode = previous.get(SNAPSHOT_FIELD_TOP_RECOMMENDATIONS);
+    if (topNode == null || !topNode.isArray() || topNode.size() != ranked.size()) {
+      return false;
+    }
+    for (int i = 0; i < ranked.size(); i++) {
+      JsonNode entry = topNode.get(i);
+      if (entry == null || !entry.isObject()) {
+        return false;
+      }
+      JsonNode occupationIdNode = entry.get(SNAPSHOT_FIELD_OCCUPATION_ID);
+      JsonNode finalScoreNode = entry.get(SNAPSHOT_FIELD_FINAL_SCORE);
+      if (occupationIdNode == null
+          || !occupationIdNode.canConvertToLong()
+          || finalScoreNode == null
+          || !finalScoreNode.isNumber()) {
+        return false;
+      }
+      RecommendationEngine.Ranked current = ranked.get(i);
+      if (occupationIdNode.asLong() != current.occupation().getId()) {
+        return false;
+      }
+      double currentFinalScore = RecommendationEngine.round1(current.score().finalScore());
+      if (!Double.isFinite(finalScoreNode.asDouble())
+          || BigDecimal.valueOf(currentFinalScore).compareTo(finalScoreNode.decimalValue()) != 0) {
+        return false;
+      }
+    }
+    return true;
   }
 
   @Override

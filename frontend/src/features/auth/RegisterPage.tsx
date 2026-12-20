@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../hooks/useAuth';
 import { Input } from '../../components/common/Input';
@@ -20,6 +20,16 @@ export const RegisterPage: React.FC = () => {
 
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,8 +68,8 @@ export const RegisterPage: React.FC = () => {
       });
 
       setSuccessMessage('Đăng ký tài khoản thành công! Đang chuyển đến trang đăng nhập...');
-      setTimeout(() => {
-        navigate('/login');
+      redirectTimerRef.current = window.setTimeout(() => {
+        navigate('/login', { state: location.state });
       }, 1500);
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
@@ -97,10 +107,6 @@ export const RegisterPage: React.FC = () => {
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
             Đăng ký nhanh chỉ trong 30 giây (vai trò Ứng viên)
-          </li>
-          <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
-            Bảo mật phiên đăng nhập với JWT Bearer Token
           </li>
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
@@ -185,7 +191,7 @@ export const RegisterPage: React.FC = () => {
           <div className={styles.authFooter}>
             <p>
               Đã có tài khoản?{' '}
-              <Link to="/login" className={styles.link}>
+              <Link to="/login" state={location.state} className={styles.link}>
                 Đăng nhập
               </Link>
             </p>

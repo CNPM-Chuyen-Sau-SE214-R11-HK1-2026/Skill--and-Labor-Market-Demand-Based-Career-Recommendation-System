@@ -1,6 +1,15 @@
 .control { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; min-width: 0; }
 .feedback { font-size: .85rem; overflow-wrap: anywhere; max-width: 28rem; }
-.error { color: #b91c1c; }
+.error { color: var(--color-error-text); }
+.savedOutlineBtn {
+  background-color: var(--color-primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.savedOutlineBtn:hover:not(:disabled) {
+  background-color: var(--color-primary-tint);
+}
 .iconControl { display: flex; flex-direction: column; align-items: flex-end; gap: .25rem; flex: none; }
 .iconBtn {
   width: 42px;
@@ -37,8 +46,8 @@
   fill: currentColor;
 }
 .iconBtnError {
-  border-color: var(--color-error, #dc2626);
-  color: var(--color-error, #dc2626);
+  border-color: var(--color-error);
+  color: var(--color-error);
 }
 .iconBtn:disabled {
   opacity: 0.6;

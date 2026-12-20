@@ -34,7 +34,7 @@ spring:
     baseline-version: 0
     locations: classpath:db/migration
 
-# CORS Configuration
+# CORS & Currency Configuration
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173}
@@ -42,6 +42,8 @@ app:
     allowed-headers: "*"
     allow-credentials: true
     max-age: 3600
+  currency:
+    usd-to-vnd: ${APP_CURRENCY_USD_TO_VND:26000}
 
 # JWT Configuration placeholders
 security:

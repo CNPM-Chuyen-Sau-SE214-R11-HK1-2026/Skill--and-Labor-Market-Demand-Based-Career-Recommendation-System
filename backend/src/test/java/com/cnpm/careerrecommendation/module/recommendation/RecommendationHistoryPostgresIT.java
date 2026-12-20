@@ -342,6 +342,37 @@ class RecommendationHistoryPostgresIT {
         .isEqualTo(topOccupationId);
   }
 
+  @Test
+  void deduplicatesIdenticalRecommendationRunsAndLogsAgainWhenSkillsChange() throws Exception {
+    // F5: consecutive calls with identical limit, skill set, and ranked output must reuse the latest log.
+    Skill javaSkill = skills.findByCode("SK-JAVA").orElseThrow();
+    Skill sqlSkill = skills.findByCode("SK-SQL").orElseThrow();
+    userSkills.save(new UserSkill(candidateA, javaSkill, "ADVANCED", new BigDecimal("2.0")));
+
+    HttpResponse<String> firstRun = get(RECOMMENDATIONS_PATH + "?limit=5", candidateA);
+    HttpResponse<String> secondRun = get(RECOMMENDATIONS_PATH + "?limit=5", candidateA);
+    assertThat(firstRun.statusCode()).isEqualTo(200);
+    assertThat(secondRun.statusCode()).isEqualTo(200);
+    assertThat(mapper.readTree(secondRun.body())).isEqualTo(mapper.readTree(firstRun.body()));
+
+    HttpResponse<String> historyAfterRepeat = get(HISTORY_PATH + "?page=0&size=10", candidateA);
+    assertThat(historyAfterRepeat.statusCode()).isEqualTo(200);
+    assertThat(mapper.readTree(historyAfterRepeat.body()).path("totalElements").asLong())
+        .isEqualTo(1L);
+
+    // Changing candidate skills changes the input snapshot and must persist a new history entry.
+    userSkills.save(new UserSkill(candidateA, sqlSkill, "INTERMEDIATE", new BigDecimal("1.0")));
+    HttpResponse<String> runAfterSkillChange = get(RECOMMENDATIONS_PATH + "?limit=5", candidateA);
+    assertThat(runAfterSkillChange.statusCode()).isEqualTo(200);
+
+    HttpResponse<String> historyAfterSkillChange = get(HISTORY_PATH + "?page=0&size=10", candidateA);
+    assertThat(historyAfterSkillChange.statusCode()).isEqualTo(200);
+    JsonNode historyBody = mapper.readTree(historyAfterSkillChange.body());
+    assertThat(historyBody.path("totalElements").asLong()).isEqualTo(2L);
+    assertThat(historyBody.path("content").get(0).path("inputSnapshot").path("userSkillIds"))
+        .hasSize(2);
+  }
+
   private RecommendationLog saveLog(
       User owner,
       Occupation occupation,

@@ -1,5 +1,9 @@
-import { useComparisonSelection } from '../components/ComparisonSelection';
-import { useEffect, useMemo, useState } from 'react';
+import {
+  areSameIdLists,
+  resolveComparisonIds,
+  useComparisonSelection,
+} from '../components/ComparisonSelection';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert } from '../../../components/common/Alert';
@@ -21,91 +25,30 @@ import type {
   MatchedSkillItem,
   MissingSkillItem,
 } from '../types/recommendation.types';
+import {
+  formatInteger,
+  formatPercent,
+  formatScore,
+  formatVnd,
+  formatVndRange,
+} from '../../../utils/formatters';
+import {
+  formatImportanceLabel,
+  formatPriorityLabel,
+  formatProficiencyLabel,
+  formatRegionLabel,
+  formatRelevanceLabel,
+  getPriorityTone,
+} from '../../../utils/labels';
+import '../../occupations/occupationTheme.css';
+import '../../occupations/occupations.css';
 import styles from '../../../layouts/CandidateTools.module.css';
-
-const numberFormatter = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
-
-function formatScore(value: number): string {
-  if (!Number.isFinite(value)) return '0';
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
-}
-
-function formatWeight(weight: number | null | undefined): string | null {
-  if (typeof weight !== 'number' || !Number.isFinite(weight)) return null;
-  return weight.toFixed(2);
-}
-
-/** Nullable salary stays "Chưa có dữ liệu"; never substitute 0, never assert a pay period. */
-function formatSalary(value: number | null | undefined, currency: string): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return 'Chưa có dữ liệu';
-  return `${numberFormatter.format(value)} ${currency}`;
-}
+import compareStyles from './CompareOccupationsPage.module.css';
 
 function formatSnapshotDate(value: string): string {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
   return parsed.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-}
-
-function priorityTone(priority: string): 'danger' | 'warning' | 'info' | 'neutral' {
-  switch (priority.toUpperCase()) {
-    case 'CRITICAL':
-    case 'HIGH':
-      return 'danger';
-    case 'MEDIUM':
-      return 'warning';
-    case 'LOW':
-      return 'info';
-    default:
-      return 'neutral';
-  }
-}
-
-function formatPriorityLabel(priority: string): string {
-  switch (priority.toUpperCase()) {
-    case 'CRITICAL':
-      return 'Ưu tiên rất cao';
-    case 'HIGH':
-      return 'Ưu tiên cao';
-    case 'MEDIUM':
-      return 'Ưu tiên trung bình';
-    case 'LOW':
-      return 'Ưu tiên thấp';
-    default:
-      return `Ưu tiên: ${priority}`;
-  }
-}
-
-function formatImportanceLabel(importance: string): string {
-  switch (importance.toUpperCase()) {
-    case 'HIGH':
-      return 'Quan trọng: Cao';
-    case 'MEDIUM':
-      return 'Quan trọng: Trung bình';
-    case 'LOW':
-      return 'Quan trọng: Thấp';
-    case 'ESSENTIAL':
-      return 'Cốt lõi';
-    case 'OPTIONAL':
-      return 'Bổ trợ';
-    default:
-      return importance;
-  }
-}
-
-function formatProficiencyLabel(level: string): string {
-  switch (level.toUpperCase()) {
-    case 'BEGINNER':
-      return 'Trình độ: Cơ bản';
-    case 'INTERMEDIATE':
-      return 'Trình độ: Trung cấp';
-    case 'ADVANCED':
-      return 'Trình độ: Nâng cao';
-    case 'EXPERT':
-      return 'Trình độ: Chuyên gia';
-    default:
-      return `Trình độ: ${level}`;
-  }
 }
 
 function MatchedSkillList({ skills }: { skills: MatchedSkillItem[] }) {
@@ -115,14 +58,14 @@ function MatchedSkillList({ skills }: { skills: MatchedSkillItem[] }) {
   return (
     <ul className={styles.skillList}>
       {skills.map(skill => {
-        const weight = formatWeight(skill.importanceWeight);
+        const relevance = formatRelevanceLabel(skill.importanceWeight);
         return (
           <li key={skill.skillId}>
             <span className={styles.skillName}>{skill.name}</span>
             <span className={styles.skillBadges}>
               {skill.userProficiency && <Badge tone="success">{formatProficiencyLabel(skill.userProficiency)}</Badge>}
               {skill.requiredImportance && <Badge tone="info">{formatImportanceLabel(skill.requiredImportance)}</Badge>}
-              {weight !== null && <Badge tone="neutral">Trọng số {weight}</Badge>}
+              {relevance && <Badge tone="neutral">{relevance}</Badge>}
             </span>
           </li>
         );
@@ -138,14 +81,14 @@ function MissingSkillList({ skills }: { skills: MissingSkillItem[] }) {
   return (
     <ul className={styles.skillList}>
       {skills.map(skill => {
-        const weight = formatWeight(skill.importanceWeight);
+        const relevance = formatRelevanceLabel(skill.importanceWeight);
         return (
           <li key={skill.skillId}>
             <span className={styles.skillName}>{skill.name}</span>
             <span className={styles.skillBadges}>
-              {skill.priority && <Badge tone={priorityTone(skill.priority)}>{formatPriorityLabel(skill.priority)}</Badge>}
+              {skill.priority && <Badge tone={getPriorityTone(skill.priority)}>{formatPriorityLabel(skill.priority)}</Badge>}
               {skill.requiredImportance && <Badge tone="info">{formatImportanceLabel(skill.requiredImportance)}</Badge>}
-              {weight !== null && <Badge tone="neutral">Trọng số {weight}</Badge>}
+              {relevance && <Badge tone="neutral">{relevance}</Badge>}
             </span>
           </li>
         );
@@ -194,7 +137,7 @@ function ComparisonTable({ items }: { items: CareerComparisonItem[] }) {
           <tr>
             <th scope="row">
               Tỷ lệ khớp kỹ năng
-              <span className={styles.muted}>Khớp kỹ năng có trọng số, không phải điểm tổng hợp</span>
+              <span className={styles.muted}>Tỷ lệ khớp kỹ năng, không phải điểm tổng hợp</span>
             </th>
             {items.map(item => (
               <td key={item.occupationId}>
@@ -220,9 +163,6 @@ function ComparisonTable({ items }: { items: CareerComparisonItem[] }) {
                     <dd>{formatScore(item.scoreBreakdown.preferenceMatchPct)}%</dd>
                   </div>
                 </dl>
-                {item.scoreBreakdown.formula && (
-                  <p className={styles.muted}>Công thức: {item.scoreBreakdown.formula}</p>
-                )}
               </td>
             ))}
           </tr>
@@ -261,7 +201,7 @@ function ComparisonTable({ items }: { items: CareerComparisonItem[] }) {
                   <dl className={styles.metricList}>
                     <div>
                       <dt>Khu vực</dt>
-                      <dd>{item.lmi.region}</dd>
+                      <dd>{formatRegionLabel(item.lmi.region)}</dd>
                     </div>
                     <div>
                       <dt>Điểm nhu cầu</dt>
@@ -269,11 +209,11 @@ function ComparisonTable({ items }: { items: CareerComparisonItem[] }) {
                     </div>
                     <div>
                       <dt>Tăng trưởng</dt>
-                      <dd>{item.lmi.growthRatePct === null ? 'Chưa có dữ liệu' : `${formatScore(item.lmi.growthRatePct)}%`}</dd>
+                      <dd>{item.lmi.growthRatePct === null ? 'Chưa có dữ liệu' : formatPercent(item.lmi.growthRatePct)}</dd>
                     </div>
                     <div>
                       <dt>Vị trí đang tuyển</dt>
-                      <dd>{item.lmi.openJobPostingsCount === null ? 'Chưa có dữ liệu' : numberFormatter.format(item.lmi.openJobPostingsCount)}</dd>
+                      <dd>{formatInteger(item.lmi.openJobPostingsCount, 'Chưa có dữ liệu')}</dd>
                     </div>
                     <div>
                       <dt>Cập nhật</dt>
@@ -298,11 +238,11 @@ function ComparisonTable({ items }: { items: CareerComparisonItem[] }) {
                 <dl className={styles.metricList}>
                   <div>
                     <dt>Mức khởi điểm</dt>
-                    <dd>{formatSalary(item.salary.entry, item.salary.currency)}</dd>
+                    <dd>{formatVnd(item.salary.entry, item.salary.currency, 'Chưa có dữ liệu')}</dd>
                   </div>
                   <div>
                     <dt>Mức tầm trung</dt>
-                    <dd>{formatSalary(item.salary.mid, item.salary.currency)}</dd>
+                    <dd>{formatVnd(item.salary.mid, item.salary.currency, 'Chưa có dữ liệu')}</dd>
                   </div>
                 </dl>
               </td>
@@ -334,13 +274,34 @@ function ComparisonTable({ items }: { items: CareerComparisonItem[] }) {
 export default function CompareOccupationsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const selection = params.get('ids') ?? '';
-  const ids = useMemo(() => {
-    const unique = [...new Set(selection.split(',').map(parseOccupationId).filter((id): id is number => id !== null))];
-    return unique.slice(0, COMPARE_MAX_OCCUPATIONS);
-  }, [selection]);
-  const { setIds } = useComparisonSelection();
-  useEffect(() => { setIds(ids); }, [ids, setIds]);
+  const rawIdsParam = params.get('ids');
+  const selection = rawIdsParam ?? '';
+  const hasUrlIdsParam = rawIdsParam !== null && selection.trim() !== '';
+  const { ids: contextIds, setIds: setContextIds } = useComparisonSelection();
+  const prevHasUrlIdsRef = useRef<boolean>(hasUrlIdsParam);
+  const allowContextFallback = !hasUrlIdsParam && !prevHasUrlIdsRef.current;
+
+  const ids = useMemo(
+    () =>
+      resolveComparisonIds(
+        rawIdsParam,
+        contextIds,
+        parseOccupationId,
+        COMPARE_MAX_OCCUPATIONS,
+        allowContextFallback
+      ).ids,
+    [rawIdsParam, contextIds, allowContextFallback]
+  );
+
+  useEffect(() => {
+    prevHasUrlIdsRef.current = hasUrlIdsParam;
+  }, [hasUrlIdsParam]);
+
+  useEffect(() => {
+    if (!areSameIdLists(contextIds, ids)) {
+      setContextIds(ids);
+    }
+  }, [contextIds, ids, setContextIds]);
   const [names, setNames] = useState<Record<number, string>>({});
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
@@ -351,6 +312,7 @@ export default function CompareOccupationsPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectionError, setSelectionError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
+  const resultsRef = useRef<HTMLElement>(null);
 
   const {
     comparison,
@@ -381,7 +343,7 @@ export default function CompareOccupationsPage() {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    void getOccupations({ query: submittedQuery, page, size: 6 }, controller.signal).then(result => {
+    void getOccupations({ query: submittedQuery, page, size: 9 }, controller.signal).then(result => {
       if (!controller.signal.aborted) {
         setItems(result.content);
         setTotalPages(result.totalPages);
@@ -407,12 +369,15 @@ export default function CompareOccupationsPage() {
     return () => controller.abort();
   }, [ids]);
 
-  const updateSelection = (next: number[]) => setParams(previous => {
-    const updated = new URLSearchParams(previous);
-    if (next.length) updated.set('ids', next.join(','));
-    else updated.delete('ids');
-    return updated;
-  });
+  const updateSelection = (next: number[]) => {
+    setContextIds(next);
+    setParams(previous => {
+      const updated = new URLSearchParams(previous);
+      if (next.length) updated.set('ids', next.join(','));
+      else updated.delete('ids');
+      return updated;
+    });
+  };
 
   const toggleSelection = (item: OccupationSummary) => {
     setNames(previous => ({ ...previous, [item.id]: item.title }));
@@ -433,118 +398,236 @@ export default function CompareOccupationsPage() {
   const isSelectionComplete = ids.length >= COMPARE_MIN_OCCUPATIONS && ids.length <= COMPARE_MAX_OCCUPATIONS;
   const isAtLimit = ids.length >= COMPARE_MAX_OCCUPATIONS;
 
+  const handleCompareAction = () => {
+    if (!isSelectionComplete) return;
+    if (resultsRef.current) {
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      resultsRef.current.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
+    if (!isComparing) {
+      reloadComparison();
+    }
+  };
+
   return <div className={`container ${styles.page}`}>
-    <header className={styles.panel}>
+    <header className={compareStyles.headerBlock}>
       <h1>So sánh nghề nghiệp</h1>
-      <p className={styles.muted}>
+      <p>
         Chọn từ {COMPARE_MIN_OCCUPATIONS} đến {COMPARE_MAX_OCCUPATIONS} nghề để so sánh điểm tổng hợp, kỹ năng khớp/thiếu, chỉ số thị trường và mức lương tham khảo.
       </p>
-      <div className={styles.actions}>
-        <Link to="/recommendations">Gợi ý nghề nghiệp</Link>
-        <Link to="/profile/saved">Nghề đã lưu</Link>
-      </div>
     </header>
 
-    <section className={styles.panel} aria-label="Nghề đã chọn">
-      <div className={styles.row}>
-        <h2>Nghề đã chọn ({ids.length}/{COMPARE_MAX_OCCUPATIONS})</h2>
-        <Button type="button" disabled={!isSelectionComplete || isComparing} onClick={reloadComparison}>
-          So sánh chi tiết
-        </Button>
+    <section className={compareStyles.selectionBar} aria-label="Nghề đã chọn">
+      <div className={compareStyles.selectionBarRow}>
+        <h2 className={compareStyles.selectionTitle}>
+          Nghề đã chọn ({ids.length}/{COMPARE_MAX_OCCUPATIONS})
+        </h2>
+        {ids.length > 0 && (
+          <ul className={compareStyles.chipList}>
+            {ids.map(id => {
+              const title = names[id] ?? `Nghề #${id}`;
+              return (
+                <li key={id} className={compareStyles.chip}>
+                  <Link to={`/occupations/${id}`} className={compareStyles.chipLink} title={title}>
+                    {title}
+                  </Link>
+                  <button
+                    type="button"
+                    className={compareStyles.chipRemove}
+                    aria-label={`Bỏ chọn ${title}`}
+                    title={`Bỏ chọn ${title}`}
+                    onClick={() => updateSelection(ids.filter(value => value !== id))}
+                  >
+                    ×
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className={compareStyles.barActions}>
+          {!isSelectionComplete ? (
+            <Button
+              type="button"
+              variant="outline"
+              className={compareStyles.barActionBtn}
+              disabled
+              title={`Cần chọn tối thiểu ${COMPARE_MIN_OCCUPATIONS} nghề để so sánh chi tiết`}
+            >
+              So sánh chi tiết
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="primary"
+              className={compareStyles.barActionBtn}
+              disabled={isComparing}
+              onClick={handleCompareAction}
+            >
+              {isComparing ? 'Đang so sánh...' : 'So sánh chi tiết'}
+            </Button>
+          )}
+        </div>
       </div>
-      {ids.length === 0 ? (
-        <p className={styles.muted}>
-          Chọn tối thiểu {COMPARE_MIN_OCCUPATIONS} nghề (tối đa {COMPARE_MAX_OCCUPATIONS} nghề) từ danh mục bên dưới để bắt đầu so sánh.
+      {!isSelectionComplete && (
+        <p className={compareStyles.selectionHint}>
+          {ids.length === 0
+            ? `Chọn tối thiểu ${COMPARE_MIN_OCCUPATIONS} nghề (tối đa ${COMPARE_MAX_OCCUPATIONS} nghề) từ danh mục bên dưới để bắt đầu so sánh.`
+            : `Đã chọn ${ids.length} nghề. Cần thêm ít nhất ${COMPARE_MIN_OCCUPATIONS - ids.length} nghề nữa (tối đa ${COMPARE_MAX_OCCUPATIONS} nghề) để mở bảng so sánh chi tiết.`}
         </p>
-      ) : !isSelectionComplete ? (
-        <p className={styles.muted}>
-          Đã chọn {ids.length} nghề. Cần thêm ít nhất {COMPARE_MIN_OCCUPATIONS - ids.length} nghề nữa (tối đa {COMPARE_MAX_OCCUPATIONS} nghề) để mở chức năng so sánh.
-        </p>
-      ) : isAtLimit ? (
-        <p className={styles.muted}>
-          Đã đạt giới hạn {COMPARE_MAX_OCCUPATIONS} nghề so sánh. Bỏ chọn một nghề nếu muốn đổi sang nghề khác.
-        </p>
-      ) : (
-        <p className={styles.muted}>Đã chọn {ids.length} nghề. Kết quả so sánh được cập nhật tự động bên dưới.</p>
       )}
       {selectionError && <Alert type="error" message={selectionError} />}
-      {ids.length > 0 && <ul className={styles.selection}>
-        {ids.map(id => <li key={id}>
-          <Link to={`/occupations/${id}`}>{names[id] ?? `Nghề #${id}`}</Link>
-          <Button variant="outline" aria-label={`Bỏ chọn ${names[id] ?? `nghề ${id}`}`} onClick={() => updateSelection(ids.filter(value => value !== id))}>Bỏ chọn</Button>
-        </li>)}
-      </ul>}
     </section>
 
-    {isSelectionComplete && <section className={styles.panel} aria-label="Kết quả so sánh nghề nghiệp">
-      <h2>Kết quả so sánh</h2>
-      {isComparing ? <LoadingSpinner text="Đang tải kết quả so sánh..." />
-        : isNoSkillsError ? <>
-          <Alert type="warning" message={noSkillsMessage ?? 'Bạn chưa khai báo kỹ năng nào trong hồ sơ cá nhân.'} />
-          <p className={styles.muted}>
-            Hệ thống cần ít nhất một kỹ năng trong hồ sơ để đối sánh với các nghề đã chọn. Hãy khai báo kỹ năng rồi quay lại đây.
-          </p>
-          <div className={styles.actions}>
-            <Button type="button" onClick={() => navigate('/profile')}>Khai báo kỹ năng trong hồ sơ</Button>
-            <Button type="button" variant="outline" onClick={reloadComparison}>Thử lại</Button>
-          </div>
-        </>
-        : isNotFound ? <>
-          <Alert type="error" message={notFoundMessage ?? 'Một hoặc các nghề đã chọn không tồn tại hoặc đã bị gỡ khỏi danh mục.'} />
-          <p className={styles.muted}>
-            Hãy bỏ chọn nghề không tồn tại trong mục "Nghề đã chọn" ở phía trên; kết quả so sánh sẽ tự tải lại khi danh sách còn {COMPARE_MIN_OCCUPATIONS}–{COMPARE_MAX_OCCUPATIONS} nghề hợp lệ.
-          </p>
-        </>
-        : isInvalidParameter ? <>
-          <Alert type="error" message={invalidParameterMessage ?? 'Danh sách nghề so sánh không hợp lệ.'} />
-          <p className={styles.muted}>
-            Danh sách phải gồm {COMPARE_MIN_OCCUPATIONS} đến {COMPARE_MAX_OCCUPATIONS} nghề không trùng nhau. Hãy điều chỉnh lại lựa chọn ở mục "Nghề đã chọn".
-          </p>
-        </>
-        : compareError ? <>
-          <Alert type="error" message={compareError} />
-          <div className={styles.actions}>
-            <Button type="button" variant="outline" onClick={reloadComparison}>Thử lại</Button>
-          </div>
-        </>
-        : comparison ? <ComparisonTable items={comparison} />
-        : null}
-    </section>}
+    {isSelectionComplete && (
+      <section
+        ref={resultsRef}
+        className={`${styles.panel} ${compareStyles.resultsSection}`}
+        aria-label="Kết quả so sánh nghề nghiệp"
+      >
+        <h2>Kết quả so sánh</h2>
+        {isComparing ? <LoadingSpinner text="Đang tải kết quả so sánh..." />
+          : isNoSkillsError ? <>
+            <Alert type="warning" message={noSkillsMessage ?? 'Bạn chưa khai báo kỹ năng nào trong hồ sơ cá nhân.'} />
+            <p className={styles.muted}>
+              Hệ thống cần ít nhất một kỹ năng trong hồ sơ để đối sánh với các nghề đã chọn. Hãy khai báo kỹ năng rồi quay lại đây.
+            </p>
+            <div className={styles.actions}>
+              <Button type="button" onClick={() => navigate('/profile')}>Khai báo kỹ năng trong hồ sơ</Button>
+              <Button type="button" variant="outline" onClick={reloadComparison}>Thử lại</Button>
+            </div>
+          </>
+          : isNotFound ? <>
+            <Alert type="error" message={notFoundMessage ?? 'Một hoặc các nghề đã chọn không tồn tại hoặc đã bị gỡ khỏi danh mục.'} />
+            <p className={styles.muted}>
+              Hãy bỏ chọn nghề không tồn tại trong mục "Nghề đã chọn" ở phía trên; kết quả so sánh sẽ tự tải lại khi danh sách còn {COMPARE_MIN_OCCUPATIONS}–{COMPARE_MAX_OCCUPATIONS} nghề hợp lệ.
+            </p>
+          </>
+          : isInvalidParameter ? <>
+            <Alert type="error" message={invalidParameterMessage ?? 'Danh sách nghề so sánh không hợp lệ.'} />
+            <p className={styles.muted}>
+              Danh sách phải gồm {COMPARE_MIN_OCCUPATIONS} đến {COMPARE_MAX_OCCUPATIONS} nghề không trùng nhau. Hãy điều chỉnh lại lựa chọn ở mục "Nghề đã chọn".
+            </p>
+          </>
+          : compareError ? <>
+            <Alert type="error" message={compareError} />
+            <div className={styles.actions}>
+              <Button type="button" variant="outline" onClick={reloadComparison}>Thử lại</Button>
+            </div>
+          </>
+          : comparison ? <ComparisonTable items={comparison} />
+          : null}
+      </section>
+    )}
 
-    <section className={styles.panel}>
-      <form className={styles.search} onSubmit={submitSearch}>
-        <label htmlFor="compare-query">Tìm nghề nghiệp<input id="compare-query" value={query} onChange={event => setQuery(event.target.value)} placeholder="Nhập tên nghề..." /></label>
-        <Button type="submit">Tìm kiếm</Button>
-      </form>
-      {isAtLimit && <p className={styles.muted}>
-        Đã đạt giới hạn {COMPARE_MAX_OCCUPATIONS} nghề so sánh. Bỏ chọn một nghề trong mục "Nghề đã chọn" để chọn nghề khác.
-      </p>}
+    <section className={`occ-theme explorer-page ${compareStyles.catalogSection}`} aria-label="Danh mục chọn nghề để so sánh">
+      <div className={compareStyles.catalogHeader}>
+        <div className={compareStyles.catalogHeading}>
+          <h2>Danh mục nghề nghiệp</h2>
+          {isAtLimit && (
+            <span className={compareStyles.limitBadge}>
+              Đã chọn tối đa {COMPARE_MAX_OCCUPATIONS} nghề
+            </span>
+          )}
+        </div>
+        <form className={compareStyles.inlineSearch} role="search" onSubmit={submitSearch}>
+          <div className={compareStyles.searchInputWrap}>
+            <span className="search-icon" aria-hidden="true" />
+            <input
+              id="compare-query"
+              type="search"
+              value={query}
+              onChange={event => setQuery(event.target.value)}
+              placeholder="Tìm nghề nghiệp..."
+              aria-label="Tìm nghề nghiệp để so sánh"
+            />
+            {query && (
+              <button
+                type="button"
+                className={compareStyles.clearBtn}
+                onClick={() => {
+                  setQuery('');
+                  setSubmittedQuery('');
+                  setPage(0);
+                }}
+              >
+                Xóa
+              </button>
+            )}
+          </div>
+          <Button type="submit" className={compareStyles.searchBtn}>Tìm kiếm</Button>
+        </form>
+      </div>
+
+      {isLoading ? <LoadingSpinner text="Đang tải danh mục nghề..." /> : error ?
+        <section className={styles.panel}><Alert type="error" message={error} /><Button onClick={() => setRevision(value => value + 1)}>Thử lại</Button></section> :
+        items.length === 0 ? <section className={styles.panel}><p>Không tìm thấy nghề phù hợp với từ khóa.</p></section> :
+        <div className="occupation-grid">
+          {items.map(item => {
+            const isSelected = ids.includes(item.id);
+            const isLocked = !isSelected && isAtLimit;
+            const lockedTitle = `Đã đạt giới hạn ${COMPARE_MAX_OCCUPATIONS} nghề so sánh. Hãy bỏ chọn một nghề trước khi chọn thêm.`;
+            return (
+              <article
+                className={`occupation-card ${compareStyles.compareCard} ${isSelected ? compareStyles.compareCardSelected : ''} ${isLocked ? compareStyles.compareCardLocked : ''}`}
+                key={item.id}
+                title={isLocked ? lockedTitle : undefined}
+              >
+                <div>
+                  {item.groupName && <p className="occupation-card__group">{item.groupName}</p>}
+                  <h3>
+                    <Link to={`/occupations/${item.id}`}>{item.title}</Link>
+                  </h3>
+                </div>
+                <div className={compareStyles.cardBadges}>
+                  <span className="occupation-demand">
+                    {item.demandScore !== null
+                      ? `Nhu cầu ${formatScore(item.demandScore)}/100`
+                      : 'Chưa có điểm nhu cầu'}
+                  </span>
+                  {item.growthRatePct !== null && (
+                    <span className="occupation-growth">
+                      {formatPercent(item.growthRatePct)}
+                    </span>
+                  )}
+                </div>
+                <div className="occupation-card__salary">
+                  <span>Mức lương tham khảo</span>
+                  <strong>{formatVndRange(item.averageSalaryMin, item.averageSalaryMax)}</strong>
+                </div>
+                <div className={compareStyles.cardFooter}>
+                  <button
+                    type="button"
+                    className={`${compareStyles.toggleBtn} ${isSelected ? compareStyles.toggleBtnSelected : ''}`}
+                    aria-pressed={isSelected}
+                    disabled={isLocked}
+                    title={isLocked ? lockedTitle : undefined}
+                    onClick={() => toggleSelection(item)}
+                  >
+                    {isSelected ? '✓ Đã chọn' : '+ Chọn so sánh'}
+                  </button>
+                  <Link
+                    className={compareStyles.secondaryLink}
+                    to={`/recommendations/${item.id}/skill-gap`}
+                  >
+                    Xem Skill Gap
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </div>}
+      {!isLoading && !error && totalPages > 1 && <nav className={styles.pagination} aria-label="Phân trang chọn nghề">
+        <Button variant="outline" disabled={page === 0} title={page === 0 ? 'Đang ở trang đầu tiên' : undefined} onClick={() => setPage(value => value - 1)}>Trang trước</Button>
+        <span>Trang {page + 1} / {totalPages}</span>
+        <Button variant="outline" disabled={page + 1 >= totalPages} title={page + 1 >= totalPages ? 'Đang ở trang cuối cùng' : undefined} onClick={() => setPage(value => value + 1)}>Trang sau</Button>
+      </nav>}
     </section>
-
-    {isLoading ? <LoadingSpinner text="Đang tải danh mục nghề..." /> : error ?
-      <section className={styles.panel}><Alert type="error" message={error} /><Button onClick={() => setRevision(value => value + 1)}>Thử lại</Button></section> :
-      items.length === 0 ? <section className={styles.panel}><p>Không tìm thấy nghề phù hợp với từ khóa.</p></section> :
-      <div className={styles.list}>{items.map(item => {
-        const isSelected = ids.includes(item.id);
-        const isLocked = !isSelected && isAtLimit;
-        return <article className={styles.panel} key={item.id}>
-          <p className={styles.muted}>{item.groupName}</p><h2>{item.title}</h2>
-          <div className={styles.actions}>
-            <Button
-              variant="outline"
-              aria-pressed={isSelected}
-              disabled={isLocked}
-              title={isLocked ? `Đã đạt giới hạn ${COMPARE_MAX_OCCUPATIONS} nghề so sánh` : undefined}
-              onClick={() => toggleSelection(item)}
-            >{isSelected ? 'Bỏ chọn nghề' : 'Chọn nghề'}</Button>
-            <Link to={`/recommendations/${item.id}/skill-gap`}>Xem Skill Gap</Link>
-          </div>
-        </article>;
-      })}</div>}
-    {!isLoading && !error && totalPages > 1 && <nav className={styles.pagination} aria-label="Phân trang chọn nghề">
-      <Button variant="outline" disabled={page === 0} onClick={() => setPage(value => value - 1)}>Trang trước</Button>
-      <span>Trang {page + 1} / {totalPages}</span>
-      <Button variant="outline" disabled={page + 1 >= totalPages} onClick={() => setPage(value => value + 1)}>Trang sau</Button>
-    </nav>}
   </div>;
 }
