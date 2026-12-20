@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getOccupationLmiHistory } from '../occupations/services/occupationService';
 import type { OccupationMarketPoint } from '../occupations/types/occupation.types';
 import { marketEvidenceLabel } from '../../types/marketEvidence';
+import { AuditTime } from './AuditPresentation';
 import { AdminCombobox } from './AdminCombobox';
 import { adminApi, adminError } from './adminApi';
 import { regionLabel } from './marketLabels';
@@ -179,7 +180,7 @@ function Records({ series }: { series: Series[] }) {
                     }}>{label}{sort.column === column ? sort.direction === 1 ? ' ↑' : ' ↓' : ''}</button></th>)}</tr></thead>
                 <tbody>{rows.slice(current * 20, current * 20 + 20).map((row, i) => <tr key={i}>
                     {row.map((value, column) => <td key={column}>{value === null ? 'Chưa có' : column === 0
-                        ? dateLabel(String(value)) : typeof value === 'number' ? (column % 2 === 0 ? signed(value) : number(value)) : value}</td>)}</tr>)}</tbody>
+                        ? dateLabel(String(value)) : column === headers.length - 1 ? <AuditTime value={String(value)} /> : typeof value === 'number' ? (column % 2 === 0 ? signed(value) : number(value)) : value}</td>)}</tr>)}</tbody>
             </table>
         </div>
         {rows.length > 20 && <div className={styles.actions}>
@@ -254,7 +255,7 @@ export function AdminLmiHistory({ points, occupation, occupationId, region, regi
         {mode === 'period' && <p>{bounded ? 'Hai kỳ có cùng số ngày. Trục ngang biểu diễn ngày tương ứng trong kỳ hiện tại.'
             : 'Chọn khoảng thời gian hữu hạn để xác định kỳ trước tương đương.'}</p>}
         <p className={styles.muted}>{labelRange(range)} · {latestUpdate
-            ? `Cập nhật bản ghi gần nhất ${new Date(latestUpdate).toLocaleString('vi-VN')}` : 'Chưa có thời điểm cập nhật'}.
+            ? <>Cập nhật bản ghi gần nhất <AuditTime value={new Date(latestUpdate).toISOString()} /></> : 'Chưa có thời điểm cập nhật'}.
             {sampled && ' Mẫu tin TechJobs dùng mốc riêng cho từng phạm vi. Chỉ so sánh theo kỳ của cùng chuỗi.'}</p>
         <div className={styles.historyKpis}>{[
             ['Điểm nhu cầu mới nhất', format(demand.value, 'demandScore'), details(demand, 'điểm')],

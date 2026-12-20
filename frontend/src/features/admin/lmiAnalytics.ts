@@ -16,6 +16,21 @@ export const format = (value: number | null, metric: HistoryMetric) =>
     value === null ? 'Chưa có' : number(value) + (metric === 'growthRatePct' ? '%' : '');
 export const dateLabel = (date: string) => new Intl.DateTimeFormat('vi-VN', { timeZone: 'UTC' }).format(timestamp(date));
 export type Range = { start: number; end: number };
+
+export const vietnamTimeZone = 'Asia/Ho_Chi_Minh';
+const vietnamCalendar = new Intl.DateTimeFormat('en-CA', {
+    timeZone: vietnamTimeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+});
+export function vietnamDate(value: Date) {
+    const parts = Object.fromEntries(vietnamCalendar.formatToParts(value).map(part => [part.type, part.value]));
+    return parts.year + '-' + parts.month + '-' + parts.day;
+}
+
+export function historyMonthRange(months: number, now: Date): Range {
+    const end = timestamp(vietnamDate(now));
+    const today = new Date(end);
+    return { start: Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - months + 1, 1), end };
+}
 export function preceding(range: Range): Range {
     const length = range.end - range.start + day;
     return { start: range.start - length, end: range.start - day };

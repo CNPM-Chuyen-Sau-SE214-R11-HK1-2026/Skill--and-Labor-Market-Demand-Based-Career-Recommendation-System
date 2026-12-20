@@ -10,7 +10,7 @@ const source = readFileSync(join(__dirname, '../src/features/admin/lmiAnalytics.
 runInNewContext(ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
 }).outputText, { exports: exportsUnderTest });
-const { summarize, filterHistory, monthlyCoverage, monthTicks, preceding, timestamp, iso, csvCell, contiguous } = exportsUnderTest;
+const { summarize, filterHistory, monthlyCoverage, monthTicks, preceding, timestamp, iso, csvCell, contiguous, vietnamDate, historyMonthRange } = exportsUnderTest;
 const fixture = [
     ['2026-01-01', 95, 890], ['2026-08-01', 93.5, 828],
     ['2026-09-01', 95, 890], ['2026-10-01', 96.5, 952],
@@ -57,4 +57,30 @@ test('CSV giữ số âm và vô hiệu hóa công thức trong ô văn bản', 
     assert.equal(csvCell(null), '');
     assert.equal(csvCell('a,"b"'), '"a,""b"""');
     assert.equal(csvCell(' =1+2'), '"\' =1+2"');
+});
+
+test('Ngày Việt Nam đổi lúc 00:00, không đổi lần nữa lúc 07:00 UTC+7', () => {
+    for (const [instant, expected] of [
+        ['2026-12-31T16:59:59Z', '2026-12-31'],
+        ['2026-12-31T17:00:00Z', '2027-01-01'],
+        ['2027-01-01T00:00:00Z', '2027-01-01'],
+        ['2028-02-29T16:59:59Z', '2028-02-29'],
+        ['2028-02-29T17:00:00Z', '2028-03-01'],
+        ['2028-03-01T00:00:00Z', '2028-03-01'],
+    ]) assert.equal(vietnamDate(new Date(instant)), expected);
+});
+
+test('Các kỳ tháng dùng chung biên ngày Việt Nam cho chuỗi hiện tại, kỳ trước và bảng', () => {
+    const records = ['2026-12-31', '2027-01-01', '2027-01-02']
+        .map(snapshotDate => ({ snapshotDate, region: 'HANOI' }));
+    for (const [months, start] of [[3, '2026-11-01'], [6, '2026-08-01'], [12, '2026-02-01'], [24, '2025-02-01']]) {
+        const range = historyMonthRange(months, new Date('2026-12-31T17:00:00Z'));
+        assert.equal(iso(range.start), start);
+        assert.equal(iso(range.end), '2027-01-01');
+        const prior = preceding(range);
+        assert.equal(prior.end + 86400000, range.start);
+        assert.equal(prior.end - prior.start, range.end - range.start);
+        assert.deepEqual(Array.from(filterHistory(records, 'HANOI', range), row => row.snapshotDate),
+            ['2026-12-31', '2027-01-01']);
+    }
 });

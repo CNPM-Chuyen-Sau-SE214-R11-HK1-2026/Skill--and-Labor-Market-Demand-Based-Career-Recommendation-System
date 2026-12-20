@@ -11,7 +11,8 @@ from playwright.sync_api import expect
 def verify_admin_flows(browser, session, web, api, request, admin, candidate,
                        occupation, other, publication, sql, output, status):
     output.mkdir(parents=True, exist_ok=True)
-    context = browser.new_context(viewport={'width': 1440, 'height': 960}, accept_downloads=True)
+    context = browser.new_context(viewport={'width': 1440, 'height': 960}, accept_downloads=True,
+                                  timezone_id='America/Los_Angeles')
     context.add_init_script('localStorage.setItem("token",' + json.dumps(session['accessToken'])
                             + ');localStorage.setItem("user",' + json.dumps(json.dumps(session['user'])) + ');')
     page = context.new_page()
@@ -42,6 +43,29 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     expect(page.get_by_text('Đã tạo nghề nghiệp', exact=False)).to_be_visible()
     page.get_by_label('Tìm kiếm').fill('UC26-BROWSER')
     expect(page.get_by_role('cell', name='UC26-BROWSER', exact=True)).to_be_visible()
+    page.get_by_role('row').filter(has_text='UC26-BROWSER').get_by_role('button', name='Gán kỹ năng').click()
+    checkbox = dialog.get_by_role('checkbox', name='Bắt buộc')
+    label = checkbox.locator('..')
+    for width in (1440, 768, 390):
+        page.set_viewport_size({'width': width, 'height': 960})
+        expect(checkbox).to_be_visible()
+        assert label.evaluate("""el => {
+            const box = el.firstElementChild.getBoundingClientRect();
+            const text = document.createRange();
+            text.selectNode(el.lastChild);
+            const caption = text.getBoundingClientRect();
+            return caption.left >= box.right && Math.abs(caption.top + caption.height / 2 - box.top - box.height / 2) < 3;
+        }"""), width
+        label.click(position={'x': 45, 'y': 16})
+        expect(checkbox).not_to_be_checked()
+        checkbox.focus()
+        checkbox.press('Space')
+        expect(checkbox).to_be_checked()
+    page.keyboard.press('Escape')
+    expect(dialog).to_have_count(0)
+    page.set_viewport_size({'width': 1440, 'height': 960})
+    sync_icon = page.get_by_role('link', name='Nguồn & đồng bộ dữ liệu').locator('svg path')
+    assert sync_icon.get_attribute('d') != page.get_by_role('link', name='Danh mục nghề & kỹ năng').locator('svg path').get_attribute('d')
     layouts('uc26-danh-muc')
     fixture = int(sql("select id from occupations where code='UC26-BROWSER'"))
     status(request.delete(f'{api}/admin/occupations/{fixture}', headers=admin), 204)
@@ -78,6 +102,25 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     stats = status(request.get(api + '/admin/stats', headers=admin), 200)
     assert stats['totalSavedOccupations'] == int(sql('select count(*) from saved_occupations'))
     status(request.get(api + '/admin/stats', headers=candidate), 403)
+    status_route = '**/api/v1/admin/stats'
+    waiting = []
+    response_headers = {'Access-Control-Allow-Origin': web}
+    def hold_stats(route):
+        if route.request.method == 'OPTIONS':
+            route.continue_()
+        else:
+            waiting.append(route)
+    page.route(status_route, hold_stats)
+    for response, content, message in (
+        (503, {'message': 'Fixture: dịch vụ tạm lỗi'}, 'Không tải được số lượt lưu nghề'),
+        (200, dict(stats, totalSavedOccupations=None), 'Chưa có số liệu nghề đã lưu'),
+        (200, dict(stats, totalSavedOccupations=0), '0 lượt lưu nghề hiện có'),
+    ):
+        page.goto(web + '/admin')
+        expect(page.get_by_text('Đang tải số lượt lưu nghề…', exact=False)).to_be_visible()
+        waiting.pop().fulfill(status=response, json=content, headers=response_headers)
+        expect(page.get_by_text(message, exact=False)).to_be_visible()
+    page.unroute(status_route, hold_stats)
     page.goto(web + '/admin')
     section = page.locator('section[aria-labelledby="lmi-heading"]')
     picker = section.get_by_role('combobox', name='Tìm và chọn nghề')
@@ -105,6 +148,11 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     assert {(row['Khu vực'], row['Ngày thống kê']): row['Điểm nhu cầu (/100)'] for row in records} == {
         ('UC27_TEST_A', today): '80', ('UC27_TEST_A', previous): '68',
         ('UC27_TEST_B', today): '66', ('UC27_TEST_B', previous): '70'}
+    audit_time = section.get_by_role('region', name='Bảng lịch sử nhu cầu', exact=False).locator('time').first
+    rendered = audit_time.evaluate("""el => el.textContent === new Intl.DateTimeFormat('vi-VN',
+        {dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Ho_Chi_Minh'}).format(new Date(el.dateTime))""")
+    assert rendered
+    assert all(datetime.fromisoformat(row['Cập nhật']).tzinfo is not None for row in records)
     assert all('SOC-15-1252' in row['Nghề / kỳ'] and 'Nhập thủ công' in row['Nguồn và phạm vi'] for row in records)
 
     audit = api + '/admin/audit-events'

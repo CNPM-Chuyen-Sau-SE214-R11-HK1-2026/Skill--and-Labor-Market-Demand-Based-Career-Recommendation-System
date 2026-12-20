@@ -14,7 +14,7 @@ import type { OccupationMarketPoint, OccupationSummary } from '../occupations/ty
 import { getOccupationLmiHistory } from '../occupations/services/occupationService';
 import styles from './Admin.module.css';
 import { AdminLmiHistory } from './AdminLmiHistory';
-import { day, metricLabels as historyMetricLabels, timestamp } from './lmiAnalytics';
+import { day, historyMonthRange, metricLabels as historyMetricLabels, timestamp, vietnamDate } from './lmiAnalytics';
 import type { HistoryMetric } from './lmiAnalytics';
 
 const metrics: [keyof Stats, string, string][] = [
@@ -131,16 +131,12 @@ export default function AdminHome() {
         };
     }, [occupationId, region, historyKey, validRegion]);
 
-    const today = timestamp(new Date().toISOString().slice(0, 10));
-    const first = new Date(today);
-    if (period !== 'all' && period !== 'custom') {
-        first.setUTCDate(1);
-        first.setUTCMonth(first.getUTCMonth() - Number(period) + 1);
-    }
+    const now = new Date();
+    const today = timestamp(vietnamDate(now));
     const range = period === 'custom' ? { start: timestamp(customStart), end: timestamp(customEnd) }
         : period === 'all' ? { start: points.length ? timestamp(points[0].snapshotDate) : today - day,
             end: points.length ? timestamp(points[points.length - 1].snapshotDate) : today }
-        : { start: first.getTime(), end: today };
+        : historyMonthRange(Number(period), now);
     const validRange = Number.isFinite(range.start) && Number.isFinite(range.end) && range.end >= range.start;
     const selectedOccupation = occupations.find(item => String(item.id) === occupationId);
     const regions = regionOptions;
@@ -180,7 +176,6 @@ export default function AdminHome() {
     };
     useEffect(() => {
         if (document.visibilityState === 'visible') void refreshVisible();
-        else setStatsLoading(false);
         return () => refreshController.current?.abort();
     }, []);
 
@@ -209,8 +204,8 @@ export default function AdminHome() {
                 <div className={styles.refreshGroup}><span className={styles.muted}>{lastUpdated ? `Chỉ số cập nhật lúc ${new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(lastUpdated)}` : 'Chưa cập nhật'}</span><button className={styles.textButton} disabled={refreshing} type="button" aria-label="Làm mới dữ liệu tổng quan" onClick={() => { void refreshVisible(); reloadHistory.current(); }}><span className={refreshing?styles.spin:''} aria-hidden="true">⟳</span> Làm mới</button></div></div>
             {refreshError && <p className={styles.muted} role="status">Chưa thể làm mới dữ liệu: {refreshError}</p>}
             {!stats && refreshError && <p className={styles.error} role="alert">Chưa tải được chỉ số tổng quan. {refreshError}</p>}
-            <p className={styles.muted}>Phạm vi toàn hệ thống · {stats?.totalSavedOccupations === undefined
-                ? 'Chưa có số liệu nghề đã lưu' : `${stats.totalSavedOccupations.toLocaleString('vi-VN')} lượt lưu nghề hiện có`}</p>
+            <p className={styles.muted}>Phạm vi toàn hệ thống · {stats?.totalSavedOccupations == null
+                ? (statsLoading ? 'Đang tải số lượt lưu nghề…' : refreshError ? 'Không tải được số lượt lưu nghề' : 'Chưa có số liệu nghề đã lưu') : `${stats.totalSavedOccupations.toLocaleString('vi-VN')} lượt lưu nghề hiện có`}</p>
             <div className={styles.metricGrid}>{metrics.map(([key, label, icon], index) => <article key={key} className={`${styles.metric} ${styles[`metricTone${index + 1}`]}`}>
                     <span className={styles.metricTop}><span className={styles.metricIcon} aria-hidden="true">{icon}</span><span className={styles.metricLabel}>{label}</span></span><strong>{stats?.[key]?.toLocaleString('vi-VN') ?? (statsLoading ? <span role="status" className={styles.loadingText}>Đang tải…</span> : 'Chưa có dữ liệu')}</strong>
                 </article>)}</div>

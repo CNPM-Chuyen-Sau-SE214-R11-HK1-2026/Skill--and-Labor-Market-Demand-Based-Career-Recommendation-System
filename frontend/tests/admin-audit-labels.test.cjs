@@ -9,7 +9,7 @@ const exportsUnderTest = {};
 runInNewContext(ts.transpileModule(readFileSync(join(__dirname, '../src/features/admin/auditLabels.ts'), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
 }).outputText, { exports: exportsUnderTest });
-const { auditDateBounds, auditSummary } = exportsUnderTest;
+const { auditDateBounds, auditSummary, auditActions, actionLabel, auditTargets, targetLabel } = exportsUnderTest;
 
 test('Khoảng ngày địa phương dùng đầu ngày bao gồm và đầu ngày sau loại trừ', () => {
     const original = process.env.TZ;
@@ -57,4 +57,21 @@ test('Nhãn trước/sau được dịch mà không làm thay đổi email trong
         'true@example.test · Trạng thái truy cập: Được phép truy cập → Đã khóa');
     assert.equal(auditSummary('USER_ROLE_CHANGED', 'ROLE_ADMIN@example.test · Vai trò: ROLE_CANDIDATE → ROLE_ADMIN'),
         'ROLE_ADMIN@example.test · Vai trò: Ứng viên → Quản trị viên');
+});
+
+test('Nhật ký kiểm duyệt doanh nghiệp và tin tuyển dụng có đủ nhãn và tùy chọn lọc', () => {
+    for (const [kind, label] of [['COMPANY', 'doanh nghiệp'], ['JOB', 'tin tuyển dụng']]) {
+        for (const [decision, caption] of [
+            ['APPROVE', 'Duyệt'], ['REQUEST_CHANGES', 'Yêu cầu chỉnh sửa'], ['REJECT', 'Từ chối'], ['HIDE', 'Ẩn'],
+        ]) {
+            const action = 'MODERATION_' + kind + '_' + decision;
+            assert.ok(auditActions.includes(action));
+            assert.equal(actionLabel(action), caption + ' ' + label);
+        }
+    }
+    assert.equal(targetLabel('COMPANY'), 'Doanh nghiệp');
+    assert.equal(targetLabel('JOB_POSTING'), 'Tin tuyển dụng');
+    assert.ok(auditTargets.includes('COMPANY') && auditTargets.includes('JOB_POSTING'));
+    assert.equal(actionLabel('FUTURE_ACTION'), 'Thao tác khác');
+    assert.equal(targetLabel('FUTURE_TARGET'), 'Đối tượng khác');
 });
