@@ -216,7 +216,7 @@ def publish_techjobs(token):
         source = urlsplit(str(sample.get("sourceUrl") or ""))
         if (sample.get("provider") != "TECHJOBS" or sample.get("region") != "HCMC" or
                 source.scheme != "https" or source.netloc.lower() != "techjobs.vn" or
-                not source.path.startswith("/developers") or not sample.get("observedOn") or
+                source.path != "/api/v1/jobs" or not sample.get("observedOn") or
                 sample.get("count") is None or sample.get("total") is None):
             raise RuntimeError("Thiếu metadata TechJobs HCMC đã xác minh; không tạo bằng chứng xuất bản.")
         source_url = f"{source.scheme}://{source.netloc}{source.path}"

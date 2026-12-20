@@ -304,7 +304,7 @@ export default function DataSyncPage() {
             </div>}
             {!summary && !summaryError && <p role="status">Đang tải số liệu toàn hệ thống…</p>}
             {summaryError && <div className={styles.error} role="alert"><p>Không tải được số liệu tổng hợp; đây không phải số 0.</p>
-                <button type="button" className={styles.secondary} onClick={() => { setSummaryError(''); refresh(value => value + 1); }}>Thử tải lại</button></div>}
+                <button type="button" className={styles.secondary} onClick={() => { setSummaryError(''); refreshSummary(value => value + 1); }}>Thử tải lại</button></div>}
             {summary && <p className={styles.muted}>Số liệu toàn hệ thống do máy chủ tổng hợp. Xung đột chỉ được tính trong từng bản xem trước, không phải trạng thái lưu toàn cục.</p>}
         </section>
         <section className={styles.panel}>
