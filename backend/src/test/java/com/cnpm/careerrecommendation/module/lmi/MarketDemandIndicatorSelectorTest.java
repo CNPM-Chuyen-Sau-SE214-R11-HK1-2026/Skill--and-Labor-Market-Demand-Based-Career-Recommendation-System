@@ -157,6 +157,44 @@ class MarketDemandIndicatorSelectorTest {
     assertThat(MarketDemandIndicatorSelector.resolveRegionFromProvinceCode("   ")).isNull();
   }
 
+  @Test
+  @DisplayName("resolvePreferredRegion normalizes province code first and falls back to trimmed legacy location")
+  void resolvesPreferredRegionFromProfile() {
+    assertThat(MarketDemandIndicatorSelector.resolvePreferredRegion(null)).isNull();
+    assertThat(
+            MarketDemandIndicatorSelector.resolvePreferredRegion(
+                profileWithProvince("01", "HCMC")))
+        .isEqualTo("HANOI");
+    assertThat(
+            MarketDemandIndicatorSelector.resolvePreferredRegion(
+                profileWithProvince("48", "Thành phố Đà Nẵng")))
+        .isEqualTo("DANANG");
+    assertThat(
+            MarketDemandIndicatorSelector.resolvePreferredRegion(
+                profileWithProvince(" 79 ", "Thành phố Hồ Chí Minh")))
+        .isEqualTo("HCMC");
+    assertThat(
+            MarketDemandIndicatorSelector.resolvePreferredRegion(
+                profileWithProvince("92", "Thành phố Cần Thơ")))
+        .isEqualTo("NATIONAL");
+    assertThat(
+            MarketDemandIndicatorSelector.resolvePreferredRegion(
+                profileWithProvince("   ", "  HANOI  ")))
+        .isEqualTo("HANOI");
+    assertThat(
+            MarketDemandIndicatorSelector.resolvePreferredRegion(
+                profileWithLocation("  hcmc  ")))
+        .isEqualTo("hcmc");
+    assertThat(
+            MarketDemandIndicatorSelector.resolvePreferredRegion(
+                profileWithLocation("   ")))
+        .isNull();
+    assertThat(
+            MarketDemandIndicatorSelector.resolvePreferredRegion(
+                profileWithLocation(null)))
+        .isNull();
+  }
+
   private CandidateProfile profileWithLocation(String location) {
     CandidateProfile profile = new CandidateProfile();
     profile.setPreferredLocation(location);

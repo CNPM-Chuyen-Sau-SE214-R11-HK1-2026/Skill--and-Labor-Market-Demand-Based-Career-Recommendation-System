@@ -208,7 +208,7 @@ public class TaxonomyService {
                 .map(point -> new OccupationLmiHistoryPoint(
                         point.getSnapshotDate(), point.getRegion(), point.getDemandScore(),
                         point.getGrowthRatePct(), point.getOpenJobPostingsCount(), point.getCompetitiveIndex(),
-                        com.cnpm.careerrecommendation.module.lmi.dto.MarketEvidence.describe(point, null), point.getUpdatedAt()))
+                        com.cnpm.careerrecommendation.module.lmi.dto.MarketEvidence.describe(point, (String) null), point.getUpdatedAt()))
                 .toList();
     }
 

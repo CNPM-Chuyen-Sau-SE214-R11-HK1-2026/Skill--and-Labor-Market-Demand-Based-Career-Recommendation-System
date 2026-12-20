@@ -36,6 +36,26 @@ public final class MarketDemandIndicatorSelector {
   }
 
   /**
+   * Resolves the normalized preferred LMI region for a candidate: maps {@code
+   * preferredProvinceCode} when present, otherwise falls back to the trimmed legacy {@code
+   * preferredLocation} (or {@code null} when absent or blank).
+   */
+  public static String resolvePreferredRegion(CandidateProfile profile) {
+    if (profile == null) {
+      return null;
+    }
+    String regionFromProvince = resolveRegionFromProvinceCode(profile.getPreferredProvinceCode());
+    if (regionFromProvince != null) {
+      return regionFromProvince;
+    }
+    String legacyLocation = profile.getPreferredLocation();
+    if (legacyLocation == null || legacyLocation.isBlank()) {
+      return null;
+    }
+    return legacyLocation.trim();
+  }
+
+  /**
    * Picks the indicator for a candidate following the precedence: published preferred region, fresh
    * sampled preferred region (only when {@code sampledDemandEnabled} is {@code true}), published
    * {@code NATIONAL}, otherwise {@code null}.
@@ -47,12 +67,7 @@ public final class MarketDemandIndicatorSelector {
     if (indicators == null || indicators.isEmpty()) {
       return null;
     }
-    String location = null;
-    if (profile != null) {
-      String regionFromProvince = resolveRegionFromProvinceCode(profile.getPreferredProvinceCode());
-      location = regionFromProvince != null ? regionFromProvince : profile.getPreferredLocation();
-    }
-    return select(location, indicators, sampledDemandEnabled);
+    return select(resolvePreferredRegion(profile), indicators, sampledDemandEnabled);
   }
 
   public static MarketDemandIndicator select(

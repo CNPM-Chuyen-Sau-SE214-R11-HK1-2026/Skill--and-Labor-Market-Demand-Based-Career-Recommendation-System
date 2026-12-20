@@ -5,6 +5,7 @@ import com.cnpm.careerrecommendation.common.entity.User;
 import com.cnpm.careerrecommendation.common.exception.ApiException;
 import com.cnpm.careerrecommendation.common.exception.ResourceNotFoundException;
 import com.cnpm.careerrecommendation.entity.*;
+import com.cnpm.careerrecommendation.module.lmi.dto.MarketEvidence;
 import com.cnpm.careerrecommendation.module.recommendation.dto.*;
 import com.cnpm.careerrecommendation.repository.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -158,8 +159,7 @@ public class RecommendationServiceImpl implements RecommendationService {
                   + " and "
                   + RecommendationEngine.round1(score.preferenceMatchPct())
                   + ".",
-              com.cnpm.careerrecommendation.module.lmi.dto.MarketEvidence.describe(score.indicator(),
-                  profile == null ? null : profile.getPreferredLocation())));
+              MarketEvidence.describe(score.indicator(), profile)));
     }
     if (recordHistory && !ranked.isEmpty()) saveLog(userId, limit, mine, profile, ranked);
     return result;

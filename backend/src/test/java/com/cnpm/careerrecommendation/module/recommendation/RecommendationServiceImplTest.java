@@ -322,6 +322,59 @@ class RecommendationServiceImplTest {
   }
 
   @Test
+  @DisplayName("Recommendations normalize preferredProvinceCode when building MarketEvidence")
+  void recommendationsNormalizePreferredProvinceCodeForMarketEvidence() {
+    Skill javaSkill = skill(1L, "Java");
+    Occupation hcmcMatch = occ(1L, "HCMC Match");
+    Occupation nationalFallback = occ(2L, "National Fallback");
+    Occupation noMarketData = occ(3L, "No Market Data");
+    CandidateProfile profile = new CandidateProfile(owner);
+    profile.setPreferredProvinceCode("79");
+    profile.setPreferredLocation("Thành phố Hồ Chí Minh");
+    LocalDate snapshotDate = LocalDate.of(2026, 11, 1);
+
+    when(userskills.findByUserId(7L)).thenReturn(List.of(userSkill(javaSkill)));
+    when(profiles.findByUserId(7L)).thenReturn(Optional.of(profile));
+    when(occupations.findAllWithGroup())
+        .thenReturn(List.of(hcmcMatch, nationalFallback, noMarketData));
+    when(occSkills.findByOccupationIdInWithSkills(List.of(1L, 2L, 3L)))
+        .thenReturn(
+            List.of(
+                new OccupationSkill(hcmcMatch, javaSkill, BigDecimal.ONE, true),
+                new OccupationSkill(nationalFallback, javaSkill, BigDecimal.ONE, true),
+                new OccupationSkill(noMarketData, javaSkill, BigDecimal.ONE, true)));
+    when(indicators.findLatestSnapshotsByOccupationIds(List.of(1L, 2L, 3L)))
+        .thenReturn(
+            List.of(
+                indicator(10L, hcmcMatch, "HCMC", new BigDecimal("88.00"), snapshotDate),
+                indicator(11L, hcmcMatch, "NATIONAL", new BigDecimal("80.00"), snapshotDate),
+                indicator(12L, nationalFallback, "NATIONAL", new BigDecimal("70.00"), snapshotDate)));
+    when(entityManager.find(User.class, 7L, LockModeType.PESSIMISTIC_WRITE)).thenReturn(owner);
+    when(logs.findFirstByUserIdOrderByRecommendationDateDescIdDesc(7L))
+        .thenReturn(Optional.empty());
+
+    var result = service.getRecommendations(7L, 10);
+    var byOccupationId =
+        result.stream()
+            .collect(
+                java.util.stream.Collectors.toMap(
+                    r -> r.occupationId(), java.util.function.Function.identity()));
+
+    var matchedEvidence = byOccupationId.get(1L).marketEvidence();
+    assertEquals("HCMC", matchedEvidence.region());
+    assertFalse(matchedEvidence.fallbackRegion());
+
+    var fallbackEvidence = byOccupationId.get(2L).marketEvidence();
+    assertEquals("NATIONAL", fallbackEvidence.region());
+    assertTrue(fallbackEvidence.fallbackRegion());
+
+    var missingEvidence = byOccupationId.get(3L).marketEvidence();
+    assertEquals("NONE", missingEvidence.origin());
+    assertEquals("UNAVAILABLE", missingEvidence.status());
+    assertFalse(missingEvidence.fallbackRegion());
+  }
+
+  @Test
   @DisplayName("previewRecommendations does not lock user or write audit logs")
   void previewRecommendationsDoesNotLockOrSaveLog() {
     Skill javaSkill = skill(1L, "Java");
