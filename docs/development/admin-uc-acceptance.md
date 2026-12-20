@@ -91,3 +91,14 @@ Xem [DevLog xử lý review](../devlogs/2026-12-20-pr40-review-6429185662.md).
 | UC-27 | PASS · API LMI, nhập lô nguyên tử và thí điểm TechJobs HCMC có đối chiếu PostgreSQL | Hủy đồng bộ, CSV import, mở rộng phạm vi mẫu thật |
 | UC-30 | PASS · Bộ hồi quy KPI, lọc kỳ, thứ tự thời gian, CSV export và điểm mẫu được kiểm tra qua so sánh nghề | Nghiệm thu trực quan toàn dashboard trong bản demo sạch |
 | UC-31 | PASS · PostgreSQL về audit/RBAC, rollback audit khi lô lỗi và test nhãn frontend | Theo dõi các trạng thái hủy khi có hợp đồng hủy |
+
+## Đối chiếu phiên demo theo đặc tả 30 ca
+
+| Ca | Bằng chứng mới | Phần chưa nghiệm thu |
+|---|---|---|
+| UC-25 | PASS · Đăng nhập và phân quyền Admin trên demo. Bảo toàn API tài khoản. | NOT RUN · Mọi thao tác quản lý tài khoản qua trình duyệt |
+| UC-26 | PASS · CRUD và bảo vệ tham chiếu trên QA, giữ 4 quan sát O*NET được xuất bản trên demo. | BLOCKED · 10 ánh xạ nghề cần đối chiếu thêm |
+| UC-27 | PASS · Nhập CSV qua preview và xác nhận trên PostgreSQL QA, lịch sử nhập, mẫu TechJobs thật đã xuất bản vào demo. | NOT RUN · Hủy chạy, lịch chỉnh qua UI và nhập một dòng độc lập |
+| UC-28 | PASS · Kịch bản QA kiểm tra so sánh và các kết quả gợi ý đã lưu sau công bố và hoàn tác mẫu fixture. | NOT RUN · Toàn bộ tích hợp qua giao diện |
+| UC-29 | PASS · Chờ tải, lỗi, giá trị rỗng và 0; lọc, biểu đồ, CSV và đối chiếu PostgreSQL trên QA. | NOT RUN · Mọi chỉ số với lô giữ trong demo |
+| UC-30 | PASS · Truy vết nhập lô và xuất bản, lọc audit và RBAC trên QA. | NOT RUN · Audit hủy và toàn bộ thất bại giao dịch |

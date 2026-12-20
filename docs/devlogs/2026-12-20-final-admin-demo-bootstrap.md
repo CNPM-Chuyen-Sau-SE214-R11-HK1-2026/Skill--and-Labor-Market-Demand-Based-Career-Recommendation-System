@@ -25,6 +25,15 @@ duyệt ngoài phạm vi chính thức và các thay đổi cá nhân đang có 
 - Lượt Maven PostgreSQL đầu dùng DB QA cũ. Kiểm tra Auth thất bại vì truy vấn
   cột `users.phone` thấy cả các schema QA giữ từ lượt trước. Những test tạo
   schema thử riêng giữ bằng chứng migration. Không xóa các schema để chạy lại.
+- AuthPostgresIT trên DB QA mới đạt 27/27, gồm Flyway từ schema trống đến V14.
+- Chromium trên React/Spring/PostgreSQL QA đạt luồng CSV, kiểm tra trạng thái
+  thống kê với phản hồi chậm, bảng dữ liệu, audit và hoàn tác ở 1440/768/390 px.
+  Phần LMI ở đây dùng fixture, tách khỏi Compose demo.
+- Compose demo nâng lên V14. Đăng nhập, đăng xuất, RBAC và bố cục Data Sync
+  ở 1440/1280/768/390 px đạt. Truy vấn SQL xác nhận 3 lượt còn hiệu lực với
+  5 quan sát được công bố, gồm 2 nghề, 1 kỹ năng, 1 quan hệ từ O*NET và 1
+  mẫu TechJobs. Mẫu khớp 3/5 tin, điểm thí điểm 33,33. Tăng trưởng và cạnh
+  tranh rỗng. Lần chạy lặp không sinh thêm bản ghi. Không hoàn tác volume demo.
 
 ## Phần còn mở
 
