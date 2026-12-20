@@ -1,0 +1,10 @@
+services:
+  backend:
+    environment:
+      SPRING_MAIL_HOST: mailbox
+      SPRING_MAIL_PORT: 1025
+      CORS_ALLOWED_ORIGINS: http://localhost:13000
+  mailbox:
+    image: axllent/mailpit:v1.30.4
+    ports:
+      - "127.0.0.1:18025:8025"

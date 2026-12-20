@@ -75,7 +75,7 @@ public class SecurityConfig {
                         // Health check endpoint (GET only)
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         // Public auth endpoints
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/code", "/api/v1/auth/confirm").permitAll()
                         .requestMatchers("/api/v1/activity/heartbeat").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/activity/admin-summary").hasRole("ADMIN")
                         // Public taxonomy GETs
@@ -100,6 +100,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(corsProperties.getAllowedOrigins());
         configuration.setAllowedMethods(corsProperties.getAllowedMethods());
+        configuration.addExposedHeader("X-CV-Name");
         configuration.setAllowedHeaders(corsProperties.getAllowedHeaders());
         configuration.setAllowCredentials(corsProperties.isAllowCredentials());
         configuration.setMaxAge(corsProperties.getMaxAge());

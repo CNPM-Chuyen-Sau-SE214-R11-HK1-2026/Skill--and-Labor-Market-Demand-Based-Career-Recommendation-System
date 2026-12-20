@@ -18,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private EmailCodes codes;
     private final UserRepository users;
     private final PasswordEncoder passwords;
     private final AuthenticationManager authentication;
@@ -37,7 +39,10 @@ public class AuthService {
         User user = User.candidate(request.email(), passwords.encode(request.password()),
                 request.fullName(), request.phone());
         try {
-            return RegisteredUserResponse.from(users.saveAndFlush(user));
+            user.requireVerification();
+            users.saveAndFlush(user);
+            codes.send(user.getEmail(), false);
+            return RegisteredUserResponse.from(user);
         } catch (DataIntegrityViolationException ex) {
             // Enforce uniqueness even for concurrent registrations. Do not expose SQL or hash values.
             if (ex.getMostSpecificCause() instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
@@ -53,6 +58,7 @@ public class AuthService {
                 .unauthenticated(request.email(), request.password()));
         User user = users.findByEmailIgnoreCase(request.email())
                 .filter(User::isActive).orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
+        if (!user.isVerified()) throw new ApiException(HttpStatus.FORBIDDEN,"VERIFY_EMAIL","Vui lòng xác minh email trước khi đăng nhập.");
         return new LoginResponse(tokens.generateToken(user), "Bearer", tokens.getExpiresInSeconds(),
                 LoginResponse.LoginUser.from(user));
     }
