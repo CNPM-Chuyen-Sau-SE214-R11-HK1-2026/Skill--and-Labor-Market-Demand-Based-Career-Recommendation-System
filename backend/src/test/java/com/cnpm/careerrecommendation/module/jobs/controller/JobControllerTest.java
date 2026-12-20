@@ -61,6 +61,7 @@ class JobControllerTest {
                 .thenReturn(PageResponse.of(List.of(summary), 0, 12, 1, 1));
         when(discoveryService.getFilterOptions())
                 .thenReturn(new JobFilterOptionsResponse(
+                        List.of(new JobFilterOptionsResponse.OccupationFilterOption(2L, "SOC-15-1254", "Backend")),
                         List.of(new JobFilterOptionsResponse.CompanyFilterOption(1L, "KMS", "IT")),
                         List.of("IT"), List.of("TP. Hồ Chí Minh"),
                         List.of("REMOTE", "HYBRID", "ONSITE"),
@@ -73,6 +74,7 @@ class JobControllerTest {
 
         mockMvc.perform(get("/api/v1/jobs/filters"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.occupations[0].title").value("Backend"))
                 .andExpect(jsonPath("$.companies[0].name").value("KMS"))
                 .andExpect(jsonPath("$.industries[0]").value("IT"));
     }

@@ -40,8 +40,8 @@ public interface JobDiscoveryRepository extends JpaRepository<JobPostingEntity, 
               AND (CAST(:experienceLevel AS String) IS NULL OR j.experienceLevel = CAST(:experienceLevel AS String))
               AND ((CAST(:salaryMin AS bigdecimal) IS NULL AND CAST(:salaryMax AS bigdecimal) IS NULL)
                    OR ((j.salaryMin IS NOT NULL OR j.salaryMax IS NOT NULL)
-                       AND (CAST(:salaryMax AS bigdecimal) IS NULL OR COALESCE(j.salaryMin, j.salaryMax) <= :salaryMax)
-                       AND (CAST(:salaryMin AS bigdecimal) IS NULL OR COALESCE(j.salaryMax, j.salaryMin) >= :salaryMin)))
+                       AND (CAST(:salaryMax AS bigdecimal) IS NULL OR j.salaryMin IS NULL OR j.salaryMin <= :salaryMax)
+                       AND (CAST(:salaryMin AS bigdecimal) IS NULL OR j.salaryMax IS NULL OR j.salaryMax >= :salaryMin)))
             ORDER BY j.createdAt DESC, j.id DESC
             """,
             countQuery = """
@@ -68,8 +68,8 @@ public interface JobDiscoveryRepository extends JpaRepository<JobPostingEntity, 
               AND (CAST(:experienceLevel AS String) IS NULL OR j.experienceLevel = CAST(:experienceLevel AS String))
               AND ((CAST(:salaryMin AS bigdecimal) IS NULL AND CAST(:salaryMax AS bigdecimal) IS NULL)
                    OR ((j.salaryMin IS NOT NULL OR j.salaryMax IS NOT NULL)
-                       AND (CAST(:salaryMax AS bigdecimal) IS NULL OR COALESCE(j.salaryMin, j.salaryMax) <= :salaryMax)
-                       AND (CAST(:salaryMin AS bigdecimal) IS NULL OR COALESCE(j.salaryMax, j.salaryMin) >= :salaryMin)))
+                       AND (CAST(:salaryMax AS bigdecimal) IS NULL OR j.salaryMin IS NULL OR j.salaryMin <= :salaryMax)
+                       AND (CAST(:salaryMin AS bigdecimal) IS NULL OR j.salaryMax IS NULL OR j.salaryMax >= :salaryMin)))
             """)
     Page<JobPostingEntity> searchPublicJobs(
             @Param("today") LocalDate today,

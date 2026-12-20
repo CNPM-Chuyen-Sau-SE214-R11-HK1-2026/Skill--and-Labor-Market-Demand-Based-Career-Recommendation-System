@@ -162,6 +162,9 @@ class JobDiscoveryServiceTest {
         when(jobPostingRepository.findPubliclyEligibleJobs(TODAY)).thenReturn(List.of(job));
 
         var options = service.getFilterOptions();
+        assertEquals(1, options.occupations().size());
+        assertEquals("Backend Engineer", options.occupations().get(0).title());
+        assertEquals("SOC-15-1254", options.occupations().get(0).code());
         assertEquals(1, options.companies().size());
         assertEquals("KMS Vietnam", options.companies().get(0).name());
         assertTrue(options.industries().contains("IT"));

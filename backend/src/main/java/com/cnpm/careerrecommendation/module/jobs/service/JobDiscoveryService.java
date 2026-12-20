@@ -10,6 +10,7 @@ import com.cnpm.careerrecommendation.entity.Occupation;
 import com.cnpm.careerrecommendation.module.jobs.dto.JobDetailResponse;
 import com.cnpm.careerrecommendation.module.jobs.dto.JobFilterOptionsResponse;
 import com.cnpm.careerrecommendation.module.jobs.dto.JobFilterOptionsResponse.CompanyFilterOption;
+import com.cnpm.careerrecommendation.module.jobs.dto.JobFilterOptionsResponse.OccupationFilterOption;
 import com.cnpm.careerrecommendation.module.jobs.dto.JobSkillDto;
 import com.cnpm.careerrecommendation.module.jobs.dto.JobSummaryResponse;
 import com.cnpm.careerrecommendation.module.jobs.dto.PublicCompanyDetailDto;
@@ -105,6 +106,7 @@ public class JobDiscoveryService {
     public JobFilterOptionsResponse getFilterOptions() {
         List<JobPostingEntity> eligible = jobPostingRepository.findPubliclyEligibleJobs(visibilityPolicy.today());
 
+        Map<Long, OccupationFilterOption> occupationMap = new LinkedHashMap<>();
         Map<Long, CompanyFilterOption> companyMap = new LinkedHashMap<>();
         Set<String> industries = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         Set<String> locations = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
@@ -119,19 +121,28 @@ public class JobDiscoveryService {
                 }
             }
             Occupation occupation = job.getOccupation();
-            if (occupation != null && occupation.getIndustry() != null && !occupation.getIndustry().isBlank()) {
-                industries.add(occupation.getIndustry().trim());
+            if (occupation != null) {
+                occupationMap.putIfAbsent(occupation.getId(),
+                        new OccupationFilterOption(occupation.getId(), occupation.getCode(), occupation.getTitle()));
+                if (occupation.getIndustry() != null && !occupation.getIndustry().isBlank()) {
+                    industries.add(occupation.getIndustry().trim());
+                }
             }
             if (job.getLocation() != null && !job.getLocation().isBlank()) {
                 locations.add(job.getLocation().trim());
             }
         }
 
+        List<OccupationFilterOption> occupations = occupationMap.values().stream()
+                .sorted(Comparator.comparing(OccupationFilterOption::title, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+
         List<CompanyFilterOption> companies = companyMap.values().stream()
                 .sorted(Comparator.comparing(CompanyFilterOption::name, String.CASE_INSENSITIVE_ORDER))
                 .toList();
 
         return new JobFilterOptionsResponse(
+                occupations,
                 companies,
                 List.copyOf(industries),
                 List.copyOf(locations),
