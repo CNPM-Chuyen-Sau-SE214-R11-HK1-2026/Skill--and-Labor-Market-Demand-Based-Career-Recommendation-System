@@ -7,6 +7,7 @@ import { regionLabel } from './marketLabels';
 import DataPublicationPanel from './DataPublicationPanel';
 import { AdminCombobox } from './AdminCombobox';
 import styles from './Admin.module.css';
+import { describeSyncCron, schedulerReadiness, syncDisabledReason } from './dataSyncReadiness';
 
 type Provider = { name: string; enabled: boolean; priority: number; status: string; lastSuccess: string | null };
 type Run = { id: number; provider: string; status: string; started_at: string; requested_by: string;
@@ -300,24 +301,29 @@ export default function DataSyncPage() {
             <h2>Tình trạng dữ liệu nguồn</h2>
             {summary && <div className={styles.syncSummaryGrid} aria-label="Tổng hợp toàn hệ thống">
                 {([['Tổng quan sát', summary.total], ['Chờ duyệt', summary.pending], ['Đã duyệt', summary.approved],
-                    ['Đã từ chối', summary.rejected], ['Đã xuất bản', summary.published]] as const).map(([label, value]) =>
+                    ['Đã từ chối', summary.rejected], ['Đã từng xuất bản', summary.published]] as const).map(([label, value]) =>
                     <div className={styles.syncSummaryCard} key={label}><span>{label}</span><strong>{number.format(value)}</strong></div>)}
             </div>}
             {!summary && !summaryError && <p role="status">Đang tải số liệu toàn hệ thống…</p>}
             {summaryError && <div className={styles.error} role="alert"><p>Không tải được số liệu tổng hợp; đây không phải số 0.</p>
                 <button type="button" className={styles.secondary} onClick={() => { setSummaryError(''); refreshSummary(value => value + 1); }}>Thử tải lại</button></div>}
-            {summary && <p className={styles.muted}>Số liệu toàn hệ thống do máy chủ tổng hợp. Xung đột chỉ được tính trong từng bản xem trước, không phải trạng thái lưu toàn cục.</p>}
+            {summary && <p className={styles.muted}>Số liệu toàn hệ thống do máy chủ tổng hợp. Đã từng xuất bản gồm cả quan sát có lượt xuất bản đã hoàn tác; xem trạng thái xuất bản có hiệu lực trong lịch sử xuất bản. Xung đột chỉ được tính trong từng bản xem trước, không phải trạng thái lưu toàn cục.</p>}
         </section>
         <section className={styles.panel}>
             <h2>Nguồn dữ liệu</h2>
             {!overview && !error && <p role="status">Đang tải nguồn dữ liệu…</p>}
             {overview && <>
-                <p>Lịch tự động · {overview.nextRun ? time(overview.nextRun) + ' (lịch ' + overview.cron + ')' : 'Đã tắt hoặc chưa cấu hình'}</p>
+                <p>Công tắc đồng bộ máy chủ: <strong>{overview.enabled ? 'Đã bật' : 'Đang tắt'}</strong> · Nguồn khả dụng: {overview.providers.filter(provider => provider.enabled).length}/{overview.providers.length}</p>
+                <p>Lịch đã lưu: {overview.schedule ? (overview.schedule.enabled ? 'Bật' : 'Tắt') : 'Chưa lưu trong Admin; dùng cấu hình máy chủ'} · <code>{overview.schedule?.expression ?? overview.cron}</code></p>
+                <p>{describeSyncCron(overview.schedule?.expression ?? overview.cron)}</p>
+                <p role="status">{schedulerReadiness(overview)}</p>
+                {overview.nextRun && (overview.schedule?.enabled ?? overview.cron !== '-') && <p>Lần chạy dự kiến: {time(overview.nextRun)}</p>}
+                <p>Trạng thái xử lý: {pending ? 'Đang gửi thao tác…' : overview.busy ? 'Máy chủ đang bận đồng bộ' : 'Không có lượt đồng bộ đang chạy theo máy chủ'}</p>
                 <form className={styles.toolbar} key={JSON.stringify(overview.schedule ?? overview.cron)} onSubmit={event => {
                     event.preventDefault();
                     const form = new FormData(event.currentTarget);
                     void mutate('/schedule', { enabled: form.has('enabled'), expression: form.get('expression') },
-                        'Đã lưu cấu hình lịch đồng bộ.');
+                        'Đã lưu cấu hình lịch đồng bộ. Lưu lịch không bật công tắc tổng hoặc provider máy chủ; xem trạng thái có hiệu lực bên trên.');
                 }}>
                     <label className={styles.field}>Lịch cron theo giờ Việt Nam
                         <input name="expression" required maxLength={120}
@@ -325,7 +331,7 @@ export default function DataSyncPage() {
                     </label>
                     <label className={styles.checkboxLabel}><input type="checkbox" name="enabled"
                         className={styles.checkbox} defaultChecked={overview.schedule?.enabled ?? overview.cron !== '-'} />
-                        Bật lịch tự động</label>
+                        Lưu yêu cầu bật lịch tự động</label>
                     <button className={styles.secondary} disabled={pending}>Lưu lịch</button>
                 </form>
                 <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Danh sách nguồn">
@@ -334,10 +340,10 @@ export default function DataSyncPage() {
                         <tbody>{overview.providers.map(provider => <tr key={provider.name}>
                             <td><strong>{providers[provider.name] ?? provider.name}</strong></td><td className={styles.num}>{provider.priority}</td>
                             <td><span className={styles.statusBadge} data-tone={provider.status === 'FAILED' ? 'danger' : provider.enabled ? undefined : 'neutral'}>{statuses[provider.status]}</span></td><td className={styles.nowrap}>{time(provider.lastSuccess)}</td>
-                            <td className={styles.actionsCell}><button type="button" title={!provider.enabled ? 'Nguồn đang tắt trong cấu hình máy chủ' : undefined} disabled={pending || overview.busy || !provider.enabled}
+                            <td className={styles.actionsCell}><button type="button" aria-describedby={`sync-disabled-${provider.name}`} title={syncDisabledReason(overview, provider, pending) || undefined} disabled={!!syncDisabledReason(overview, provider, pending)}
                                 onClick={() => void mutate('/runs', { provider: provider.name }, 'Đã gửi yêu cầu đồng bộ ' + providers[provider.name])}>
                                 {provider.status === 'FAILED' ? 'Thử lại' : 'Đồng bộ'}
-                            </button></td>
+                            </button><small id={`sync-disabled-${provider.name}`} style={{ whiteSpace: 'normal', maxWidth: 260 }}>{syncDisabledReason(overview, provider, pending)}</small></td>
                         </tr>)}</tbody></table>
                 </div>
             </>}
