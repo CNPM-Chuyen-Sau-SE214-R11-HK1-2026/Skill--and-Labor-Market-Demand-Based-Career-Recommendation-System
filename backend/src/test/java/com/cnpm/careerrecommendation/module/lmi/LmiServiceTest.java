@@ -121,7 +121,7 @@ class LmiServiceTest {
         assertThat(saved.get(1).getOccupation().getId()).isEqualTo(102L);
         assertThat(saved.get(1).getRegion()).isEqualTo("NATIONAL");
         assertThat(saved.get(1).getGrowthRatePct()).isEqualByComparingTo("-5.25");
-        assertThat(saved.get(1).getOpenJobPostingsCount()).isZero();
+        assertThat(saved.get(1).getOpenJobPostingsCount()).isNull();
     }
 
     @Test

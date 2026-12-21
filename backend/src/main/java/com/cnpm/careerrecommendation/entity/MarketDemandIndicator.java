@@ -59,8 +59,8 @@ public class MarketDemandIndicator {
     @Column(name = "growth_rate_pct", precision = 5, scale = 2)
     private BigDecimal growthRatePct;
 
-    @Column(name = "open_job_postings_count", nullable = false)
-    private Integer openJobPostingsCount = 0;
+    @Column(name = "open_job_postings_count")
+    private Integer openJobPostingsCount;
 
     @Column(name = "competitive_index", precision = 3, scale = 2)
     private BigDecimal competitiveIndex;
@@ -104,7 +104,6 @@ public class MarketDemandIndicator {
         this.region = (region != null) ? region : REGION_NATIONAL;
         this.demandScore = demandScore;
         this.snapshotDate = snapshotDate;
-        this.openJobPostingsCount = 0;
     }
 
     @PrePersist
@@ -118,9 +117,6 @@ public class MarketDemandIndicator {
         }
         if (this.region == null) {
             this.region = REGION_NATIONAL;
-        }
-        if (this.openJobPostingsCount == null) {
-            this.openJobPostingsCount = 0;
         }
     }
 

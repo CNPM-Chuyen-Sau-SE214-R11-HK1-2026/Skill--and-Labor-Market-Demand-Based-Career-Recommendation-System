@@ -210,6 +210,8 @@ export default function AdminHome() {
         <div className={styles.workspaceGrid}>
             <section className={styles.panel} aria-labelledby="lmi-heading">
                 <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>THỊ TRƯỜNG LAO ĐỘNG</span><h2 id="lmi-heading" className={styles.sectionTitle}>Lịch sử nhu cầu</h2></div><Link className={styles.textButton} to="/admin/lmi?tab=import">Nhập dữ liệu <span aria-hidden="true">→</span></Link></div>
+                <p className={styles.muted}>Nguồn được ghi theo từng quan sát. Seed tổng hợp dùng để minh họa; dữ liệu nhập tay chưa xác minh.
+                    TechJobs là mẫu tuyển dụng có giới hạn phạm vi và điểm chuẩn hóa thí điểm. O*NET cung cấp nghề/kỹ năng, không cung cấp số tin tuyển dụng Việt Nam.</p>
                 <div className={styles.filterBar}>
                     <AdminCombobox label="Tìm và chọn nghề" selectedId={occupationId} selectedLabel={selectedOccupationLabel} showSelection={false}
                         query={occupationQuery} items={occupations.map(item => ({ id: String(item.id), label: `${item.title} · ${item.code}` }))}

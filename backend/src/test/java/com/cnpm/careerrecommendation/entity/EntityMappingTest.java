@@ -201,6 +201,6 @@ class EntityMappingTest {
 
         MarketDemandIndicator indicator = new MarketDemandIndicator(null, null, new BigDecimal("85.50"), LocalDate.now());
         assertEquals(MarketDemandIndicator.REGION_NATIONAL, indicator.getRegion());
-        assertEquals(0, indicator.getOpenJobPostingsCount());
+        assertNull(indicator.getOpenJobPostingsCount());
     }
 }

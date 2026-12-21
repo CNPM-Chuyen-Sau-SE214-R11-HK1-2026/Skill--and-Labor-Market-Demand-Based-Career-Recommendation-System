@@ -221,7 +221,7 @@ public class LmiIngestionService {
 
     private Integer parseOptionalNonNegativeInt(BigDecimal value, int index) {
         if (value == null) {
-            return 0;
+            return null;
         }
         if (value.signum() < 0 || value.scale() > 0) {
             throw invalidRequest("openJobPostingsCount phải là số nguyên không âm (vị trí " + index + ").");

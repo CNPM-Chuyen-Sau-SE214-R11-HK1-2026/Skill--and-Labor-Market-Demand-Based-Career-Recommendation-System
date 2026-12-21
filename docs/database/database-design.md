@@ -1,5 +1,17 @@
 # Thiết kế cơ sở dữ liệu (Database Design Specification)
 
+## Bổ sung demo cuối — V18/V19
+
+V18 tạo `lmi_import_operations` với khóa chính `(actor_id, operation_key UUID)`, payload/kết quả JSONB
+và thời điểm commit. Khóa giao dịch PostgreSQL đảm bảo một thao tác nhập của cùng actor chỉ ghi một lần.
+Kết quả lưu cùng transaction với LMI và audit. Không tự xóa lịch sử thao tác.
+
+V18 mở rộng `data_origin` bằng SYNTHETIC. Chỉ phân loại các seed V4 còn khớp tất cả chỉ số,
+natural key và `created_at=updated_at`. Dữ liệu đã sửa hoặc chưa đủ bằng chứng giữ phân loại trước.
+V19 cho phép `open_job_postings_count` null và bỏ default 0; số 0 có sẵn giữ nguyên.
+Tất cả ID, natural-key constraint và quan hệ publication được giữ. Fresh/upgrade V17→latest đã nghiệm thu trên QA riêng.
+Các migration V1–V17 giữ nguyên checksum.
+
 **Hệ quản trị CSDL:** PostgreSQL 16  
 **Cơ chế ORM:** Spring Data JPA / Hibernate  
 **Công cụ quản lý Migration:** Flyway ([`ADR-0002`](../decisions/ADR-0002-database-migration-tool.md))<br/>

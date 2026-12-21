@@ -15,8 +15,10 @@ export function marketEvidenceLabel(evidence?: MarketEvidence | null): string {
   if (!evidence) return '';
   if (evidence.status === 'UNAVAILABLE') return 'Chưa có dữ liệu thị trường cho nghề này';
   const source = evidence.origin === 'SAMPLE'
-    ? 'TechJobs.vn · Mẫu tin tuyển dụng'
-    : evidence.origin === 'MANUAL' ? 'Nhập thủ công' : 'Dữ liệu có sẵn · Chưa xác định nguồn';
+    ? 'TechJobs.vn · Mẫu tin tuyển dụng đã xuất bản; điểm chuẩn hóa thí điểm, không đại diện toàn quốc'
+    : evidence.origin === 'SYNTHETIC' ? 'Dữ liệu tổng hợp minh họa (seed), không phải thống kê thị trường'
+    : evidence.origin === 'MANUAL' ? 'Nhập thủ công · Chưa xác minh nguồn gốc'
+    : 'Dữ liệu có sẵn · Chưa xác định và xác minh nguồn';
   const date = evidence.observationDate?.split('-').reverse().join('/');
   return [
     source,

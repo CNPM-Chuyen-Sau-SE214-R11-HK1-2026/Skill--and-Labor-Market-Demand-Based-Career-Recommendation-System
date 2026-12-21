@@ -1,0 +1,51 @@
+.publication { min-width: 0; container-type: inline-size; }
+.publication h2, .publication h3 { margin: 0 0 10px; line-height: 1.4; }
+.publication p { line-height: 1.65; }
+.description { color: var(--admin-muted); font-size: .875rem; margin: 0 0 18px; }
+.stepper { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; list-style: none; margin: 24px 0; padding: 0; }
+.stepper li { display: flex; align-items: flex-start; gap: 10px; min-width: 0; font-size: .84rem; font-weight: 650; color: var(--admin-muted); padding-bottom: 12px; border-bottom: 2px solid var(--admin-border); }
+.stepper small { display: block; font-size: .72rem; font-weight: 400; margin-top: 5px; }
+.stepNumber { flex: 0 0 30px; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--admin-border); border-radius: 50%; font-weight: 700; background: var(--color-surface); }
+.stepper li[data-state='current'] { color: var(--cr-primary); border-color: var(--cr-primary); }
+.stepper li[data-state='current'] .stepNumber { background: var(--color-primary-fill); color: var(--color-on-primary-fill); border-color: transparent; }
+.stepper li[data-state='complete'] { color: var(--admin-ink); border-color: var(--cr-primary); }
+.stepper li[data-state='complete'] .stepNumber { color: var(--cr-primary); border-color: var(--cr-primary); }
+.sectionHeader { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 18px; }
+.sectionHeader button { flex-shrink: 0; }
+.empty { padding: 20px; margin: 18px 0 0; border: 1px dashed var(--admin-border); border-radius: 12px; color: var(--admin-muted); background: var(--cr-surface); }
+.confirmForm { display: grid; gap: 16px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--admin-border); }
+.confirmForm button { justify-self: start; }
+.confirmForm textarea { display: block; margin-top: 8px; min-height: 100px; }
+.tableScroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--admin-border); border-radius: 12px; }
+.historyTable { width: 100%; min-width: 1040px; border-collapse: collapse; font-size: .84rem; text-align: left; }
+.historyTable caption { text-align: left; padding: 12px 16px; color: var(--admin-muted); }
+.historyTable th, .historyTable td { padding: 15px 14px; border-top: 1px solid var(--admin-border); vertical-align: top; line-height: 1.6; }
+.historyTable thead { background: var(--cr-surface); }
+.historyTable td { max-width: 210px; overflow-wrap: anywhere; }
+.historyTable th { font-weight: 650; }
+.historyTable small { display: block; margin-top: 6px; color: var(--admin-muted); }
+.rowActions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 145px; }
+.publication button.rollback, .dialog button.rollback { color: var(--cr-danger); border: 1px solid var(--cr-danger); background: var(--color-surface); }
+.publication button.rollback:hover, .dialog button.rollback:hover { background: var(--cr-danger-bg); }
+.badge { display: inline-block; padding: 4px 9px; border-radius: 7px; white-space: nowrap; font-size: .74rem; background: var(--cr-success-bg); color: var(--cr-success); }
+.badge[data-state='reverted'] { background: var(--cr-surface); color: var(--admin-muted); }
+.badge[data-state='stale'] { background: var(--cr-warning-bg); color: var(--cr-warning); }
+.dialog { width: min(760px, calc(100% - 28px)); }
+.dialog p, .evidence { overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.7; }
+.dialog h3 { font-size: .95rem; margin: 20px 0 10px; }
+.warning { border: 1px solid var(--admin-border); border-left: 4px solid var(--cr-danger); border-radius: 10px; padding: 0 16px; background: var(--cr-surface); margin: 18px 0; }
+.provenance { padding: 0; list-style: none; margin: 16px 0; }
+.provenance li { padding: 16px; border: 1px solid var(--admin-border); border-radius: 10px; margin-bottom: 10px; overflow-wrap: anywhere; line-height: 1.8; }
+.provenance a { display: block; color: var(--cr-primary); font-weight: 650; }
+.provenance dl { margin: 12px 0 0; }
+.provenance dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 6px 0; }
+.provenance dt { color: var(--admin-muted); }
+.provenance dd { margin: 0; }
+@container (max-width: 600px) {
+    .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .sectionHeader { flex-direction: column; }
+}
+@container (max-width: 340px) {
+    .stepper { grid-template-columns: 1fr; }
+    .confirmForm button { width: 100%; }
+}
