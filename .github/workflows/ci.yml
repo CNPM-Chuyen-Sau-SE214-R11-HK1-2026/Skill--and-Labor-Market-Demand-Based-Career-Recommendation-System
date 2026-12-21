@@ -80,7 +80,7 @@ jobs:
         run: npm ci
 
       - name: Test frontend regression suites
-        run: node --test tests/admin-*.test.cjs tests/occupation-comparison-hook.test.cjs tests/qa-fixes.test.cjs tests/jobs-uc21-24.test.cjs
+        run: node --test tests/admin-*.test.cjs tests/occupation-comparison-hook.test.cjs tests/qa-fixes.test.cjs tests/jobs-uc21-24.test.cjs tests/date-input-model.test.cjs
 
       - name: Build frontend
         run: npm run build

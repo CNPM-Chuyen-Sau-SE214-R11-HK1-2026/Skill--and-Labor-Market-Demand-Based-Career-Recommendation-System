@@ -144,6 +144,78 @@ class AuthPostgresIT {
         assertThat(TestMailbox.codes.containsKey(email)).isFalse();
     }
 
+    private HttpResponse<String> changePassword(String token, String current, String next) throws Exception {
+        var body = mapper.writeValueAsString(Map.of("currentPassword", current, "newPassword", next));
+        return send("POST", "/api/v1/auth/password", body, token);
+    }
+
+    @Test
+    void changingPasswordRevokesIssuedTokensAndSwapsTheLoginPassword() throws Exception {
+        String email = email();
+        register(email, null);
+        String oldToken = token(email);
+        String otherSession = token(email);
+        String newPassword = PASSWORD + "Changed";
+
+        assertThat(changePassword(oldToken, PASSWORD, newPassword).statusCode()).isEqualTo(204);
+
+        // Every token issued before the change is rejected, including other sessions and a retry with the old token.
+        assertError(send("GET", "/api/v1/auth/me", null, oldToken), 401, "/api/v1/auth/me");
+        assertError(send("GET", "/api/v1/auth/me", null, otherSession), 401, "/api/v1/auth/me");
+        assertThat(changePassword(oldToken, newPassword, PASSWORD + "Again").statusCode()).isEqualTo(401);
+
+        // Only the new password logs in, and the new session is still a candidate (RBAC unchanged).
+        assertThat(login(email, PASSWORD).statusCode()).isEqualTo(401);
+        var fresh = login(email, newPassword);
+        assertThat(fresh.statusCode()).isEqualTo(200);
+        String newToken = json(fresh).path("accessToken").asText();
+        assertThat(send("GET", "/api/v1/auth/me", null, newToken).statusCode()).isEqualTo(200);
+        assertError(send("GET", "/api/v1/admin/_auth-test", null, newToken), 403, "/api/v1/admin/_auth-test");
+        assertThat(jdbc.queryForObject("select password_hash from users where email=?", String.class, email))
+                .startsWith("$2").doesNotContain(newPassword);
+    }
+
+    @Test
+    void rejectedPasswordChangesKeepTheCurrentPasswordAndSession() throws Exception {
+        String email = email();
+        register(email, null);
+        String token = token(email);
+        String hash = jdbc.queryForObject("select password_hash from users where email=?", String.class, email);
+
+        var wrongCurrent = changePassword(token, PASSWORD + "Wrong", PASSWORD + "Changed");
+        assertThat(wrongCurrent.statusCode()).isEqualTo(400);
+        assertThat(wrongCurrent.body()).contains("INVALID_CURRENT_PASSWORD").doesNotContain(PASSWORD);
+        assertThat(changePassword(token, PASSWORD, PASSWORD).body()).contains("PASSWORD_UNCHANGED");
+        assertThat(changePassword(token, PASSWORD, "short").statusCode()).isEqualTo(400);
+        assertThat(changePassword(null, PASSWORD, PASSWORD + "Changed").statusCode()).isEqualTo(401);
+        assertThat(changePassword("not-a-jwt", PASSWORD, PASSWORD + "Changed").statusCode()).isEqualTo(401);
+
+        assertThat(jdbc.queryForObject("select password_hash from users where email=?", String.class, email)).isEqualTo(hash);
+        assertThat(send("GET", "/api/v1/auth/me", null, token).statusCode()).isEqualTo(200);
+        assertThat(login(email, PASSWORD).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void wrongResetCodeChangesNothingAndTheCorrectCodeRevokesSessions() throws Exception {
+        String email = email();
+        register(email, null);
+        String token = token(email);
+        allowResend(email);
+        requestCode(email, true);
+        String code = TestMailbox.codes.remove(email);
+        String wrong = code.equals("00000000") ? "11111111" : "00000000";
+
+        assertThat(confirmReset(email, wrong)).isEqualTo(400);
+        assertThat(send("GET", "/api/v1/auth/me", null, token).statusCode()).isEqualTo(200);
+        assertThat(login(email, PASSWORD).statusCode()).isEqualTo(200);
+        assertThat(login(email, PASSWORD + "New").statusCode()).isEqualTo(401);
+
+        assertThat(confirmReset(email, code)).isEqualTo(200);
+        assertThat(send("GET", "/api/v1/auth/me", null, token).statusCode()).isEqualTo(401);
+        assertThat(login(email, PASSWORD).statusCode()).isEqualTo(401);
+        assertThat(login(email, PASSWORD + "New").statusCode()).isEqualTo(200);
+    }
+
     @Test
     void expiryAndFiveFailedAttemptsBlockEvenTheCorrectCode() throws Exception {
         String email = email();

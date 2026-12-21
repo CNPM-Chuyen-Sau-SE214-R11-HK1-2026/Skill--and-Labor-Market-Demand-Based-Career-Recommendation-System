@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import styles from './DateInput.module.css';
+import { commitDateText, isoOf, maskDate, readyToCommit, toDisplay } from './dateInputModel';
 
 interface DateInputProps {
   label: string;
@@ -16,8 +17,6 @@ interface DateInputProps {
 }
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-const pad = (value: number) => String(value).padStart(2, '0');
-const isoOf = (year: number, month: number, day: number) => `${year}-${pad(month + 1)}-${pad(day)}`;
 const parts = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return { y, m: m - 1, d }; };
 const todayIso = () => { const now = new Date(); return isoOf(now.getFullYear(), now.getMonth(), now.getDate()); };
 const shiftDays = (iso: string, days: number) => {
@@ -31,20 +30,6 @@ const shiftMonths = (iso: string, months: number) => {
   const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
   return isoOf(target.getUTCFullYear(), target.getUTCMonth(), Math.min(d, last));
 };
-
-const toDisplay = (iso: string) => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  return match ? `${match[3]}/${match[2]}/${match[1]}` : '';
-};
-
-function toIso(text: string): string | null {
-  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
-  if (!match) return null;
-  const [day, month, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
-  return isoOf(year, month - 1, day);
-}
 
 /** Date field shown as dd/MM/yyyy whatever the browser locale, with a project-styled calendar popover. */
 export function DateInput({ label, value, onChange, id, min, max, disabled, required }: DateInputProps) {
@@ -92,23 +77,17 @@ export function DateInput({ label, value, onChange, id, min, max, disabled, requ
     close();
   }
 
-  function commit(next: string) {
-    if (!next.trim()) { setError(''); if (value) onChange(''); return; }
-    const iso = toIso(next);
-    if (!iso) { setError('Nhập ngày theo dạng dd/mm/yyyy.'); return; }
-    if (outOfRange(iso)) {
-      setError(min && iso < min ? `Chọn ngày từ ${toDisplay(min)} trở đi.` : `Chọn ngày đến ${toDisplay(max ?? '')} trở về trước.`);
-      return;
-    }
-    setError('');
-    if (iso !== value) onChange(iso);
+  function commit(next: string, onBlur: boolean) {
+    const result = commitDateText(next, value, { min, max, onBlur });
+    setText(result.text);
+    setError(result.error);
+    if (result.change !== null) onChange(result.change);
   }
 
   function typed(raw: string) {
-    const digits = raw.replace(/\D/g, '').slice(0, 8);
-    const masked = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/');
+    const masked = maskDate(raw);
     setText(masked);
-    if (digits.length === 8 || digits.length === 0) commit(masked);
+    if (readyToCommit(masked)) commit(masked, false);
   }
 
   function onGridKey(event: React.KeyboardEvent) {
@@ -137,7 +116,7 @@ export function DateInput({ label, value, onChange, id, min, max, disabled, requ
       <div className={styles.control} data-invalid={error ? true : undefined} data-open={open || undefined}>
         <input id={inputId} className={styles.input} value={text} inputMode="numeric" placeholder="dd/mm/yyyy"
           disabled={disabled} required={required} aria-invalid={error ? true : undefined}
-          onChange={event => typed(event.target.value)} onBlur={() => commit(text)}
+          onChange={event => typed(event.target.value)} onBlur={() => commit(text, true)}
           onKeyDown={event => { if (event.key === 'ArrowDown' && event.altKey) { event.preventDefault(); openCalendar(); } }} />
         <button ref={toggle} type="button" className={styles.calendar} disabled={disabled}
           aria-label={`Mở lịch chọn ${label.toLowerCase()}`} aria-expanded={open} aria-controls={gridId} aria-haspopup="dialog"

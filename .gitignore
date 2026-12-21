@@ -117,3 +117,7 @@ docker-compose.override.yml
 # Project Reference Materials (excluded from version control)
 # =============================================================================
 /ADDITIONAL_DOC/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
