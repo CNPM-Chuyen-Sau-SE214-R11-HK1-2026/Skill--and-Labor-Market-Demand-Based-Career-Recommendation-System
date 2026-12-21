@@ -11,6 +11,7 @@ import { createLmiPreview, isCurrentLmiPreview, type ValidatedLmiPreview } from 
 import { lmiCsvTemplate, lmiCsvToJson } from './lmiCsv';
 import { createImportOperationKey } from './lmiOperationKey';
 import styles from './Admin.module.css';
+import { regionLabel } from './marketLabels';
 
 const example = JSON.stringify({ items: [{ occupationCode: 'SOC-15-1252', region: 'HCMC', demandScore: 80, openJobPostingsCount: 120, snapshotDate: '2026-11-01' }] }, null, 2);
 type OccupationLabel = { code: string; title: string };
@@ -46,8 +47,11 @@ export default function LmiPage() {
 }
 
 function LmiImport({ active }: { active: boolean }) {
+    const [params] = useSearchParams();
+    const occupationCode = params.get('occupationCode') ?? '';
     const [page, setPage] = useState(0);
     const [pageSize, setPageSize] = useState(20);
+
     const [raw, setRaw] = useState('');
     const [preview, setPreview] = useState<ValidatedLmiPreview | null>(null);
     const [occupationLabels, setOccupationLabels] = useState<Map<string | number, OccupationLabel>>(new Map());
@@ -211,6 +215,7 @@ function LmiImport({ active }: { active: boolean }) {
     }
 
     return <>
+        {occupationCode && <p className={styles.notice}>Nghề được chọn cho biểu mẫu nhập từng bản ghi: <strong>{occupationCode}</strong>. Nội dung JSON/tệp hiện có được giữ nguyên; chỉ ghi dữ liệu sau khi kiểm tra và xác nhận.</p>}
         <ol className={styles.importSteps} aria-label="Tiến độ nhập dữ liệu">
             <li aria-current={!currentPreview && !result ? 'step' : undefined}>Chọn dữ liệu</li>
             <li aria-current={currentPreview && !confirmOpen && !result ? 'step' : undefined}>Kiểm tra</li>
@@ -221,8 +226,9 @@ function LmiImport({ active }: { active: boolean }) {
             <summary>Nhập từng bản ghi</summary>
             <form onSubmit={addManualRecord}>
                 <fieldset disabled={busy} className={styles.toolbar}>
-                    <label className={styles.field}>Mã nghề<input name="occupationCode" required maxLength={100} /></label>
-                    <label className={styles.field}>Khu vực<input name="region" required maxLength={50} /></label>
+                    <label className={styles.field}>Mã nghề<input name="occupationCode" defaultValue={occupationCode} key={occupationCode} required maxLength={100} /></label>
+                    <label className={styles.field}>Khu vực<input name="region" list="lmi-common-regions" required maxLength={50} /></label>
+                    <datalist id="lmi-common-regions">{['NATIONAL', 'HCMC', 'HANOI', 'DANANG'].map(code => <option key={code} value={regionLabel(code)} />)}</datalist>
                     <label className={styles.field}>Ngày thống kê<input name="snapshotDate" type="date" required /></label>
                     <label className={styles.field}>Điểm nhu cầu<input name="demandScore" type="number" min="0" max="100" step="0.01" required /></label>
                     <label className={styles.field}>Số tin tuyển dụng<input name="openJobPostingsCount" type="number" min="0" step="1" /></label>
@@ -263,7 +269,7 @@ function LmiImport({ active }: { active: boolean }) {
                             const label = occupationLabels.get(item.occupationId ?? item.occupationCode!);
                             return <td className={numericColumn(column.key) ? styles.num : undefined} key={column.key}>{column.key === 'occupationCode'
                                 ? <>{label && <strong>{label.title}</strong>}{(label?.code ?? item.occupationCode) && <small>{label?.code ?? item.occupationCode}</small>}</>
-                                : item[column.key] ?? '—'}</td>;
+                                : column.key === 'region' && item.region ? regionLabel(item.region) : item[column.key] ?? '—'}</td>;
                         })}
                     </tr>)}</tbody>
                 </table>

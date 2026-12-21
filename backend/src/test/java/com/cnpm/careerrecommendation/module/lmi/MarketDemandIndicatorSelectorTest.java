@@ -20,6 +20,14 @@ class MarketDemandIndicatorSelectorTest {
       new Occupation("SOC-15-1252", "Software Developer", "IT", null);
 
   @Test
+  void selectsCanonicalDanangWithoutPolicyChanges() {
+    MarketDemandIndicator danang = indicator("DANANG", "0.00");
+    MarketDemandIndicator national = indicator("NATIONAL", "80.00");
+    assertThat(MarketDemandIndicatorSelector.select(profileWithLocation("DANANG"),
+        List.of(national, danang), false)).isSameAs(danang);
+  }
+
+  @Test
   @DisplayName("Returns null when indicator list is null or empty")
   void returnsNullForEmptyIndicators() {
     CandidateProfile profile = profileWithLocation("HCMC");

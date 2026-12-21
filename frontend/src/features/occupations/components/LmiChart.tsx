@@ -17,7 +17,7 @@ const labels: Record<Metric, string> = {
   demandScore: 'Điểm nhu cầu',
   openJobPostingsCount: 'Số tin tuyển dụng',
 };
-const formatValue = (value: number | null | undefined) => formatMetric(value, '—');
+const formatValue = (value: number | null | undefined) => formatMetric(value, 'Chưa cập nhật');
 
 function trendOf(value: number | null | undefined): Trend {
   if (value == null || !Number.isFinite(value) || value === 0) return 'flat';
@@ -215,6 +215,7 @@ function Series({ history }: { history: OccupationMarketPoint[] }) {
           {latest.marketEvidence
             ? <>Nguồn: {marketEvidenceLabel(latest.marketEvidence)}</>
             : <>Kỳ mới nhất {formatDateVi(latest.snapshotDate)}</>}
+          {latest.marketEvidence && <> · Kỳ thống kê {formatDateVi(latest.snapshotDate)}</>}
           {hasMissingValues && <> · Dấu — là giá trị chưa cập nhật</>}
         </p>
       )}

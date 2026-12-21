@@ -43,8 +43,6 @@ public class TaxonomyService {
     private static final BigDecimal SHORTAGE_HIGH_THRESHOLD = new BigDecimal("85.00");
     private static final BigDecimal SHORTAGE_MEDIUM_THRESHOLD = new BigDecimal("70.00");
     private static final String DEFAULT_CURRENCY = "VND";
-    private static final String DEFAULT_SOURCE = "Cục Thống kê & Báo cáo WEF 2025";
-    private static final String DEFAULT_DATA_PERIOD = "2025-2026";
     private static final int MAX_PAGE_SIZE = 100;
 
     private final OccupationRepository occupationRepository;
@@ -156,21 +154,15 @@ public class TaxonomyService {
                 lmi.getGrowthRatePct(),
                 calculateShortageLevel(lmi.getDemandScore()),
                 lmi.getOpenJobPostingsCount(),
-                DEFAULT_DATA_PERIOD,
-                DEFAULT_SOURCE
+                lmi.getSnapshotDate().toString(),
+                lmi.getDataOrigin() == null ? "LEGACY" : lmi.getDataOrigin()
             ))
             .orElseGet(() -> new OccupationDetailResponse.MarketIndicatorDto(
-                BigDecimal.ZERO,
-                BigDecimal.ZERO,
-                "LOW",
-                0,
-                DEFAULT_DATA_PERIOD,
-                DEFAULT_SOURCE
-            ));
+                null, null, null, null, null, null));
 
         OccupationDetailResponse.SalaryRangeDto salaryRange = new OccupationDetailResponse.SalaryRangeDto(
-            occ.getEntrySalaryAvg() != null ? occ.getEntrySalaryAvg() : BigDecimal.ZERO,
-            occ.getMidSalaryAvg() != null ? occ.getMidSalaryAvg() : BigDecimal.ZERO,
+            occ.getEntrySalaryAvg(),
+            occ.getMidSalaryAvg(),
             DEFAULT_CURRENCY
         );
 
@@ -286,7 +278,7 @@ public class TaxonomyService {
 
     private String calculateShortageLevel(BigDecimal demandScore) {
         if (demandScore == null) {
-            return "LOW";
+            return null;
         }
         if (demandScore.compareTo(SHORTAGE_HIGH_THRESHOLD) >= 0) {
             return "HIGH";

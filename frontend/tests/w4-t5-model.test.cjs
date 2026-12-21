@@ -1,6 +1,20 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { parseLmiBatch, parseLmiResult } = require(process.env.W4_MODEL_PATH);
+// The wrapper supplies a compiled model; direct node --test runs use the same source in memory.
+const { parseLmiBatch, parseLmiResult } = process.env.W4_MODEL_PATH
+  ? require(process.env.W4_MODEL_PATH)
+  : (() => {
+      const fs = require('node:fs');
+      const path = require('node:path');
+      const ts = require('typescript');
+      const exported = {};
+      const source = fs.readFileSync(path.join(__dirname, '../src/features/admin/model.ts'), 'utf8');
+      const code = ts.transpileModule(source, { compilerOptions: {
+        module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020,
+      } }).outputText;
+      new Function('exports', code)(exported);
+      return exported;
+    })();
 const sample = { occupationCode: 'SOC-15-1252', region: ' hcmc ', demandScore: 0, snapshotDate: '2026-11-01', openJobPostingsCount: 0 };
 const batch = item => JSON.stringify({ items: [item] });
 test('envelope, zero metrics, normalized region', () => {

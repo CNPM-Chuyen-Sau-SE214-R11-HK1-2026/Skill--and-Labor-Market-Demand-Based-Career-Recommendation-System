@@ -1,4 +1,4 @@
-﻿"""Isolated import preview regression: all API calls are mocked; no database writes."""
+"""Isolated import preview regression: all API calls are mocked; no database writes."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     def validate(items):
         textarea.fill(json.dumps({'items': items}))
         textarea.locator('xpath=ancestor::form').locator('button[type=submit]').click()
-        
+
         try: expect(page.locator('tbody tr')).to_have_count(20)
         except Exception:
             print(page.locator('body').inner_text().encode('ascii', 'backslashreplace').decode())
@@ -93,4 +93,3 @@ with sync_playwright() as pw:
     browser.close()
 server.shutdown()
 print('PASS: 500 JSON/CSV, pagination, full payload, ID visibility, numeric precision, four responsive widths, sticky scroll')
-

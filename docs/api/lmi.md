@@ -1,5 +1,21 @@
 # Đặc tả Hợp đồng REST API Phân hệ Dữ liệu Thị trường Lao động LMI (`/api/v1/admin/lmi`)
 
+Import manual/CSV/JSON chuẩn hóa tên Việt tương đương thành `NATIONAL`, `HCMC`,
+`HANOI`, `DANANG` trước xác thực và upsert (ví dụ “Đà Nẵng” → `DANANG`).
+Vùng tùy chỉnh giữ quy tắc trim/uppercase hiện có; tiền tố vùng mẫu vẫn bị từ chối.
+Không viết lại dữ liệu đã lưu hoặc thay đổi chính sách chọn vùng recommendation.
+Liên kết từ nghề mới chỉ điền sẵn mã nghề trong biểu mẫu manual, không thay JSON/tệp
+hiện tại và không tự ghi dữ liệu. Người dùng vẫn kiểm tra preview và xác nhận nhập.
+
+Kiểm tra PR57 bằng `node frontend/scripts/test-w4-t5.cjs` (compile strict và đặt
+`W4_MODEL_PATH` tự động); test trực tiếp `node --test frontend/tests/w4-t5-model.test.cjs`
+cũng nạp model nguồn trong bộ nhớ khi không có biến này, giữ nguyên các assertions.
+`frontend/tests/pr57-fullstack-qa.py` chỉ dành cho container PostgreSQL QA riêng tên
+`qa-pr57-20261221`, database `qa_pr57`, cổng 15497 và backend QA 18097. Script khởi động
+backend riêng, tắt collector/publication, tạo dữ liệu QA mới mỗi lần chạy và dừng backend
+khi kết thúc; không dùng hoặc reset database demo. Frontend acceptance cần build với
+`VITE_API_BASE_URL=http://127.0.0.1:18097/api/v1`; UI QA phục vụ ở 18997.
+
 * **Phiên bản:** 1.0.0 (Tuần 3 — `W3-T3`)
 * **Chủ sở hữu hợp đồng (Owner):** Huỳnh Long Bảo Khanh (`W3-T3`)
 * **Giao thức:** HTTPS / RESTful JSON

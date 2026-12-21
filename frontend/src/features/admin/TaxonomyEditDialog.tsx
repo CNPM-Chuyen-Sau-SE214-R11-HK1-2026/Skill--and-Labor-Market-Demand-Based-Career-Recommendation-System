@@ -27,7 +27,7 @@ interface Props {
     kind: 'occupation' | 'skill';
     row?: CatalogItem;
     onClose: () => void;
-    onSaved: (label: string, code: string) => void;
+    onSaved: (label: string, code: string, id?: number) => void;
 }
 
 export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
@@ -134,18 +134,20 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
         setBusy(true);
         setError('');
         try {
+            let savedId: number | undefined;
             const description = draft.description.trim();
             if (isOccupation) {
-                await adminApi.saveOccupation(row?.id ?? null, {
+                const response = await adminApi.saveOccupation(row?.id ?? null, {
                     code, title: label, description, groupId, industry: draft.industry.trim() || undefined,
                     entrySalaryAvg: entry, midSalaryAvg: mid,
                 });
+                savedId = response.data.id;
             } else {
                 await adminApi.saveSkill(row?.id ?? null, {
                     code, name: label, description, categoryId: groupId, skillType: draft.skillType,
                 });
             }
-            onSaved(label, code);
+            onSaved(label, code, savedId);
         } catch (err) {
             setError(mutationFeedback(`${row ? 'cập nhật' : 'tạo'} ${isOccupation ? 'nghề nghiệp' : 'kỹ năng'} “${label}” (${code})`, err, adminError(err)));
         } finally {
@@ -180,14 +182,15 @@ export function TaxonomyEditDialog({ kind, row, onClose, onSaved }: Props) {
                                 <label className={styles.field}>Ngành
                                     <input maxLength={100} value={draft.industry} onChange={e => field('industry', e.target.value)} />
                                 </label>
-                                <label className={styles.field}>Lương trung bình đầu vào
+                                <label className={styles.field}>Lương trung bình mới vào nghề (VND/tháng)
                                     <input type="number" min="0" max="9999999999.99" step="0.01" value={draft.entry}
                                         onChange={e => field('entry', e.target.value)} />
                                 </label>
-                                <label className={styles.field}>Lương trung bình giữa kỳ
+                                <label className={styles.field}>Lương trung bình có kinh nghiệm (VND/tháng)
                                     <input type="number" min="0" max="9999999999.99" step="0.01" value={draft.mid}
                                         onChange={e => field('mid', e.target.value)} />
                                 </label>
+                                <p className={styles.muted}>Nhập số VND nguyên đơn vị, ví dụ 15000000 = 15.000.000 VND/tháng. Để trống nếu chưa cập nhật; số 0 là giá trị thực.</p>
                             </>
                         ) : (
                             <Select className={styles.field} label="Loại kỹ năng" value={draft.skillType} onChange={value => field('skillType', value as SkillInput['skillType'])} options={Object.entries(skillTypes).map(([value, label]) => ({ value, label }))} />

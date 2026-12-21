@@ -160,9 +160,7 @@ public class LmiIngestionService {
         }
 
         String regionRaw = normalizeOptionalText(raw.region());
-        String region = (regionRaw == null)
-                ? MarketDemandIndicator.REGION_NATIONAL
-                : regionRaw.toUpperCase(Locale.ROOT);
+        String region = LmiRegion.normalize(regionRaw);
         if (region.length() > MAX_CODE_OR_REGION_LENGTH) {
             throw invalidRequest("region tối đa 50 ký tự (vị trí " + index + ").");
         }

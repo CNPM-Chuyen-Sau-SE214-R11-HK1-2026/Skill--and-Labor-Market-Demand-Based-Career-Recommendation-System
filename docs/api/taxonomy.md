@@ -1,5 +1,17 @@
 # Đặc tả Hợp đồng REST API Phân hệ Danh mục Nghề nghiệp & Kỹ năng (`/api/v1/occupations`, `/api/v1/skills`)
 
+Chi tiết nghề giữ các khóa phản hồi hiện có. Khi thiếu LMI, các thuộc tính trong
+`marketIndicators` là `null`, không suy diễn nhu cầu/tăng trưởng/số tin bằng 0.
+`dataPeriod` lấy ngày snapshot thực; `sourceName` phản ánh `dataOrigin` đã lưu
+(hoặc `LEGACY` nếu chưa có), không gán nguồn WEF/thống kê không có bằng chứng.
+Lương thiếu giữ `null`; hai mức là trung bình mới vào nghề và có kinh nghiệm,
+đơn vị VND/tháng. Số 0 có thật được giữ nguyên. Nguồn và kỳ trong biểu đồ dùng
+market evidence của từng snapshot để phân biệt seed, legacy, manual và mẫu nguồn ngoài.
+
+Admin tạo nghề thành công có các bước tùy chọn gán kỹ năng, nhập LMI và xem chi tiết,
+dùng ID phản hồi đã lưu. Lỗi bước tiếp theo không tạo lại nghề. Trọng số kỹ năng
+0–1 được diễn giải theo phần trăm; bắt buộc/tùy chọn giữ ý nghĩa hiện có.
+
 * **Phiên bản:** 1.2.0 (Tuần 2 – `W2-T3`, mở rộng Tuần 4 – `W4-T3`, Tuần 5 – `W5-T3`)
 * **Chủ sở hữu hợp đồng (Owner):** Huỳnh Long Bảo Khanh (`W2-T3`, `W4-T3`, `W5-T3`)
 * **Giao thức:** HTTPS / RESTful JSON

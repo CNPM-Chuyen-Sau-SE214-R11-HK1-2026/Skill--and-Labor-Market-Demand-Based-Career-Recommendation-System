@@ -116,7 +116,7 @@ export function parseLmiBatch(raw: string): {
             const parsed = new Date(`${date}T00:00:00Z`);
             if (!Number.isFinite(parsed.valueOf()) || parsed.toISOString().slice(0, 10) !== date)
                 fail('snapshotDate không tồn tại.');
-            return { occupationId, occupationCode, region: str('region')?.toUpperCase(), demandScore, growthRatePct: num('growthRatePct', -999.99, 999.99), openJobPostingsCount: num('openJobPostingsCount', 0, 2147483647, true), competitiveIndex: num('competitiveIndex', 0, 9.99), snapshotDate: date };
+            return { occupationId, occupationCode, region: normalizeLmiRegion(str('region')), demandScore, growthRatePct: num('growthRatePct', -999.99, 999.99), openJobPostingsCount: num('openJobPostingsCount', 0, 2147483647, true), competitiveIndex: num('competitiveIndex', 0, 9.99), snapshotDate: date };
         }) };
 }
 export function parseLmiResult(value: unknown): LmiResult {
@@ -128,4 +128,15 @@ export function parseLmiResult(value: unknown): LmiResult {
         throw new Error('Phản hồi LMI không đúng hợp đồng. Kiểm tra trạng thái dữ liệu trên máy chủ trước khi gửi lại.');
     }
     return { totalRecordsProcessed, recordsInserted, recordsUpdated, timestamp };
+}
+
+export function normalizeLmiRegion(value?: string): string | undefined {
+    if (!value) return undefined;
+    const upper = value.trim().toUpperCase();
+    const key = upper.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0110/g, 'D').replace(/[.\s_-]/g, '');
+    if (['NATIONAL', 'TOANQUOC', 'CANUOC'].includes(key)) return 'NATIONAL';
+    if (['HCMC', 'HOCHIMINH', 'TPHOCHIMINH', 'THANHPHOHOCHIMINH', 'SAIGON'].includes(key)) return 'HCMC';
+    if (['HANOI', 'TPHANOI', 'THANHPHOHANOI'].includes(key)) return 'HANOI';
+    if (['DANANG', 'TPDANANG', 'THANHPHODANANG'].includes(key)) return 'DANANG';
+    return upper;
 }
