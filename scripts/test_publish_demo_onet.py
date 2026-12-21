@@ -31,7 +31,7 @@ class PublicationEvidenceTests(unittest.TestCase):
                 sample = {
                     "id": 91, "status": "APPROVED", "count": 6, "total": 7, "score": 35,
                     "published": False, "provider": "TECHJOBS", "region": "HCMC",
-                    "sourceUrl": "https://techjobs.vn/developers?query=private-filter",
+                    "sourceUrl": "https://techjobs.vn/api/v1/jobs?q=private-filter&city=HCMC&page=1",
                     "sourceVersion": "2026-12-20", "observedOn": "2026-12-20",
                     "collectedAt": "2026-12-20T09:00:00Z",
                 }
@@ -59,11 +59,31 @@ class PublicationEvidenceTests(unittest.TestCase):
     def test_techjobs_publication_uses_only_techjobs_hcmc_observation_evidence(self):
         evidence = self.publication_requests(
             "TechJobs.vn; mẫu tuyển dụng HCMC; quan sát 2026-12-20; "
-            "6/7 tin khớp; nguồn https://techjobs.vn/developers.", [91],
+            "6/7 tin khớp; nguồn https://techjobs.vn/api/v1/jobs.", [91],
         )
         self.assertNotIn(PUBLISHER.ARCHIVE_HASH, evidence)
         self.assertNotIn("O*NET", evidence)
         self.assertNotIn("private-filter", evidence)
+
+    def test_techjobs_rejects_unrelated_sources_before_publication(self):
+        for url in (
+            "https://techjobs.vn.example.test/api/v1/jobs",
+            "https://techjobs.vn/api/v1/jobs/123",
+            "https://techjobs.vn/developers",
+            "http://techjobs.vn/api/v1/jobs",
+        ):
+            with self.subTest(url=url):
+                sample = {
+                    "id": 91, "status": "APPROVED", "published": False,
+                    "provider": "TECHJOBS", "region": "HCMC", "count": 6, "total": 7,
+                    "sourceUrl": url, "observedOn": "2026-12-20",
+                }
+                with patch.object(PUBLISHER, "existing", return_value=6), \
+                        patch.object(PUBLISHER, "sql", return_value=json.dumps(sample)), \
+                        patch.object(PUBLISHER, "request") as request:
+                    with self.assertRaisesRegex(RuntimeError, "TechJobs HCMC"):
+                        PUBLISHER.publish_techjobs("fixture-token")
+                request.assert_not_called()
 
     def test_preview_noop_does_not_send_publication_request(self):
         calls = []

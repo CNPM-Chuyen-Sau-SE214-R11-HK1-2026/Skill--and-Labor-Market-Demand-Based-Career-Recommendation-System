@@ -38,7 +38,7 @@ class ApiFixture:
             route.fulfill(status=204, headers=headers)
         elif path.endswith("/observations/summary"):
             self.summary_calls += 1
-            if self.summary_failures:
+            if self.summary_failures and self.published:
                 self.summary_failures -= 1
                 route.fulfill(status=503, headers=headers, json={"message": "summary fixture unavailable"})
                 return
@@ -129,7 +129,7 @@ try:
         page.get_by_role("button", name="Xác nhận xuất bản").click()
         expect(page.get_by_text("Đã xuất bản lượt 51")).to_be_visible()
         expect(published_value).to_have_text("1")
-        expect(page.get_by_text("Lượt 51", exact=False)).to_be_visible()
+        expect(page.get_by_role("article").get_by_text("L\u01b0\u1ee3t 51 \u00b7 1 b\u1ea3n ghi \u00b7 QA \u00b7 07:00 20/12/26", exact=True)).to_be_visible()
         assert len(fixture.publication_posts) == 1
         assert fixture.publication_posts[0]["ids"] == [1]
         page.wait_for_timeout(250)
@@ -156,6 +156,7 @@ try:
         assert len(recovery.publication_posts) == 1
         page2.get_by_role("button", name="Thử tải lại").click()
         expect(page2.get_by_text("Đã xuất bản", exact=True).locator("xpath=..").locator("strong")).to_have_text("1")
+        assert recovery.summary_calls == 3, recovery.summary_calls
         assert len(recovery.publication_posts) == 1
         context2.close()
         browser.close()
