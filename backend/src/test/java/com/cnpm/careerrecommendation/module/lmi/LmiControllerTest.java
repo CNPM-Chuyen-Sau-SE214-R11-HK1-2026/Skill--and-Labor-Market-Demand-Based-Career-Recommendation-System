@@ -42,6 +42,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, CorsProperties.class, SecurityErrorHandler.class, GlobalExceptionHandler.class})
 @TestPropertySource(properties = "spring.jackson.deserialization.fail-on-unknown-properties=true")
 class LmiControllerTest {
+    @MockBean
+    private com.cnpm.careerrecommendation.module.lmi.service.LmiImportOperations operations;
 
     private static final String VALIDATE_ENDPOINT = "/api/v1/admin/lmi/validate";
     private static final String IMPORT_ENDPOINT = "/api/v1/admin/lmi/import";

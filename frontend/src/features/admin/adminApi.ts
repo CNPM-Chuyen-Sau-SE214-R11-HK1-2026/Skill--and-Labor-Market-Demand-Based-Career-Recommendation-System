@@ -18,10 +18,13 @@ export const adminApi = {
         (await apiClient.get<PageResponse<AuditEvent>>('/admin/audit-events', { params, signal })).data,
     validateLmi: async (items: readonly LmiItem[], signal: AbortSignal) =>
         void await apiClient.post('/admin/lmi/validate', { items }, { signal }),
-    importLmi: async (items: LmiItem[]) =>
-        parseLmiResult((await apiClient.post<unknown>('/admin/lmi/import', { items })).data),
-    lmiRecords: async (params: { query: string; region: string; snapshotDate?: string; page: number; size: number; sort?: LmiSortKey; direction?: 'asc' | 'desc' }, signal?: AbortSignal) =>
+    importLmi: async (items: LmiItem[], operationKey?: string) =>
+        parseLmiResult((await apiClient.post<unknown>('/admin/lmi/import', { items },
+            operationKey ? { headers: { 'Idempotency-Key': operationKey } } : undefined)).data),
+    lmiRecords: async (params: { query: string; region: string; origin?: string; verification?: string; snapshotDate?: string; page: number; size: number; sort?: LmiSortKey; direction?: 'asc' | 'desc' }, signal?: AbortSignal) =>
         (await apiClient.get<PageResponse<AdminLmiRecord>>('/admin/lmi/records', { params, signal })).data,
+    lmiProvenance: async (id: number, signal?: AbortSignal) =>
+        (await apiClient.get<Record<string, string | number | null>>('/admin/lmi/records/' + id + '/provenance', { signal })).data,
     lmiRegions: async (signal?: AbortSignal) =>
         (await apiClient.get<string[]>('/admin/lmi/regions', { signal })).data,
     lmiRanking: async (params: { region: string; snapshotDate: string }, signal?: AbortSignal) =>

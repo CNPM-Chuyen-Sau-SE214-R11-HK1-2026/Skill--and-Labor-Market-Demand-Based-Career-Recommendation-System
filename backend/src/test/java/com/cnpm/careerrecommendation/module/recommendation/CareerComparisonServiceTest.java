@@ -115,7 +115,7 @@ class CareerComparisonServiceTest {
     assertThat(scored.missingOptionalSkills().get(0).recommendationNote()).contains("optional", "0.50");
     assertThat(scored.lmi().region()).isEqualTo("HCMC");
     assertThat(scored.lmi().growthRatePct()).isNull();
-    assertThat(scored.lmi().openJobPostingsCount()).isZero();
+    assertThat(scored.lmi().openJobPostingsCount()).isNull();
     assertThat(scored.salary().entry()).isEqualByComparingTo("12000000");
     verify(occupations).findByIdInWithGroup(List.of(2L, 1L));
     verify(mappings).findByOccupationIdInWithSkills(List.of(2L, 1L));

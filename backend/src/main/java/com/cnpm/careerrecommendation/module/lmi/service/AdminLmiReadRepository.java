@@ -21,12 +21,20 @@ public interface AdminLmiReadRepository extends Repository<MarketDemandIndicator
             where (:query = '' or locate(lower(:query), lower(o.code)) > 0 or locate(lower(:query), lower(o.title)) > 0)
               and (:region = '' or m.region = :region)
               and (cast(:snapshot as LocalDate) is null or m.snapshotDate = :snapshot)
+              and (:origin = '' or m.dataOrigin = :origin)
+              and (:verification = '' or (:verification = 'PUBLISHED_SAMPLE' and m.dataOrigin = 'SAMPLE')
+                   or (:verification = 'UNVERIFIED' and m.dataOrigin <> 'SAMPLE'))
             """;
 
     @Query(value = ROW + FILTER,
             countQuery = "select count(m) from MarketDemandIndicator m join m.occupation o " + FILTER)
     Page<AdminLmiRecord> search(@Param("query") String query, @Param("region") String region,
-            @Param("snapshot") LocalDate snapshot, Pageable pageable);
+            @Param("snapshot") LocalDate snapshot, @Param("origin") String origin,
+            @Param("verification") String verification, Pageable pageable);
+
+    default Page<AdminLmiRecord> search(String query, String region, LocalDate snapshot, Pageable pageable) {
+        return search(query, region, snapshot, "", "", pageable);
+    }
 
     @Query(ROW + """
             where m.region = :region and m.snapshotDate = :snapshot

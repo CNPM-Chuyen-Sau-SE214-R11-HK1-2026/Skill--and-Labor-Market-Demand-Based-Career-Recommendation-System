@@ -56,6 +56,7 @@ function LmiImport({ active }: { active: boolean }) {
     const [checking, setChecking] = useState(false);
     const validation = useRef<AbortController | null>(null);
     const lock = useRef(false);
+    const operationKey = useRef<string>();
     const inputRevision = useRef(0);
     const [fileName, setFileName] = useState('');
     const [fileSize, setFileSize] = useState(0);
@@ -73,6 +74,7 @@ function LmiImport({ active }: { active: boolean }) {
         inputRevision.current += 1;
         setRaw(value);
         setPreview(null);
+        operationKey.current = undefined;
         setConfirmOpen(false);
         setError('');
         setResult(null);
@@ -81,6 +83,7 @@ function LmiImport({ active }: { active: boolean }) {
 
     async function selectFile(file?: File) {
         if (!file || lock.current) return;
+        operationKey.current = undefined;
         validation.current?.abort();
         setChecking(false);
         const revision = ++inputRevision.current;
@@ -139,6 +142,7 @@ function LmiImport({ active }: { active: boolean }) {
             if (!controller.signal.aborted) {
                 setOccupationLabels(labels);
                 setPreview(next);
+                operationKey.current ??= crypto.randomUUID();
             }
         } catch (err) {
             if (!controller.signal.aborted) setError(adminError(err));
@@ -171,15 +175,17 @@ function LmiImport({ active }: { active: boolean }) {
     }
 
     async function submit() {
-        if (lock.current || !currentPreview) return;
+        if (lock.current || !currentPreview || result || !operationKey.current) return;
         lock.current = true;
         setBusy(true);
         setError('');
         try {
             // Copy only from the immutable, currently displayed preview snapshot.
             const items = currentPreview.items.map(item => ({ ...item }));
-            const response = await adminApi.importLmi(items);
+            const response = await adminApi.importLmi(items, operationKey.current);
             setResult(response);
+            setPreview(null);
+            operationKey.current = undefined;
             setConfirmOpen(false);
         } catch (err) {
             setError(mutationFeedback(`nhập lô LMI ${fileName ? `“${fileName}”` : 'từ JSON'} (${currentPreview.items.length} bản ghi)`, err, adminError(err)));
@@ -228,7 +234,7 @@ function LmiImport({ active }: { active: boolean }) {
             </div>
             <label className={styles.field}>Nội dung JSON<textarea required value={raw} disabled={busy} onChange={event => updateInput(event.target.value)} placeholder={'{"items": [...]}'}/></label>
             <p className={styles.muted}>Chỉ dùng dữ liệu đã được kiểm duyệt. Mẫu minh họa không phải dữ liệu thị trường thật.</p>
-            <button className={styles.button} disabled={busy || checking || !raw.trim()} type="submit">{checking ? 'Đang xác minh…' : 'Kiểm tra và xem trước'}</button>
+            <button className={styles.button} disabled={busy || checking || !!result || !raw.trim()} type="submit">{checking ? 'Đang xác minh…' : 'Kiểm tra và xem trước'}</button>
         </form>
         {!confirmOpen && <OperationNotice tone="error">{error}</OperationNotice>}
             {currentPreview && <section className={styles.panel} aria-label="Xem trước lô LMI đã kiểm tra">
@@ -249,7 +255,8 @@ function LmiImport({ active }: { active: boolean }) {
             </div>
             <ActionButton tone="warning" disabled={busy} onClick={() => { setError(''); setConfirmOpen(true); }}>Xác nhận nhập {currentPreview.items.length} bản ghi</ActionButton>
         </section>}
-        {result && <OperationNotice tone="success"><strong>Đã nhập lô LMI {fileName ? `“${fileName}”` : 'từ JSON'}</strong><p>Đã xử lý: {result.totalRecordsProcessed} · Thêm mới: {result.recordsInserted} · Cập nhật: {result.recordsUpdated}</p><small>{result.timestamp}</small></OperationNotice>}
+        {result && <><OperationNotice tone="success"><strong>Đã nhập lô LMI {fileName ? `“${fileName}”` : 'từ JSON'}</strong><p>Đã xử lý: {result.totalRecordsProcessed} · Thêm mới: {result.recordsInserted} · Cập nhật: {result.recordsUpdated}</p><small>{result.timestamp}</small></OperationNotice>
+            <ActionButton onClick={() => updateInput('')}>Bắt đầu lần nhập mới</ActionButton></>}
         {confirmOpen && currentPreview && <ConfirmDialog title="Xác nhận nhập dữ liệu LMI"
             prompt={`Nhập ${currentPreview.items.length} bản ghi đã kiểm tra ${fileName ? `từ “${fileName}”` : 'từ JSON'}? Máy chủ sẽ thêm bản ghi mới hoặc cập nhật bản ghi trùng nghề, khu vực và ngày thống kê. Toàn bộ lô được xử lý trong một giao dịch.`}
             busy={busy} error={error} onCancel={() => { if (!busy) setConfirmOpen(false); }} onConfirm={() => void submit()} />}

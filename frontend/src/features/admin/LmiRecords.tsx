@@ -10,7 +10,7 @@ import { useModalDialog } from './useModalDialog';
 import { useAdminResource } from './useAdminResource';
 import styles from './Admin.module.css';
 
-const initial = { query: '', region: '', snapshotDate: '' };
+const initial = { query: '', region: '', snapshotDate: '', origin: '', verification: '' };
 type SortState = { key: LmiSortKey; direction: 'asc' | 'desc' };
 const columns: { key: LmiSortKey; label: string; numeric?: boolean }[] = [
     { key: 'occupation', label: 'Nghề nghiệp' },
@@ -25,6 +25,8 @@ const firstDirection = (key: LmiSortKey) => key === 'occupation' || key === 'reg
 function LmiDetails({ item, close }: { item: AdminLmiRecord; close: () => void }) {
     const titleId = useId();
     const dialog = useModalDialog();
+    const load = useCallback((signal: AbortSignal) => adminApi.lmiProvenance(item.id, signal), [item.id]);
+    const provenance = useAdminResource(load);
     return <dialog ref={dialog} className={styles.dialog} aria-labelledby={titleId} onCancel={event => {
         event.preventDefault();
         close();
@@ -41,6 +43,18 @@ function LmiDetails({ item, close }: { item: AdminLmiRecord; close: () => void }
             <dt>Chỉ số cạnh tranh</dt><dd>{marketNumber(item.competitiveIndex)}</dd>
             <dt>Cập nhật lần cuối</dt><dd>{formatDateTimeVi(item.updatedAt)}</dd>
         </dl>
+        <h3>Bằng chứng và phương pháp thu thập</h3>
+        {provenance.data?.provider === 'TECHJOBS' && String(provenance.data?.evidence ?? '').includes('O*NET') &&
+            <OperationNotice tone="error">Bằng chứng lịch sử chứa metadata O*NET cho mẫu TechJobs. Cần đối chiếu lại nguồn; nội dung lịch sử được hiển thị nguyên trạng.</OperationNotice>}
+        {provenance.loading && <p role="status">Đang tải nguồn gốc…</p>}
+        {provenance.error && <OperationNotice tone="error">{provenance.error} <ActionButton tone="neutral" onClick={provenance.retry}>Thử tải nguồn gốc</ActionButton></OperationNotice>}
+        {provenance.data && <dl className={styles.auditDetails}>
+            {Object.entries({ provider: 'Nhà cung cấp', source_url: 'URL nguồn', source_version: 'Phiên bản',
+                collected_at: 'Thời điểm thu thập', sample_count: 'Số tin trong mẫu',
+                provider_result_count: 'Số tin đã rà soát', reference_count: 'Mốc chuẩn hóa thí điểm',
+                window_days: 'Cửa sổ lấy mẫu (ngày)', publication_id: 'Lượt xuất bản', evidence: 'Bằng chứng' }).map(([key, label]) =>
+                    <div key={key}><dt>{label}</dt><dd>{provenance.data?.[key] ?? 'Chưa có thông tin'}</dd></div>)}
+        </dl>}
         <ActionButton tone="neutral" onClick={close}>Đóng</ActionButton>
     </dialog>;
 }
@@ -73,6 +87,12 @@ export function LmiRecords() {
             </label>
             <Select className={styles.field} label="Khu vực" value={draft.region} onChange={value => setDraft({ ...draft, region: value })} options={[{ value: '', label: 'Tất cả khu vực' }, ...(regions.data ?? []).map(region => ({ value: region, label: regionLabel(region) }))]} />
             <DateInput label="Ngày thống kê" value={draft.snapshotDate} onChange={value => setDraft({ ...draft, snapshotDate: value })} />
+            <Select className={styles.field} label="Nguồn dữ liệu" value={draft.origin} onChange={origin => setDraft({ ...draft, origin })}
+                options={[{ value: '', label: 'Tất cả nguồn' }, { value: 'SYNTHETIC', label: 'Seed tổng hợp minh họa' },
+                    { value: 'MANUAL', label: 'Nhập thủ công' }, { value: 'SAMPLE', label: 'Mẫu bên ngoài đã xuất bản' }, { value: 'LEGACY', label: 'Chưa xác định nguồn' }]} />
+            <Select className={styles.field} label="Xác minh nguồn" value={draft.verification} onChange={verification => setDraft({ ...draft, verification })}
+                options={[{ value: '', label: 'Tất cả trạng thái' }, { value: 'PUBLISHED_SAMPLE', label: 'Mẫu đã duyệt / xuất bản' },
+                    { value: 'UNVERIFIED', label: 'Chưa xác minh dữ liệu thị trường thật' }]} />
             <ActionButton type="submit">Áp dụng</ActionButton>
             <ActionButton tone="neutral" onClick={() => { setDraft(initial); setFilters({ ...initial }); setPage(0); }}>Bỏ lọc</ActionButton>
         </form>
@@ -92,11 +112,12 @@ export function LmiRecords() {
                                     {column.label}<span aria-hidden="true">{active ? (sort.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                                 </button>
                             </th>;
-                        })}</tr></thead>
+                        })}<th scope="col">Nguồn và xác minh</th></tr></thead>
                         <tbody>{result.data.content.map(item => <tr key={item.id}>
                             <td><button type="button" className={styles.rowLink} aria-label={`Xem bản ghi #${item.id}: ${item.occupationTitle}`} onClick={() => setSelected(item)}>{item.occupationTitle}</button><small>{item.occupationCode}</small></td>
                             <td className={styles.nowrap}>{regionLabel(item.region)}</td><td className={styles.nowrap}>{snapshotLabel(item.snapshotDate)}</td>
                             <td className={styles.num} data-empty={item.demandScore == null || undefined}>{marketNumber(item.demandScore)}</td><td className={styles.num} data-empty={item.openJobPostingsCount == null || undefined}>{marketNumber(item.openJobPostingsCount)}</td>
+                            <td>{marketEvidenceLabel(item.marketEvidence) || 'Chưa xác định nguồn'}</td>
                         </tr>)}</tbody>
                     </table>
                 </div>

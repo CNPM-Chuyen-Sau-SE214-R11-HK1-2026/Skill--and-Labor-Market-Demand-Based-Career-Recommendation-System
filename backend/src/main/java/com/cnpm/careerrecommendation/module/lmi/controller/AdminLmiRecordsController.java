@@ -42,11 +42,17 @@ public class AdminLmiRecordsController {
     public PageResponse<AdminLmiRecord> list(
             @RequestParam(defaultValue = "") String query,
             @RequestParam(defaultValue = "") String region,
+            @RequestParam(defaultValue = "") String origin,
+            @RequestParam(defaultValue = "") String verification,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate snapshotDate,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "snapshotDate") String sort, @RequestParam(defaultValue = "desc") String direction) {
         String term = query.trim();
         String area = normalizeRegion(region);
+        if (!java.util.Set.of("", "LEGACY", "MANUAL", "SAMPLE", "SYNTHETIC").contains(origin)
+                || !java.util.Set.of("", "PUBLISHED_SAMPLE", "UNVERIFIED").contains(verification)) {
+            throw invalidFilter();
+        }
         if (term.length() > 200 || page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
             throw invalidFilter();
         }
@@ -56,7 +62,7 @@ public class AdminLmiRecordsController {
             throw invalidFilter();
         }
         Sort ordering = JpaSort.unsafe(order, path).and(JpaSort.unsafe(Sort.Direction.DESC, "m.snapshotDate", "m.id"));
-        return PageResponse.from(records.search(term, area, snapshotDate, PageRequest.of(page, size, ordering)));
+        return PageResponse.from(records.search(term, area, snapshotDate, origin, verification, PageRequest.of(page, size, ordering)));
     }
 
     @GetMapping("/regions")

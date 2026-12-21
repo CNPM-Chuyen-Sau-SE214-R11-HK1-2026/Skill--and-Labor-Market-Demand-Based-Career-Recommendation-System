@@ -105,6 +105,7 @@ class LmiPostgresIT {
         }
         for (User user : new User[]{adminUser, candidateUser}) {
             if (user != null) {
+                jdbc.update("delete from lmi_import_operations where actor_id=?", user.getId());
                 users.deleteById(user.getId());
             }
         }
@@ -324,6 +325,43 @@ class LmiPostgresIT {
         JsonNode error = mapper.readTree(response.body());
         assertThat(error.path("error").asText()).isEqualTo("INVALID_OCCUPATION");
         assertThat(countRowsForOccupation()).isZero();
+    }
+
+    @Test
+    void durableOperationReplaysOnceAcrossConcurrentAndLostResponseRetries() throws Exception {
+        String body = """
+            {"items":[{"occupationId":%d,"region":"HCMC","demandScore":81,"snapshotDate":"2026-12-21"}]}
+            """.formatted(testOccupation.getId());
+        String key = UUID.randomUUID().toString();
+        var one = java.util.concurrent.CompletableFuture.supplyAsync(() -> postKey(body, key));
+        var two = java.util.concurrent.CompletableFuture.supplyAsync(() -> postKey(body, key));
+        var first = one.get(); var second = two.get();
+        assertThat(first.statusCode()).isEqualTo(200);
+        assertThat(second.statusCode()).isEqualTo(200);
+        assertThat(mapper.readTree(first.body())).isEqualTo(mapper.readTree(second.body()));
+        assertThat(postKey(body, key).body()).isEqualTo(first.body());
+        assertThat(countRowsForOccupation()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from admin_audit_events where actor_id=? and action_code='LMI_BATCH_IMPORTED'",
+                Integer.class, adminUser.getId())).isEqualTo(1);
+        assertThat(postKey(body.replace(":81", ":82"), key).statusCode()).isEqualTo(409);
+        assertThat(postKey(body.replace(":81", ":82"), UUID.randomUUID().toString()).statusCode()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("select count(*) from admin_audit_events where actor_id=? and action_code='LMI_BATCH_IMPORTED'",
+                Integer.class, adminUser.getId())).isEqualTo(2);
+        var invalid = body.replace(testOccupation.getId().toString(), "999999999");
+        String invalidKey = UUID.randomUUID().toString();
+        assertThat(postKey(invalid, invalidKey).statusCode()).isEqualTo(400);
+        assertThat(jdbc.queryForObject("select count(*) from lmi_import_operations where operation_key=cast(? as uuid)",
+                Integer.class, invalidKey)).isZero();
+    }
+
+    private HttpResponse<String> postKey(String body, String key) {
+        try {
+            var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + IMPORT_PATH))
+                    .timeout(Duration.ofSeconds(20)).header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + tokens.generateToken(adminUser))
+                    .header("Idempotency-Key", key).POST(HttpRequest.BodyPublishers.ofString(body)).build();
+            return client.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (Exception error) { throw new RuntimeException(error); }
     }
 
     private int countRowsForOccupation() {

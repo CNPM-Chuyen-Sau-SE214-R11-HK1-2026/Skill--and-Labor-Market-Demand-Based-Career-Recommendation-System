@@ -12,6 +12,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestHeader;
+import com.cnpm.careerrecommendation.module.lmi.service.LmiImportOperations;
+import java.util.UUID;
 
 /**
  * Administrative REST controller for batch ingesting Labor Market Information (LMI) indicators.
@@ -23,9 +26,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminLmiController {
 
     private final LmiIngestionService lmiIngestionService;
+    private final LmiImportOperations operations;
 
-    public AdminLmiController(LmiIngestionService lmiIngestionService) {
+    public AdminLmiController(LmiIngestionService lmiIngestionService, LmiImportOperations operations) {
         this.lmiIngestionService = lmiIngestionService;
+        this.operations = operations;
     }
 
     @PostMapping("/validate")
@@ -40,8 +45,11 @@ public class AdminLmiController {
      */
     @PostMapping("/import")
     public ResponseEntity<LmiImportResponse> importMarketData(@Valid @RequestBody LmiImportRequest request,
+                                                               @RequestHeader(value = "Idempotency-Key", required = false) UUID key,
                                                                @AuthenticationPrincipal AuthenticatedUser actor) {
-        LmiImportResponse response = lmiIngestionService.importMarketData(request, actor);
+        // Existing API clients remain compatible. The Admin UI supplies a fresh key per validated operation.
+        LmiImportResponse response = key == null ? lmiIngestionService.importMarketData(request, actor)
+                : operations.execute(key, request, actor);
         return ResponseEntity.ok(response);
     }
 }

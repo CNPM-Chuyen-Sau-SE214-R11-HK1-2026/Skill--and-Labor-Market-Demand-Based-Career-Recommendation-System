@@ -61,7 +61,7 @@ function HistoryMetadata({ id }: { id: number }) {
         <td>{error ? 'Không tải được' : text('source_version')}</td></>;
 }
 
-function Provenance({ id }: { id: number }) {
+function Provenance({ id, evidence = '' }: { id: number; evidence?: string }) {
     const [items, setItems] = useState<Source[]>();
     const [error, setError] = useState('');
     const [attempt, retry] = useState(0);
@@ -78,7 +78,9 @@ function Provenance({ id }: { id: number }) {
     if (error) return <div role="alert"><p>{error}</p><ActionButton tone="neutral" onClick={() => retry(value => value + 1)}>Thử tải nguồn gốc</ActionButton></div>;
     if (!items) return <p role="status">Đang tải nguồn gốc…</p>;
     if (!items.length) return <p>Chưa có thông tin nguồn gốc chi tiết.</p>;
-    return <ul className={ui.provenance}>{items.map(item => <li key={item.observation_id}>
+    return <>{items.some(item => item.provider === 'TECHJOBS') && evidence.includes('O*NET') &&
+        <OperationNotice tone="error">Bằng chứng lịch sử gắn metadata O*NET cho mẫu TechJobs. Cần đối chiếu lại; giữ nguyên lịch sử đã lưu.</OperationNotice>}
+        <ul className={ui.provenance}>{items.map(item => <li key={item.observation_id}>
         <a href={item.source_url} target="_blank" rel="noreferrer">{providerName(item.provider)} · {item.external_id}</a>
         <dl>
             <div><dt>Phiên bản</dt><dd>{item.source_version || 'Chưa có'}</dd></div>
@@ -87,7 +89,7 @@ function Provenance({ id }: { id: number }) {
             <div><dt>Ngày quan sát</dt><dd>{item.observed_on ? snapshotLabel(item.observed_on) : 'Chưa có'}</dd></div>
             {item.previous_publication_id && <div><dt>Cập nhật từ lượt</dt><dd>{item.previous_publication_id}</dd></div>}
         </dl>
-    </li>)}</ul>;
+    </li>)}</ul></>;
 }
 
 export default function DataPublicationPanel({ ids, open, onPublicationSuccess }: {
@@ -104,13 +106,14 @@ export default function DataPublicationPanel({ ids, open, onPublicationSuccess }
     const [notice, setNotice] = useState('');
     const [publishedSelection, setPublishedSelection] = useState<number[]>();
     const [historyError, setHistoryError] = useState('');
+    const [historyPage, setHistoryPage] = useState(0);
     const actionLock = useRef(false);
     const preview = result?.ids === ids && open ? result.preview : undefined;
 
     useEffect(() => {
         const controller = new AbortController();
         apiClient.get<Published[]>(root, { signal: controller.signal }).then(({ data }) => {
-            if (!controller.signal.aborted) { setHistory(data); setHistoryError(''); }
+            if (!controller.signal.aborted) { setHistory(data); setHistoryError(''); setHistoryPage(0); }
         }).catch(error => {
             if (!controller.signal.aborted) setHistoryError(adminError(error));
         });
@@ -193,7 +196,7 @@ export default function DataPublicationPanel({ ids, open, onPublicationSuccess }
         {!!history?.length && <div className={ui.tableScroll} role="region" aria-label="Lịch sử xuất bản, cuộn ngang để xem đầy đủ" tabIndex={0}>
         <table className={ui.historyTable}><caption>Các lượt xuất bản dữ liệu nguồn</caption>
             <thead><tr>{['Mã lượt', 'Nguồn', 'Phiên bản', 'Bản ghi', 'Người thao tác', 'Thời gian', 'Trạng thái', 'Thao tác'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-            <tbody>{history.map(item => <tr key={item.id}>
+            <tbody>{history.slice(historyPage * 10, (historyPage + 1) * 10).map(item => <tr key={item.id}>
                 <th scope="row">#{item.id}</th><HistoryMetadata id={item.id} /><td>{number.format(item.item_count)}</td>
                 <td>{item.actor_label || 'Chưa có'}</td><td><time dateTime={item.published_at}>{formatDateTimeVi(item.published_at)}</time></td>
                 <td><span className={ui.badge} data-state={item.rolled_back_at ? 'reverted' : item.source_stale ? 'stale' : 'published'}>
@@ -206,12 +209,17 @@ export default function DataPublicationPanel({ ids, open, onPublicationSuccess }
                 </div></td>
             </tr>)}</tbody>
         </table></div>}
+        {!!history && history.length > 10 && <nav className={styles.pager} aria-label="Phân trang lịch sử xuất bản">
+            <span>Trang {historyPage + 1}/{Math.ceil(history.length / 10)} trong {history.length} lượt đã tải</span>
+            <ActionButton tone="neutral" disabled={!historyPage} onClick={() => setHistoryPage(value => value - 1)}>Trang trước</ActionButton>
+            <ActionButton tone="neutral" disabled={(historyPage + 1) * 10 >= history.length} onClick={() => setHistoryPage(value => value + 1)}>Trang sau</ActionButton>
+        </nav>}
         {history?.filter(item => item.id === rollback).map(item => <PublicationModal key={item.id}
             title={'Hoàn tác lượt ' + item.id} busy={busy} onClose={() => setRollback(undefined)}>
                 <p><strong>{number.format(item.item_count)} bản ghi</strong> thuộc lượt này sẽ được kiểm tra để hoàn tác.</p>
                 <div className={ui.warning}><p>Gỡ các bản ghi do lượt này tạo hoặc khôi phục giá trị trước lần cập nhật. Kết quả hiển thị và gợi ý dựa trên dữ liệu này có thể thay đổi.</p>
                 <p>Hệ thống chặn khi đích đã được chỉnh sửa hoặc còn lượt phụ thuộc. Cần hoàn tác lượt phụ thuộc trước.</p></div>
-                <Provenance id={item.id} />
+                <Provenance id={item.id} evidence={item.evidence} />
                 <OperationNotice tone="error">{error}</OperationNotice>
                 <div className={styles.actions}><ActionButton tone="neutral" disabled={busy} onClick={() => setRollback(undefined)}>Hủy</ActionButton>
                 <ActionButton tone="destructive" className={ui.rollback} disabled={busy} onClick={() => void execute(async () => {
@@ -225,7 +233,7 @@ export default function DataPublicationPanel({ ids, open, onPublicationSuccess }
         </PublicationModal>)}
         {expanded && <PublicationModal title={'Nguồn gốc lượt ' + expanded.id} busy={false} onClose={() => setExpanded(undefined)}>
             <h3>Bằng chứng đối chiếu</h3><p className={ui.evidence}>{expanded.evidence || 'Chưa có bằng chứng được lưu.'}</p>
-            <h3>Bản ghi và tài liệu nguồn</h3><Provenance id={expanded.id} />
+            <h3>Bản ghi và tài liệu nguồn</h3><Provenance id={expanded.id} evidence={expanded.evidence} />
         </PublicationModal>}
         </section>
     </div>;
