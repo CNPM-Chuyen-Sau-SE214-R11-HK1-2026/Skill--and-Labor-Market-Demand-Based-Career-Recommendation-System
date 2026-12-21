@@ -401,3 +401,12 @@
 .syncSummaryCard { display: grid; gap: 5px; min-width: 0; padding: 12px; border: 1px solid var(--cr-border); border-radius: 12px; background: var(--cr-surface); }
 .syncSummaryCard span { color: var(--cr-muted); font-size: .78rem; }
 .syncSummaryCard strong { color: var(--cr-ink); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
+/* Keep large import previews inside the admin content area. */
+.lmiPreviewViewport { max-height: 480px; overflow: auto; min-width: 0; contain: inline-size; margin-bottom: 12px; }
+.table.lmiPreviewTable { min-width: 820px; }
+.lmiPreviewTable :is(th, td) { padding: 8px 10px; }
+.lmiPreviewTable th { white-space: normal; min-width: 72px; background: var(--cr-surface); }
+.lmiPreviewTable td:first-child { width: 220px; min-inline-size: 150px; max-width: 240px; }
+.lmiPreviewTable td strong { display: block; }
+.lmiPreviewTable td small { margin-top: 2px; }
