@@ -1,5 +1,25 @@
 # Vận hành đồng bộ dữ liệu
 
+## Giao diện xem trước và xuất bản
+
+Giao diện chia thành ba thẻ gồm quy trình, dữ liệu được chọn/xem trước và lịch sử.
+Stepper phản ánh lựa chọn đã xác nhận, kết quả xem trước, bằng chứng và phản hồi xuất bản thành công.
+Bảng lịch sử có vùng cuộn ngang dùng bàn phím trên màn hình hẹp.
+Nguồn và phiên bản được đọc từ endpoint chi tiết từng lượt; khi tải lỗi có thao tác thử lại.
+Trạng thái xuất bản, nguồn cũ và hoàn tác dựa trên phản hồi máy chủ.
+Nút Nguồn gốc mở hộp thoại bằng chứng và metadata. Nút Hoàn tác mở hộp thoại riêng hiển thị
+số bản ghi, nguồn gốc và cảnh báo chỉnh sửa/lượt phụ thuộc trước khi gửi xác nhận tới máy chủ.
+Escape đóng hộp thoại khi không có thao tác ghi đang xử lý và trả focus về nút mở.
+
+Kiểm thử UI bằng fixture, không cần kết nối database demo:
+
+```powershell
+cd frontend
+npm.cmd run build
+python -X utf8 -B tests/admin-review-regressions.py
+python -X utf8 -B tests/publication-ux.py --output "$env:TEMP\careerrec-publication-ui"
+```
+
 Mở **Nguồn & đồng bộ dữ liệu** trong Admin. Tất cả nguồn và công tắc tổng mặc định tắt. Đặt `CAREERREC_DATA_SYNC_ENABLED=true` và bật riêng nguồn đã xác minh trong môi trường được phép. Để lịch tự động chạy, cấu hình `CAREERREC_DATA_SYNC_CRON` theo cú pháp Spring gồm sáu trường, giờ Việt Nam. Ví dụ `0 0 4 * * *` chạy lúc 04:00. Dấu `-` tắt lịch và vẫn cho phép chạy tay khi công tắc tổng và nguồn đã bật.
 
 - **O*NET** mặc định dùng 30.3. Đặt `CAREERREC_ONET_VERSION=31.1` để lấy ba bảng JSON chính thức. Dự phòng tùy chọn với `CAREERREC_ONET_FALLBACK_DIR` và `CAREERREC_ONET_FALLBACK_HASHES` (ba SHA-256 cách nhau bằng dấu phẩy, thứ tự `occupation_data.json`, `essential_skills.json`, `transferable_skills.json`). Tải và xác minh cả bộ ngoài ứng dụng. Nếu chạy Docker, mount chỉ đọc bộ đã xác minh và chỉ định đường dẫn trong container. Lịch sử lượt chạy ghi khi đã dùng bộ dự phòng.
