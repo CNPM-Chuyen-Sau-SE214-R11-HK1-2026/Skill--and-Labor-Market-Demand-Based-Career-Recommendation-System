@@ -1,5 +1,15 @@
 # Thiết kế cơ sở dữ liệu (Database Design Specification)
 
+## Bộ jobs demo V20 (chỉ profile local-demo)
+
+`db/local-demo/V20__local_demo_jobs_50.sql` thêm 8 companies, 50 job_postings và
+238 job_posting_skills từ fixture V2, không thay schema hoặc migration cũ.
+Location này chỉ bật trong `application-local-demo.yml`; database phải là
+`careerrec_local_demo`. Production giữ location `db/migration` hiện có.
+Tax code và `moderated_by_label=fixtureKey` là định danh kiểm tra trùng; dữ liệu trùng
+khác nội dung làm transaction thất bại, không overwrite. Occupation/skill tra bằng code,
+riêng custom `DEMO-API-INTEGRATION` fallback rõ ràng sang `SOC-15-1252` nếu chưa có.
+
 ## Bổ sung demo cuối — V18/V19
 
 V18 tạo `lmi_import_operations` với khóa chính `(actor_id, operation_key UUID)`, payload/kết quả JSONB

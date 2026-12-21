@@ -1,0 +1,2126 @@
+{
+  "datasetId": "CAREERREC-JOBS-DEMO-50-V2",
+  "dataOrigin": "SYNTHETIC_DEMO",
+  "notice": "Bộ dữ liệu tuyển dụng giả lập phục vụ demo CareerRec, nội dung JD được biên soạn theo văn phong tuyển dụng CNTT; không phải tin tuyển dụng thực tế. Doanh nghiệp, mức lương, quyền lợi và hạn nộp là minh họa. V2 thay thế nội dung V1, giữ nguyên fixtureKey; không nhập hai bộ song song. Website doanh nghiệp giả lập để null.",
+  "reference": {
+    "repository": "CNPM-Chuyen-Sau-SE214-R11-HK1-2026/Skill--and-Labor-Market-Demand-Based-Career-Recommendation-System",
+    "commit": "5e534e291857347d83fdef98c789b26d120ab764",
+    "schemaMigrations": [
+      "V11__uc_profile_experience_and_moderation.sql",
+      "V17__job_discovery_and_saved_jobs.sql"
+    ],
+    "taxonomyMigration": "V3__seed_taxonomy_and_occupations.sql",
+    "salaryUnit": "VND/month",
+    "requiresExistingCustomOccupation": "DEMO-API-INTEGRATION"
+  },
+  "companies": [
+    {
+      "companyKey": "INT",
+      "name": "CareerRec Demo Integration Lab",
+      "taxCode": "CRDEMO50-INT",
+      "website": null,
+      "industry": "Công nghệ Thông tin",
+      "location": "Đà Nẵng",
+      "description": "Doanh nghiệp giả lập phục vụ demo CareerRec. Tích hợp API và các hệ thống doanh nghiệp.",
+      "contactEmail": "int@careerrec-demo.invalid",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture giả lập đã được chọn cho demo; không phải doanh nghiệp thật."
+    },
+    {
+      "companyKey": "WEB",
+      "name": "CareerRec Demo Web Studio",
+      "taxCode": "CRDEMO50-WEB",
+      "website": null,
+      "industry": "Công nghệ Thông tin",
+      "location": "TP. Hồ Chí Minh",
+      "description": "Doanh nghiệp giả lập phục vụ demo CareerRec. Phát triển ứng dụng web và sản phẩm số cho doanh nghiệp.",
+      "contactEmail": "web@careerrec-demo.invalid",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture giả lập đã được chọn cho demo; không phải doanh nghiệp thật."
+    },
+    {
+      "companyKey": "DATA",
+      "name": "CareerRec Demo Data Works",
+      "taxCode": "CRDEMO50-DATA",
+      "website": null,
+      "industry": "Công nghệ Thông tin",
+      "location": "Hà Nội",
+      "description": "Doanh nghiệp giả lập phục vụ demo CareerRec. Xây dựng nền tảng phân tích dữ liệu và báo cáo.",
+      "contactEmail": "data@careerrec-demo.invalid",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture giả lập đã được chọn cho demo; không phải doanh nghiệp thật."
+    },
+    {
+      "companyKey": "CLOUD",
+      "name": "CareerRec Demo Cloud Systems",
+      "taxCode": "CRDEMO50-CLOUD",
+      "website": null,
+      "industry": "Công nghệ Thông tin",
+      "location": "Đà Nẵng",
+      "description": "Doanh nghiệp giả lập phục vụ demo CareerRec. Phát triển hạ tầng đám mây và vận hành hệ thống.",
+      "contactEmail": "cloud@careerrec-demo.invalid",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture giả lập đã được chọn cho demo; không phải doanh nghiệp thật."
+    },
+    {
+      "companyKey": "MOBILE",
+      "name": "CareerRec Demo Mobile Studio",
+      "taxCode": "CRDEMO50-MOBILE",
+      "website": null,
+      "industry": "Công nghệ Thông tin",
+      "location": "TP. Hồ Chí Minh",
+      "description": "Doanh nghiệp giả lập phục vụ demo CareerRec. Thiết kế ứng dụng di động đa nền tảng.",
+      "contactEmail": "mobile@careerrec-demo.invalid",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture giả lập đã được chọn cho demo; không phải doanh nghiệp thật."
+    },
+    {
+      "companyKey": "QA",
+      "name": "CareerRec Demo Quality Lab",
+      "taxCode": "CRDEMO50-QA",
+      "website": null,
+      "industry": "Công nghệ Thông tin",
+      "location": "Hà Nội",
+      "description": "Doanh nghiệp giả lập phục vụ demo CareerRec. Kiểm thử phần mềm và cải thiện chất lượng sản phẩm.",
+      "contactEmail": "qa@careerrec-demo.invalid",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture giả lập đã được chọn cho demo; không phải doanh nghiệp thật."
+    },
+    {
+      "companyKey": "SEC",
+      "name": "CareerRec Demo Security Works",
+      "taxCode": "CRDEMO50-SEC",
+      "website": null,
+      "industry": "Công nghệ Thông tin",
+      "location": "TP. Hồ Chí Minh",
+      "description": "Doanh nghiệp giả lập phục vụ demo CareerRec. Tư vấn bảo mật ứng dụng và vận hành an toàn.",
+      "contactEmail": "sec@careerrec-demo.invalid",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture giả lập đã được chọn cho demo; không phải doanh nghiệp thật."
+    },
+    {
+      "companyKey": "AI",
+      "name": "CareerRec Demo AI Studio",
+      "taxCode": "CRDEMO50-AI",
+      "website": null,
+      "industry": "Công nghệ Thông tin",
+      "location": "Đà Nẵng",
+      "description": "Doanh nghiệp giả lập phục vụ demo CareerRec. Xây dựng ứng dụng học máy và xử lý ngôn ngữ.",
+      "contactEmail": "ai@careerrec-demo.invalid",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture giả lập đã được chọn cho demo; không phải doanh nghiệp thật."
+    }
+  ],
+  "jobs": [
+    {
+      "fixtureKey": "CRDEMO50-001",
+      "companyKey": "WEB",
+      "occupationCode": "SOC-15-1252",
+      "title": "Junior Java Developer (Spring Boot)",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "HYBRID",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 16000000,
+      "salaryMax": 25000000,
+      "description": "Tham gia phát triển hệ thống quản lý đơn hàng: bổ sung API tra cứu, xử lý trạng thái đơn và sửa lỗi nghiệp vụ. Review code cùng nhóm backend, viết unit test cho các chức năng được giao.",
+      "requirements": "Nắm Java, Spring Boot, SQL và Git; đã làm ít nhất một đồ án backend có cơ sở dữ liệu. Biết PostgreSQL là lợi thế.",
+      "benefits": "Có mentor hướng dẫn, review năng lực định kỳ và hỗ trợ chi phí đào tạo.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JAVA",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SPRING",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-POSTGRES",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-002",
+      "companyKey": "DATA",
+      "occupationCode": "SOC-15-1252",
+      "title": "Junior Python Developer",
+      "location": "Hà Nội",
+      "workMode": "HYBRID",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 14000000,
+      "salaryMax": 23000000,
+      "description": "Phát triển các công cụ tự động hóa báo cáo và xử lý dữ liệu cho bộ phận vận hành. Viết script định kỳ, kiểm tra dữ liệu đầu vào và phối hợp sửa lỗi với nhóm sản phẩm.",
+      "requirements": "Sử dụng Python, SQL, Git; nắm lập trình hướng đối tượng và xử lý ngoại lệ. Biết Django là điểm cộng.",
+      "benefits": "Được tham gia dự án nội bộ, có ngân sách học tập và lịch làm việc linh hoạt.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DJANGO",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-003",
+      "companyKey": "WEB",
+      "occupationCode": "SOC-15-1252",
+      "title": "Thực tập sinh phát triển phần mềm",
+      "location": "Đà Nẵng",
+      "workMode": "ONSITE",
+      "experienceLevel": "INTERN",
+      "salaryMin": null,
+      "salaryMax": null,
+      "description": "Hỗ trợ nhóm kỹ thuật chỉnh sửa chức năng nhỏ trên ứng dụng quản lý nội bộ, viết tài liệu và kiểm tra lỗi trước khi bàn giao.",
+      "requirements": "Sinh viên năm cuối hoặc mới tốt nghiệp, biết SQL và Git; có kiến thức Java hoặc JavaScript là lợi thế. Có thể trình bày đồ án đã thực hiện.",
+      "benefits": "Có mentor, hỗ trợ xác nhận thực tập và cơ hội ứng tuyển chính thức sau kỳ thực tập.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-JAVA",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-JS",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-004",
+      "companyKey": "CLOUD",
+      "occupationCode": "SOC-15-1252",
+      "title": "Golang Developer (Microservices)",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "REMOTE",
+      "experienceLevel": "MID",
+      "salaryMin": 28000000,
+      "salaryMax": 42000000,
+      "description": "Phát triển dịch vụ xử lý giao dịch và đồng bộ dữ liệu; đo độ trễ, phân tích lỗi và cải thiện khả năng xử lý đồng thời của các API.",
+      "requirements": "Có kinh nghiệm xây dựng dịch vụ bằng Go, SQL và Git; hiểu concurrency và giao tiếp giữa dịch vụ. Ưu tiên từng dùng Docker, Redis.",
+      "benefits": "Làm việc từ xa, hỗ trợ thiết bị và tham gia các buổi chia sẻ kỹ thuật.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-GO",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-REDIS",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-005",
+      "companyKey": "WEB",
+      "occupationCode": "SOC-15-1253",
+      "title": "Junior Frontend Developer (React/TypeScript)",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "HYBRID",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 15000000,
+      "salaryMax": 24000000,
+      "description": "Xây dựng các màn hình quản lý khách hàng và đơn hàng theo thiết kế, kết nối REST API, xử lý trạng thái tải và lỗi trên giao diện.",
+      "requirements": "Nắm JavaScript, TypeScript, React, Git; biết HTML/CSS responsive. Đã sử dụng Next.js là lợi thế.",
+      "benefits": "Có người hướng dẫn code review, hỗ trợ thiết bị và cơ hội tham gia dự án sản phẩm.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-TS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-REACT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-NEXT",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-006",
+      "companyKey": "WEB",
+      "occupationCode": "SOC-15-1253",
+      "title": "Frontend Developer (Vue.js)",
+      "location": "Hà Nội",
+      "workMode": "REMOTE",
+      "experienceLevel": "MID",
+      "salaryMin": 24000000,
+      "salaryMax": 36000000,
+      "description": "Phát triển bộ component dùng chung cho dashboard quản trị, tối ưu form nhiều trường và cải thiện tốc độ hiển thị trên trình duyệt.",
+      "requirements": "Có kinh nghiệm JavaScript, TypeScript và Vue.js; hiểu quản lý state. Ưu tiên thành thạo Git và phối hợp tốt với nhóm thiết kế.",
+      "benefits": "Làm việc từ xa, có thời gian dành cho cải tiến kỹ thuật và đào tạo chuyên môn.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-TS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-VUE",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-TEAMWORK",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-007",
+      "companyKey": "MOBILE",
+      "occupationCode": "SOC-15-1253",
+      "title": "Thực tập sinh Frontend (React)",
+      "location": "Đà Nẵng",
+      "workMode": "ONSITE",
+      "experienceLevel": "INTERN",
+      "salaryMin": 4000000,
+      "salaryMax": 7000000,
+      "description": "Hỗ trợ triển khai giao diện từ bản thiết kế, hoàn thiện form và sửa lỗi responsive trên web.",
+      "requirements": "Biết JavaScript và Git, có sản phẩm web cá nhân hoặc đồ án. Biết React, TypeScript là lợi thế.",
+      "benefits": "Hỗ trợ thực tập, mentor đồng hành và phản hồi tiến độ hằng tuần.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-TS",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-REACT",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-008",
+      "companyKey": "WEB",
+      "occupationCode": "SOC-15-1253",
+      "title": "Frontend Developer (Next.js)",
+      "location": "Cần Thơ",
+      "workMode": "HYBRID",
+      "experienceLevel": "MID",
+      "salaryMin": 22000000,
+      "salaryMax": 34000000,
+      "description": "Phát triển website sản phẩm, hoàn thiện trang tìm kiếm và trang chi tiết; tối ưu tải trang, SEO kỹ thuật và trải nghiệm trên điện thoại.",
+      "requirements": "Có kinh nghiệm TypeScript, React và Next.js; hiểu rendering và gọi API. Ưu tiên quen Git.",
+      "benefits": "Làm việc hybrid, tham gia trao đổi trực tiếp với nhóm sản phẩm và được hỗ trợ học tập.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-TS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-REACT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-NEXT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-009",
+      "companyKey": "INT",
+      "occupationCode": "SOC-15-1254",
+      "title": "Junior Backend Developer (Java/Spring Boot)",
+      "location": "Đà Nẵng",
+      "workMode": "HYBRID",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 17000000,
+      "salaryMax": 27000000,
+      "description": "Xây dựng REST API cho hệ thống quản lý khách hàng, bổ sung xác thực dữ liệu, xử lý lỗi và viết truy vấn cho các màn hình tra cứu.",
+      "requirements": "Nắm Java, Spring Boot, SQL và Git; hiểu REST, HTTP status và giao dịch cơ bản. Biết PostgreSQL hoặc Docker là lợi thế.",
+      "benefits": "Có mentor backend, review pull request và lộ trình phát triển lên Middle.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JAVA",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SPRING",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-POSTGRES",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-010",
+      "companyKey": "WEB",
+      "occupationCode": "SOC-15-1254",
+      "title": "Backend Developer (Java/Spring Boot)",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "HYBRID",
+      "experienceLevel": "MID",
+      "salaryMin": 26000000,
+      "salaryMax": 40000000,
+      "description": "Phát triển các module nghiệp vụ của nền tảng quản lý doanh nghiệp, tối ưu truy vấn PostgreSQL và xử lý các điểm nghẽn trên API.",
+      "requirements": "Có kinh nghiệm Java, Spring Boot, PostgreSQL, SQL; hiểu transaction và thiết kế REST API. Ưu tiên Redis, Docker.",
+      "benefits": "Hybrid, hỗ trợ thiết bị và ngân sách nâng cao chuyên môn.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JAVA",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SPRING",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-POSTGRES",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-REDIS",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-011",
+      "companyKey": "INT",
+      "occupationCode": "SOC-15-1254",
+      "title": "Junior Python Backend Developer (FastAPI)",
+      "location": "Hà Nội",
+      "workMode": "REMOTE",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 16000000,
+      "salaryMax": 26000000,
+      "description": "Phát triển API phục vụ xử lý dữ liệu, bổ sung tài liệu OpenAPI và duy trì các tác vụ chạy nền.",
+      "requirements": "Nắm Python, FastAPI, SQL; hiểu HTTP và kiểm tra dữ liệu đầu vào. Biết Git và PostgreSQL là lợi thế.",
+      "benefits": "Làm việc từ xa, có mentor và cơ hội tham gia thiết kế API.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-FASTAPI",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-POSTGRES",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-012",
+      "companyKey": "CLOUD",
+      "occupationCode": "SOC-15-1254",
+      "title": "Senior Backend Engineer (Go/PostgreSQL)",
+      "location": "Hải Phòng",
+      "workMode": "HYBRID",
+      "experienceLevel": "SENIOR",
+      "salaryMin": 35000000,
+      "salaryMax": 55000000,
+      "description": "Định hướng thiết kế dịch vụ backend có lượng giao dịch lớn, cải thiện độ ổn định và hỗ trợ nhóm xử lý các sự cố hiệu năng.",
+      "requirements": "Có kinh nghiệm Go, PostgreSQL và Docker; hiểu thiết kế hệ thống, monitoring và tối ưu truy vấn. Ưu tiên Redis, Kubernetes.",
+      "benefits": "Tham gia quyết định kỹ thuật, có ngân sách đào tạo và thời gian cải tiến kiến trúc.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-GO",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-POSTGRES",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-REDIS",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-K8S",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-013",
+      "companyKey": "WEB",
+      "occupationCode": "SOC-15-1255",
+      "title": "Junior Fullstack Developer (React/Node.js)",
+      "location": "Đà Nẵng",
+      "workMode": "HYBRID",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 16000000,
+      "salaryMax": 25000000,
+      "description": "Phát triển chức năng quản lý tài khoản và báo cáo đơn giản từ giao diện React đến API Node.js; kiểm tra tích hợp với cơ sở dữ liệu.",
+      "requirements": "Nắm TypeScript, React, Node.js, SQL; đã hoàn thành một ứng dụng fullstack. Biết Git, PostgreSQL là lợi thế.",
+      "benefits": "Có hướng dẫn từ senior, review sản phẩm theo sprint và lộ trình học tập.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-TS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-REACT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-NODE",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-POSTGRES",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-014",
+      "companyKey": "INT",
+      "occupationCode": "SOC-15-1255",
+      "title": "Fullstack Developer (Java & React)",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "HYBRID",
+      "experienceLevel": "MID",
+      "salaryMin": 25000000,
+      "salaryMax": 38000000,
+      "description": "Xây dựng cổng quản trị cho khách hàng doanh nghiệp, phát triển REST API bằng Spring Boot và các màn hình React có phân quyền.",
+      "requirements": "Có kinh nghiệm Java, Spring Boot, React, SQL; hiểu xác thực và phân quyền. Ưu tiên biết Docker và Git.",
+      "benefits": "Tham gia đầy đủ vòng đời sản phẩm, làm hybrid và được hỗ trợ đào tạo.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JAVA",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SPRING",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-REACT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-015",
+      "companyKey": "WEB",
+      "occupationCode": "SOC-15-1255",
+      "title": "Thực tập sinh Fullstack Web",
+      "location": "Hà Nội",
+      "workMode": "ONSITE",
+      "experienceLevel": "INTERN",
+      "salaryMin": 4000000,
+      "salaryMax": 8000000,
+      "description": "Hỗ trợ hoàn thiện các chức năng CRUD, form tìm kiếm và kiểm tra dữ liệu từ frontend đến backend trên môi trường thử nghiệm.",
+      "requirements": "Biết JavaScript, Git; có kiến thức web cơ bản. Ưu tiên từng sử dụng React, Node.js hoặc SQL trong đồ án.",
+      "benefits": "Hỗ trợ xác nhận thực tập, mentor và cơ hội thử sức ở cả frontend lẫn backend.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-REACT",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-NODE",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-016",
+      "companyKey": "WEB",
+      "occupationCode": "SOC-15-1255",
+      "title": "Fullstack TypeScript Developer",
+      "location": "Cần Thơ",
+      "workMode": "REMOTE",
+      "experienceLevel": "MID",
+      "salaryMin": 24000000,
+      "salaryMax": 37000000,
+      "description": "Phát triển dashboard theo dõi hoạt động hệ thống, triển khai màn hình Next.js, API Node.js và truy vấn PostgreSQL.",
+      "requirements": "Có kinh nghiệm TypeScript, Next.js, Node.js, PostgreSQL; hiểu REST API và phát triển ứng dụng web. Ưu tiên Git.",
+      "benefits": "Làm việc từ xa, phối hợp theo sprint và có ngân sách học tập.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-TS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-NEXT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-NODE",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-POSTGRES",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-017",
+      "companyKey": "MOBILE",
+      "occupationCode": "SOC-15-1256",
+      "title": "Junior React Native Developer",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "HYBRID",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 15000000,
+      "salaryMax": 25000000,
+      "description": "Phát triển ứng dụng di động quản lý lịch và thông báo, tích hợp API, xử lý trạng thái mất kết nối và kiểm tra trên thiết bị.",
+      "requirements": "Nắm JavaScript, TypeScript, React, Git; đã thử xây dựng ứng dụng React Native. Biết SQL là lợi thế.",
+      "benefits": "Có thiết bị kiểm thử, mentor mobile và cơ hội tham gia phát hành phiên bản.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-TS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-REACT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-018",
+      "companyKey": "MOBILE",
+      "occupationCode": "SOC-15-1256",
+      "title": "Thực tập sinh lập trình Mobile",
+      "location": "Đà Nẵng",
+      "workMode": "ONSITE",
+      "experienceLevel": "INTERN",
+      "salaryMin": 4000000,
+      "salaryMax": 7000000,
+      "description": "Hỗ trợ xây dựng màn hình đăng nhập, điều hướng, biểu mẫu và kiểm tra lỗi trên Android/iOS dưới hướng dẫn của nhóm.",
+      "requirements": "Biết JavaScript, Git; có hứng thú phát triển mobile. Ưu tiên từng học TypeScript hoặc React.",
+      "benefits": "Hỗ trợ thực tập, thiết bị thử nghiệm và nhận phản hồi hằng tuần.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-TS",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-REACT",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-019",
+      "companyKey": "MOBILE",
+      "occupationCode": "SOC-15-1256",
+      "title": "React Native Developer (Mobile Apps)",
+      "location": "Hà Nội",
+      "workMode": "REMOTE",
+      "experienceLevel": "MID",
+      "salaryMin": 24000000,
+      "salaryMax": 36000000,
+      "description": "Phát triển các tính năng đa nền tảng, cải thiện hiệu năng màn hình danh sách và xử lý lỗi kết nối trong ứng dụng.",
+      "requirements": "Có kinh nghiệm TypeScript, React và Git; hiểu lifecycle và quản lý state. Ưu tiên JavaScript vững và làm việc nhóm tốt.",
+      "benefits": "Làm việc từ xa, có cơ hội đề xuất cải tiến trải nghiệm người dùng.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-TS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-REACT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-JS",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-TEAMWORK",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-020",
+      "companyKey": "MOBILE",
+      "occupationCode": "SOC-15-1256",
+      "title": "Fresher Mobile Developer (React Native)",
+      "location": "Cần Thơ",
+      "workMode": "HYBRID",
+      "experienceLevel": "FRESHER",
+      "salaryMin": 12000000,
+      "salaryMax": 18000000,
+      "description": "Triển khai giao diện mobile từ thiết kế, hoàn thiện component nhỏ và sửa lỗi hiển thị cùng nhóm phát triển.",
+      "requirements": "Mới tốt nghiệp, nắm JavaScript và React; có sản phẩm cá nhân là lợi thế. Ưu tiên TypeScript, Git.",
+      "benefits": "Được đào tạo quy trình phát triển mobile, mentor và đánh giá theo giai đoạn.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-REACT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-TS",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-021",
+      "companyKey": "QA",
+      "occupationCode": "SOC-15-1251",
+      "title": "Junior QA Automation Engineer (Java)",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "HYBRID",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 14000000,
+      "salaryMax": 23000000,
+      "description": "Viết test tự động cho luồng đăng nhập, tìm kiếm và giao dịch; tái hiện lỗi, báo cáo kết quả regression trước khi phát hành.",
+      "requirements": "Nắm Java và Git; hiểu test case, bug report và kiểm thử phần mềm. Biết SQL hoặc CI/CD là lợi thế.",
+      "benefits": "Có mentor QA, hỗ trợ học kiểm thử tự động và tham gia quy trình release.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JAVA",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-CICD",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-022",
+      "companyKey": "QA",
+      "occupationCode": "SOC-15-1251",
+      "title": "Automation Test Engineer (Python)",
+      "location": "Hà Nội",
+      "workMode": "HYBRID",
+      "experienceLevel": "MID",
+      "salaryMin": 22000000,
+      "salaryMax": 34000000,
+      "description": "Xây dựng bộ kiểm thử API tự động, chuẩn bị dữ liệu kiểm thử và xử lý các test không ổn định trong pipeline.",
+      "requirements": "Có kinh nghiệm Python, Git và CI/CD; hiểu kiểm thử API. Ưu tiên sử dụng SQL để đối chiếu kết quả.",
+      "benefits": "Hybrid, tham gia cải tiến quy trình QA và được hỗ trợ đào tạo chuyên môn.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-CICD",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-023",
+      "companyKey": "QA",
+      "occupationCode": "SOC-15-1251",
+      "title": "Thực tập sinh kiểm thử phần mềm (QA/QC)",
+      "location": "Đà Nẵng",
+      "workMode": "ONSITE",
+      "experienceLevel": "INTERN",
+      "salaryMin": 3000000,
+      "salaryMax": 6000000,
+      "description": "Đọc yêu cầu nghiệp vụ, viết test case, thực hiện kiểm thử chức năng và ghi nhận lỗi có bước tái hiện rõ ràng.",
+      "requirements": "Có kiến thức kiểm thử cơ bản và Git; cẩn thận, biết trình bày lỗi. Ưu tiên Java, Python hoặc SQL.",
+      "benefits": "Mentor QA, hỗ trợ xác nhận thực tập và được tham gia kiểm thử sprint thực tế.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-JAVA",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-024",
+      "companyKey": "QA",
+      "occupationCode": "SOC-15-1251",
+      "title": "QA Automation Engineer (CI/CD)",
+      "location": "Hải Phòng",
+      "workMode": "REMOTE",
+      "experienceLevel": "MID",
+      "salaryMin": 23000000,
+      "salaryMax": 35000000,
+      "description": "Duy trì test tích hợp chạy cùng pipeline, phân tích nguyên nhân test thất bại và phối hợp với developer xử lý lỗi phát hành.",
+      "requirements": "Có kinh nghiệm CI/CD, Git và Python; hiểu kiểm thử hồi quy. Ưu tiên Docker.",
+      "benefits": "Làm việc từ xa, có thời gian cải tiến bộ test và hỗ trợ học chứng chỉ.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-CICD",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-025",
+      "companyKey": "CLOUD",
+      "occupationCode": "SOC-15-1257",
+      "title": "Junior DevOps Engineer",
+      "location": "Đà Nẵng",
+      "workMode": "HYBRID",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 18000000,
+      "salaryMax": 28000000,
+      "description": "Hỗ trợ đóng gói ứng dụng bằng container, cấu hình môi trường phát triển và kiểm tra trạng thái dịch vụ khi triển khai.",
+      "requirements": "Nắm Docker, Linux, Git; biết đọc log và kiến thức mạng cơ bản. Ưu tiên CI/CD, AWS.",
+      "benefits": "Có mentor hạ tầng, được thực hành trên môi trường riêng và hỗ trợ đào tạo.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-LINUX",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-CICD",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-AWS",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-026",
+      "companyKey": "CLOUD",
+      "occupationCode": "SOC-15-1257",
+      "title": "DevOps Engineer (AWS/Docker)",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "HYBRID",
+      "experienceLevel": "MID",
+      "salaryMin": 28000000,
+      "salaryMax": 43000000,
+      "description": "Xây dựng và duy trì pipeline triển khai ứng dụng lên AWS, chuẩn hóa cấu hình môi trường và kiểm tra phương án rollback.",
+      "requirements": "Có kinh nghiệm CI/CD, Docker, AWS; hiểu quản lý cấu hình và vận hành. Ưu tiên Kubernetes, Terraform.",
+      "benefits": "Hybrid, hỗ trợ học chứng chỉ và tham gia thiết kế quy trình triển khai.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-CICD",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-AWS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-K8S",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-TF",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-027",
+      "companyKey": "CLOUD",
+      "occupationCode": "SOC-15-1257",
+      "title": "Senior DevOps / Platform Engineer",
+      "location": "Hà Nội",
+      "workMode": "REMOTE",
+      "experienceLevel": "SENIOR",
+      "salaryMin": 38000000,
+      "salaryMax": 58000000,
+      "description": "Duy trì nền tảng container, cải thiện khả năng quan sát hệ thống, hỗ trợ xử lý sự cố và diễn tập phục hồi dịch vụ.",
+      "requirements": "Có kinh nghiệm Kubernetes, Linux, Docker và CI/CD; hiểu vận hành hệ thống phân tán. Ưu tiên Terraform, AWS.",
+      "benefits": "Làm việc từ xa, tham gia quyết định hạ tầng và đào tạo nội bộ.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-K8S",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-LINUX",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-CICD",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-TF",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-AWS",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-028",
+      "companyKey": "CLOUD",
+      "occupationCode": "SOC-15-1257",
+      "title": "Thực tập sinh DevOps",
+      "location": "Hải Phòng",
+      "workMode": "ONSITE",
+      "experienceLevel": "INTERN",
+      "salaryMin": 5000000,
+      "salaryMax": 8000000,
+      "description": "Hỗ trợ cấu hình môi trường thử nghiệm, đọc log container, ghi chép hướng dẫn triển khai và thực hành pipeline cơ bản.",
+      "requirements": "Biết Linux, Git; có kiến thức dòng lệnh và mạng. Ưu tiên từng dùng Docker, CI/CD.",
+      "benefits": "Mentor hạ tầng, môi trường thực hành riêng và hỗ trợ thực tập.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-LINUX",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-CICD",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-029",
+      "companyKey": "CLOUD",
+      "occupationCode": "SOC-15-1258",
+      "title": "Cloud Engineer (AWS)",
+      "location": "Đà Nẵng",
+      "workMode": "HYBRID",
+      "experienceLevel": "MID",
+      "salaryMin": 28000000,
+      "salaryMax": 45000000,
+      "description": "Thiết kế môi trường triển khai ứng dụng trên AWS, đề xuất cấu hình tài nguyên phù hợp, hỗ trợ migration và theo dõi chi phí.",
+      "requirements": "Có kinh nghiệm AWS, Docker, Kubernetes; hiểu triển khai cloud. Ưu tiên Terraform và kỹ năng giao tiếp với nhóm dự án.",
+      "benefits": "Hybrid, ngân sách học chứng chỉ cloud và cơ hội tham gia thiết kế giải pháp.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-AWS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-K8S",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-COMM",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-TF",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-030",
+      "companyKey": "CLOUD",
+      "occupationCode": "SOC-15-1258",
+      "title": "Senior Cloud Solutions Architect",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "HYBRID",
+      "experienceLevel": "SENIOR",
+      "salaryMin": 40000000,
+      "salaryMax": 60000000,
+      "description": "Khảo sát yêu cầu kỹ thuật, thiết kế phương án cloud có khả năng mở rộng và xây dựng kế hoạch phục hồi khi xảy ra sự cố.",
+      "requirements": "Có kinh nghiệm AWS, Kubernetes; giao tiếp và giải quyết vấn đề tốt, hiểu kiến trúc hệ thống. Ưu tiên Docker, Terraform.",
+      "benefits": "Tham gia tư vấn kiến trúc, hỗ trợ chứng chỉ và chia sẻ kỹ thuật.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-AWS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-K8S",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-COMM",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-PROB-SOLVING",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-TF",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-031",
+      "companyKey": "CLOUD",
+      "occupationCode": "SOC-15-1258",
+      "title": "Cloud Infrastructure Lead (AWS)",
+      "location": "Hà Nội",
+      "workMode": "REMOTE",
+      "experienceLevel": "LEAD",
+      "salaryMin": 48000000,
+      "salaryMax": 68000000,
+      "description": "Dẫn dắt thiết kế hạ tầng cloud, review cấu hình, xây dựng tiêu chuẩn vận hành và phối hợp kế hoạch triển khai với các nhóm kỹ thuật.",
+      "requirements": "Có kinh nghiệm AWS, Kubernetes, Terraform và giao tiếp kỹ thuật; từng dẫn dắt hoặc điều phối nhóm. Ưu tiên Docker.",
+      "benefits": "Làm việc từ xa, có quyền đề xuất chiến lược kỹ thuật và ngân sách học tập.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-AWS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-K8S",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-TF",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-COMM",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-032",
+      "companyKey": "CLOUD",
+      "occupationCode": "SOC-15-1258",
+      "title": "Junior Cloud Engineer (AWS)",
+      "location": "Cần Thơ",
+      "workMode": "ONSITE",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 20000000,
+      "salaryMax": 30000000,
+      "description": "Hỗ trợ triển khai môi trường thử nghiệm, giám sát tài nguyên và kiểm tra cấu hình dịch vụ cloud theo checklist.",
+      "requirements": "Nắm AWS, Docker và kiến thức mạng cơ bản. Biết Linux hoặc Git là lợi thế.",
+      "benefits": "Có mentor cloud, hỗ trợ học chứng chỉ và tiếp cận môi trường lab.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-AWS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-LINUX",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-033",
+      "companyKey": "SEC",
+      "occupationCode": "SOC-15-1259",
+      "title": "Junior Application Security Engineer",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "HYBRID",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 18000000,
+      "salaryMax": 28000000,
+      "description": "Rà soát cấu hình ứng dụng, hỗ trợ đánh giá lỗ hổng trong môi trường được cấp phép và viết báo cáo khắc phục cho đội phát triển.",
+      "requirements": "Nắm Linux, Python, kỹ năng giải quyết vấn đề; hiểu nguyên tắc bảo mật ứng dụng cơ bản. Ưu tiên Git.",
+      "benefits": "Được học quy trình AppSec, có môi trường lab và mentor bảo mật.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-LINUX",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-PROB-SOLVING",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-034",
+      "companyKey": "SEC",
+      "occupationCode": "SOC-15-1259",
+      "title": "SOC Analyst (Security Operations)",
+      "location": "Hà Nội",
+      "workMode": "ONSITE",
+      "experienceLevel": "MID",
+      "salaryMin": 24000000,
+      "salaryMax": 37000000,
+      "description": "Theo dõi cảnh báo an toàn thông tin, phân loại sự cố, đối chiếu log và phối hợp với bộ phận vận hành để xử lý cảnh báo.",
+      "requirements": "Có kinh nghiệm Linux, Python; hiểu log và quy trình xử lý sự cố. Ưu tiên SQL, kỹ năng giải quyết vấn đề.",
+      "benefits": "Có đào tạo nghiệp vụ SOC, hỗ trợ chứng chỉ và quy trình bàn giao rõ ràng.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-LINUX",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-PROB-SOLVING",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-035",
+      "companyKey": "SEC",
+      "occupationCode": "SOC-15-1259",
+      "title": "Thực tập sinh An toàn thông tin",
+      "location": "Đà Nẵng",
+      "workMode": "ONSITE",
+      "experienceLevel": "INTERN",
+      "salaryMin": 4000000,
+      "salaryMax": 8000000,
+      "description": "Hỗ trợ đánh giá cấu hình hệ thống trong lab, ghi nhận kết quả kiểm thử và cập nhật tài liệu kiểm soát an toàn thông tin.",
+      "requirements": "Biết Linux, có kiến thức mạng và bảo mật cơ bản; ưu tiên Python, Git.",
+      "benefits": "Mentor bảo mật, môi trường thực hành có kiểm soát và hỗ trợ thực tập.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-LINUX",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-036",
+      "companyKey": "SEC",
+      "occupationCode": "SOC-15-1259",
+      "title": "Senior Cloud Security Engineer",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "REMOTE",
+      "experienceLevel": "SENIOR",
+      "salaryMin": 38000000,
+      "salaryMax": 55000000,
+      "description": "Đánh giá cấu hình bảo mật trên AWS, rà soát quyền truy cập, xây dựng tiêu chuẩn kiểm soát và phối hợp ứng phó sự cố.",
+      "requirements": "Có kinh nghiệm Linux, AWS, Python; hiểu IAM và đánh giá rủi ro. Ưu tiên Docker, giao tiếp kỹ thuật.",
+      "benefits": "Làm việc từ xa, hỗ trợ chứng chỉ và tham gia xây dựng tiêu chuẩn bảo mật.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-LINUX",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-AWS",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-COMM",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-037",
+      "companyKey": "DATA",
+      "occupationCode": "SOC-15-2051",
+      "title": "Junior Data Scientist (Forecasting)",
+      "location": "Hà Nội",
+      "workMode": "HYBRID",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 18000000,
+      "salaryMax": 29000000,
+      "description": "Phân tích dữ liệu bán hàng, xây dựng mô hình dự báo cơ bản và trình bày kết quả cho nhóm kinh doanh.",
+      "requirements": "Nắm Python, Machine Learning và SQL, hiểu cách chia tập dữ liệu và đánh giá mô hình. Ưu tiên giao tiếp tốt.",
+      "benefits": "Có mentor dữ liệu, tham gia bài toán dự báo và hỗ trợ học tập.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-ML",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-COMM",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-038",
+      "companyKey": "DATA",
+      "occupationCode": "SOC-15-2051",
+      "title": "Thực tập sinh Data Science",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "ONSITE",
+      "experienceLevel": "INTERN",
+      "salaryMin": 5000000,
+      "salaryMax": 9000000,
+      "description": "Làm sạch dữ liệu, thực hiện EDA, xây dựng notebook phân tích và hỗ trợ thử nghiệm mô hình dưới hướng dẫn của nhóm.",
+      "requirements": "Biết Python, SQL; có kiến thức thống kê cơ bản. Ưu tiên từng làm bài tập Machine Learning.",
+      "benefits": "Hướng dẫn chuyên môn, hỗ trợ thực tập và tài nguyên học tập.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-ML",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-039",
+      "companyKey": "AI",
+      "occupationCode": "SOC-15-2051",
+      "title": "Data Scientist (Machine Learning)",
+      "location": "Đà Nẵng",
+      "workMode": "REMOTE",
+      "experienceLevel": "MID",
+      "salaryMin": 28000000,
+      "salaryMax": 44000000,
+      "description": "Thiết kế thử nghiệm cho bài toán phân loại và dự báo, đối chiếu mô hình với baseline, giải thích kết quả cho nhóm sản phẩm.",
+      "requirements": "Có kinh nghiệm Python, Machine Learning, SQL và đánh giá mô hình. Ưu tiên Deep Learning, NLP.",
+      "benefits": "Làm việc từ xa, có thời gian nghiên cứu và nguồn lực thử nghiệm.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-ML",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DL",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-NLP",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-040",
+      "companyKey": "DATA",
+      "occupationCode": "SOC-15-2052",
+      "title": "Junior Data Engineer (Python/SQL)",
+      "location": "Đà Nẵng",
+      "workMode": "HYBRID",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 18000000,
+      "salaryMax": 28000000,
+      "description": "Xây dựng luồng nạp dữ liệu từ nguồn nội bộ, viết kiểm tra chất lượng và chuẩn hóa trường dữ liệu trước khi đưa vào báo cáo.",
+      "requirements": "Nắm Python, SQL, kiến thức Data Engineering và ETL; ưu tiên từng dùng PostgreSQL.",
+      "benefits": "Có mentor dữ liệu, tham gia thiết kế pipeline và hỗ trợ đào tạo.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DATA-ENG",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-POSTGRES",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-041",
+      "companyKey": "DATA",
+      "occupationCode": "SOC-15-2052",
+      "title": "Data Engineer (PostgreSQL/Python)",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "HYBRID",
+      "experienceLevel": "MID",
+      "salaryMin": 27000000,
+      "salaryMax": 42000000,
+      "description": "Thiết kế bảng và pipeline nạp dữ liệu định kỳ, tối ưu truy vấn và xử lý lỗi dữ liệu trùng hoặc thiếu.",
+      "requirements": "Có kinh nghiệm SQL, PostgreSQL, Python, Data Engineering; hiểu ETL. Ưu tiên Docker.",
+      "benefits": "Hybrid, tham gia cải tiến nền tảng dữ liệu và được hỗ trợ học tập.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-POSTGRES",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DATA-ENG",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-042",
+      "companyKey": "DATA",
+      "occupationCode": "SOC-15-2052",
+      "title": "Senior Data Engineer (Data Platform)",
+      "location": "Hà Nội",
+      "workMode": "REMOTE",
+      "experienceLevel": "SENIOR",
+      "salaryMin": 37000000,
+      "salaryMax": 55000000,
+      "description": "Thiết kế pipeline có khả năng phục hồi, chuẩn hóa kiểm soát chất lượng, theo dõi độ trễ và hỗ trợ nhóm xử lý lỗi dữ liệu.",
+      "requirements": "Có kinh nghiệm Python, SQL, Data Engineering, PostgreSQL; hiểu kiến trúc dữ liệu. Ưu tiên Docker, CI/CD.",
+      "benefits": "Làm việc từ xa, tham gia quyết định kiến trúc và dẫn dắt chuyên môn.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DATA-ENG",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-POSTGRES",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-CICD",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-043",
+      "companyKey": "AI",
+      "occupationCode": "SOC-15-1260",
+      "title": "Machine Learning Engineer (Python)",
+      "location": "Đà Nẵng",
+      "workMode": "HYBRID",
+      "experienceLevel": "MID",
+      "salaryMin": 28000000,
+      "salaryMax": 45000000,
+      "description": "Huấn luyện mô hình, xây dựng dịch vụ suy luận, đánh giá độ chính xác và theo dõi độ ổn định sau triển khai.",
+      "requirements": "Có kinh nghiệm Python, Machine Learning, Deep Learning; hiểu vòng đời mô hình. Ưu tiên FastAPI, Docker.",
+      "benefits": "Hybrid, tài nguyên thử nghiệm và cơ hội tham gia đưa mô hình vào sản phẩm.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-ML",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-FASTAPI",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-044",
+      "companyKey": "AI",
+      "occupationCode": "SOC-15-1260",
+      "title": "Thực tập sinh AI/NLP",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "ONSITE",
+      "experienceLevel": "INTERN",
+      "salaryMin": 5000000,
+      "salaryMax": 10000000,
+      "description": "Hỗ trợ chuẩn bị tập dữ liệu văn bản tiếng Việt, đánh giá đầu ra mô hình và xây dựng notebook thử nghiệm.",
+      "requirements": "Biết Python, có kiến thức xử lý dữ liệu. Ưu tiên từng làm bài tập NLP hoặc Machine Learning.",
+      "benefits": "Có mentor AI, hỗ trợ thực tập và cơ hội nghiên cứu bài toán ngôn ngữ.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-NLP",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-ML",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-045",
+      "companyKey": "AI",
+      "occupationCode": "SOC-15-1260",
+      "title": "Senior AI Engineer (NLP)",
+      "location": "Hà Nội",
+      "workMode": "REMOTE",
+      "experienceLevel": "SENIOR",
+      "salaryMin": 38000000,
+      "salaryMax": 60000000,
+      "description": "Phát triển và đánh giá mô hình xử lý ngôn ngữ, xây dựng dịch vụ tích hợp AI và kiểm soát chất lượng đầu ra.",
+      "requirements": "Có kinh nghiệm Python, Machine Learning, Deep Learning, NLP; hiểu đánh giá mô hình. Ưu tiên FastAPI, Docker.",
+      "benefits": "Làm việc từ xa, tài nguyên thử nghiệm và tham gia định hướng kỹ thuật AI.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-PYTHON",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-ML",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-NLP",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-FASTAPI",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-046",
+      "companyKey": "INT",
+      "occupationCode": "DEMO-API-INTEGRATION",
+      "title": "Junior API Integration Engineer (Java)",
+      "location": "Đà Nẵng",
+      "workMode": "HYBRID",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 18000000,
+      "salaryMax": 25000000,
+      "description": "Tích hợp REST API giữa hệ thống đơn hàng và kho, kiểm tra dữ liệu request/response, theo dõi lỗi đồng bộ và viết integration test.",
+      "requirements": "Nắm Java, Spring Boot, SQL, Git; hiểu REST API và JSON. Ưu tiên Docker. Có thể trình bày đồ án tích hợp hệ thống.",
+      "benefits": "Có mentor backend, làm hybrid và được hướng dẫn xử lý các tình huống tích hợp.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JAVA",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SPRING",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-047",
+      "companyKey": "INT",
+      "occupationCode": "DEMO-API-INTEGRATION",
+      "title": "Java Developer (API Integration)",
+      "location": "Đà Nẵng",
+      "workMode": "HYBRID",
+      "experienceLevel": "JUNIOR",
+      "salaryMin": 16000000,
+      "salaryMax": 26000000,
+      "description": "Phát triển adapter kết nối hệ thống nghiệp vụ, xử lý lỗi khi gọi dịch vụ, kiểm tra giao dịch và cập nhật tài liệu API.",
+      "requirements": "Nắm Java, Spring Boot, SQL, Git; hiểu HTTP và transaction. Ưu tiên PostgreSQL, Docker.",
+      "benefits": "Có chương trình đào tạo kỹ thuật, review code và lộ trình phát triển lên Middle.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JAVA",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SPRING",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-POSTGRES",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-048",
+      "companyKey": "INT",
+      "occupationCode": "DEMO-API-INTEGRATION",
+      "title": "Thực tập sinh tích hợp API (Java)",
+      "location": "Đà Nẵng",
+      "workMode": "ONSITE",
+      "experienceLevel": "INTERN",
+      "salaryMin": 5000000,
+      "salaryMax": 9000000,
+      "description": "Hỗ trợ kiểm thử endpoint, đối chiếu dữ liệu giữa các hệ thống, viết tài liệu request/response và ghi nhận lỗi tích hợp.",
+      "requirements": "Biết Git, SQL, đọc hiểu JSON và HTTP cơ bản. Ưu tiên Java hoặc Spring Boot.",
+      "benefits": "Mentor, hỗ trợ xác nhận thực tập và đánh giá cơ hội chuyển chính thức.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-JAVA",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-SPRING",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-049",
+      "companyKey": "INT",
+      "occupationCode": "DEMO-API-INTEGRATION",
+      "title": "Backend Integration Developer (Java/Spring Boot)",
+      "location": "TP. Hồ Chí Minh",
+      "workMode": "REMOTE",
+      "experienceLevel": "MID",
+      "salaryMin": 27000000,
+      "salaryMax": 40000000,
+      "description": "Phát triển dịch vụ tích hợp giữa các ứng dụng doanh nghiệp, thiết kế xử lý retry, kiểm tra tính nhất quán dữ liệu và theo dõi lỗi.",
+      "requirements": "Có kinh nghiệm Java, Spring Boot, SQL, PostgreSQL; hiểu REST API và giao dịch. Ưu tiên Git, Docker.",
+      "benefits": "Làm việc từ xa, hỗ trợ thiết bị và tham gia cải tiến kiến trúc tích hợp.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JAVA",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SPRING",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-POSTGRES",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "fixtureKey": "CRDEMO50-050",
+      "companyKey": "INT",
+      "occupationCode": "DEMO-API-INTEGRATION",
+      "title": "API Integration Engineer (Spring Boot)",
+      "location": "Hà Nội",
+      "workMode": "HYBRID",
+      "experienceLevel": "MID",
+      "salaryMin": 25000000,
+      "salaryMax": 38000000,
+      "description": "Phối hợp với nhóm sản phẩm để chuẩn hóa hợp đồng API, kết nối hệ thống khách hàng và kiểm tra luồng dữ liệu trước khi bàn giao.",
+      "requirements": "Có kinh nghiệm Java, Spring Boot, Git và SQL; hiểu kiểm thử tích hợp và quản lý phiên bản API. Ưu tiên Docker, Redis.",
+      "benefits": "Hybrid, hỗ trợ đào tạo và có cơ hội phụ trách các module tích hợp.",
+      "applicationDeadline": "2027-12-31",
+      "jobStatus": "OPEN",
+      "isDemo": true,
+      "moderationStatus": "APPROVED",
+      "moderationReason": "CRDEMO50: fixture tuyển dụng giả lập; không phải tin tuyển dụng thực.",
+      "skills": [
+        {
+          "skillCode": "SK-JAVA",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SPRING",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-GIT",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-SQL",
+          "isRequired": true
+        },
+        {
+          "skillCode": "SK-DOCKER",
+          "isRequired": false
+        },
+        {
+          "skillCode": "SK-REDIS",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}
