@@ -1,5 +1,12 @@
 # Đặc tả Hợp đồng REST API Phân hệ Dữ liệu Thị trường Lao động LMI (`/api/v1/admin/lmi`)
 
+Import manual/CSV/JSON chuẩn hóa tên Việt tương đương thành `NATIONAL`, `HCMC`,
+`HANOI`, `DANANG` trước xác thực và upsert (ví dụ “Đà Nẵng” → `DANANG`).
+Vùng tùy chỉnh giữ quy tắc trim/uppercase hiện có; tiền tố vùng mẫu vẫn bị từ chối.
+Không viết lại dữ liệu đã lưu hoặc thay đổi chính sách chọn vùng recommendation.
+Liên kết từ nghề mới chỉ điền sẵn mã nghề trong biểu mẫu manual, không thay JSON/tệp
+hiện tại và không tự ghi dữ liệu. Người dùng vẫn kiểm tra preview và xác nhận nhập.
+
 * **Phiên bản:** 1.0.0 (Tuần 3 — `W3-T3`)
 * **Chủ sở hữu hợp đồng (Owner):** Huỳnh Long Bảo Khanh (`W3-T3`)
 * **Giao thức:** HTTPS / RESTful JSON

@@ -114,7 +114,7 @@ function DetailContent({ id }: { id: number | null }) {
           </div>
         </div>
         <div className={styles.salary}>
-          <span>Mức lương tham chiếu</span>
+          <span>Lương trung bình mới vào nghề – có kinh nghiệm (VND/tháng)</span>
           <strong>{data.salaryRange ? salaryLabel(data.salaryRange) : 'Chưa cập nhật'}</strong>
         </div>
       </header>

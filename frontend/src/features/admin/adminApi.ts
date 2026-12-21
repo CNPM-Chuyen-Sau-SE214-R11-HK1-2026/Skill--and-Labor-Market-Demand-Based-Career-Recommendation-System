@@ -65,8 +65,8 @@ export const adminApi = {
     skillForEdit: async (id: number, signal?: AbortSignal) =>
         (await apiClient.get<SkillInput>(`/admin/skills/${id}`, { signal })).data,
     saveOccupation: (id: number | null, body: OccupationInput) => id === null
-        ? apiClient.post('/admin/occupations', body)
-        : apiClient.put(`/admin/occupations/${id}`, body),
+        ? apiClient.post<{ id: number; code: string; title: string }>('/admin/occupations', body)
+        : apiClient.put<{ id: number; code: string; title: string }>(`/admin/occupations/${id}`, body),
     saveSkill: (id: number | null, body: SkillInput) => id === null
         ? apiClient.post('/admin/skills', body)
         : apiClient.put(`/admin/skills/${id}`, body),

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { adminApi, adminError } from './adminApi';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ActionButton, OperationNotice } from './AdminActions';
@@ -29,6 +29,7 @@ export default function TaxonomyPage() {
     const [message, setMessage] = useState('');
     const [edit, setEdit] = useState<{ kind: Kind; row?: CatalogItem } | null>(null);
     const [mapping, setMapping] = useState<CatalogItem | null>(null);
+    const [created, setCreated] = useState<CatalogItem | null>(null);
     const [deletion, setDeletion] = useState<{ kind: Kind; row: CatalogItem } | null>(null);
     const [deleteError, setDeleteError] = useState('');
     const [deleting, setDeleting] = useState(false);
@@ -98,6 +99,16 @@ export default function TaxonomyPage() {
     return (
         <div className={styles.page}>
             <header className={styles.heading}><h1>Nghề nghiệp & kỹ năng</h1><p>Quản lý danh mục nghề chuẩn, kỹ năng và liên kết kỹ năng theo nghề.</p></header>
+            {created && <section className={styles.panel} aria-label="Các bước sau khi tạo nghề">
+                <h2>Đã tạo {created.label} ({created.code})</h2>
+                <p>Nghề đã được lưu. Gán kỹ năng và thêm LMI là tùy chọn; lỗi ở bước sau không yêu cầu tạo lại nghề.</p>
+                <div className={styles.toolbar}>
+                    <ActionButton onClick={() => setMapping(created)}>Gán kỹ năng</ActionButton>
+                    <Link to={`/admin/lmi?tab=import&occupationCode=${encodeURIComponent(created.code)}`}>Thêm LMI</Link>
+                    <Link to={`/occupations/${created.id}`}>Xem chi tiết nghề</Link>
+                    <ActionButton onClick={() => setCreated(null)}>Đóng hướng dẫn</ActionButton>
+                </div>
+            </section>}
             <section className={styles.panel} aria-label="Danh mục chuẩn hóa">
                 <div className={styles.toolbar}>
                     <div className={styles.segmented} role="group" aria-label="Loại danh mục">
@@ -158,7 +169,8 @@ export default function TaxonomyPage() {
             </section>
             {edit && (
                 <TaxonomyEditDialog kind={edit.kind} row={edit.row} onClose={() => setEdit(null)}
-                    onSaved={(label, code) => {
+                    onSaved={(label, code, id) => {
+                        if (edit.kind === 'occupation' && !edit.row && id) setCreated({ id, code, label, group: null });
                         setEdit(null);
                         notify(`Đã ${edit.row ? 'cập nhật' : 'tạo'} ${labels[edit.kind]} “${label}” (${code}).`);
                     }} />

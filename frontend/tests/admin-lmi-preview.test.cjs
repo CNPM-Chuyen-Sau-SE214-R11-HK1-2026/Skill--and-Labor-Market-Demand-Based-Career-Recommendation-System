@@ -75,3 +75,11 @@ test('LMI import presents one four-step flow and closes obsolete confirmation wh
   assert.match(page, /LmiImport active={importing}/);
   assert.match(page, /if \(!active && !busy\) setConfirmOpen\(false\)/);
 });
+
+test('Vietnamese region aliases normalize identically for JSON and CSV without changing custom/sample codes', () => {
+  for (const [name, code] of [['\u0110\u00e0 N\u1eb5ng','DANANG'], ['H\u00e0 N\u1ed9i','HANOI'], ['TP. H\u1ed3 Ch\u00ed Minh','HCMC'], ['To\u00e0n qu\u1ed1c','NATIONAL'], ['Custom Region','CUSTOM REGION'], ['TECHJOBS_DANANG','TECHJOBS_DANANG']]) {
+    assert.equal(preview.createLmiPreview(JSON.stringify([validItem({region:name})])).items[0].region, code);
+    const csv = lmiCsvTemplate + `SOC-15-1252,${name},2026-11-01,80.25,-2.5,0,\n`;
+    assert.equal(preview.createLmiPreview(lmiCsvToJson(csv)).items[0].region, code);
+  }
+});

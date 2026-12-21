@@ -176,9 +176,13 @@ class TaxonomyServiceTest {
         OccupationDetailResponse response = taxonomyService.getOccupationDetail(102L);
 
         assertNotNull(response);
-        assertEquals(BigDecimal.ZERO, response.marketIndicators().demandScore());
-        assertEquals("LOW", response.marketIndicators().shortageLevel());
-        assertEquals(0, response.marketIndicators().openingsCount());
+        assertNull(response.marketIndicators().demandScore());
+        assertNull(response.marketIndicators().shortageLevel());
+        assertNull(response.marketIndicators().openingsCount());
+        assertNull(response.marketIndicators().sourceName());
+        assertNull(response.marketIndicators().dataPeriod());
+        assertNull(response.salaryRange().min());
+        assertNull(response.salaryRange().max());
         assertTrue(response.skills().isEmpty());
     }
 

@@ -24,6 +24,7 @@ public record OccupationDetailResponse(
         String currency
     ) {}
 
+    /** Missing indicators remain null; sourceName reflects stored data origin, dataPeriod the snapshot date. */
     public record MarketIndicatorDto(
         BigDecimal demandScore,
         BigDecimal growthRatePct,

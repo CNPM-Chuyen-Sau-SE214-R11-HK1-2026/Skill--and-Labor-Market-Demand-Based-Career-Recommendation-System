@@ -152,7 +152,8 @@ export function OccupationSkillsDialog({ occupation, onClose }: {
                                         <Select id={skillInputId} label="Kỹ năng" placeholder="Chọn kỹ năng" value={skillId} onChange={setSkillId} searchable options={available.map(skill => ({ value: String(skill.id), label: skill.name, subtitle: skill.code }))} />
                                     </div>
                                 )}
-                                <label className={styles.field}>Trọng số (0–1)
+                                <p>Trọng số từ 0 đến 1 biểu thị mức liên quan: 0,5 = 50%, 1 = 100%. Bắt buộc là kỹ năng cốt lõi; bỏ chọn là tùy chọn.</p>
+                                <label className={styles.field}>Trọng số (0–1) · {Number.isFinite(Number(weight)) ? percent.format(Number(weight)) : 'Chưa hợp lệ'}
                                     <input type="number" min="0" max="1" step="0.01" required value={weight}
                                         onChange={e => setWeight(e.target.value)} />
                                 </label>
