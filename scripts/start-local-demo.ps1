@@ -8,7 +8,8 @@
     [switch]$Build,
     [switch]$ReadPublishedSamples,
     [switch]$VerifiedData,
-    [switch]$TechJobs
+    [switch]$TechJobs,
+    [switch]$Onet
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,7 +21,7 @@ function Test-DockerImage([string]$Reference) {
 }
 $composeFile = Join-Path $PSScriptRoot 'docker-compose.local-demo.yml'
 $envNames = @('CAREERREC_DEMO_MAILPIT_PORT', 'CAREERREC_DEMO_PASSWORD', 'CAREERREC_LOCAL_DEMO_JWT', 'CAREERREC_DEMO_SAMPLE_READ', 'CAREERREC_DEMO_PUBLICATION',
-    'CAREERREC_DEMO_TECHJOBS', 'CAREERREC_DEMO_SAMPLE_SCOPE')
+    'CAREERREC_DEMO_TECHJOBS', 'CAREERREC_DEMO_ONET', 'CAREERREC_DEMO_SYNC', 'CAREERREC_DEMO_SAMPLE_SCOPE')
 $savedEnvironment = @{}
 foreach ($name in $envNames) { $savedEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 try {
@@ -45,6 +46,8 @@ try {
         if ($jwt) { $env:CAREERREC_LOCAL_DEMO_JWT = $jwt.Substring(11) }
     }
     $env:CAREERREC_DEMO_PUBLICATION = if ($VerifiedData -or $TechJobs) { 'true' } else { 'false' }
+    $env:CAREERREC_DEMO_ONET = if ($Onet) { 'true' } else { 'false' }
+    $env:CAREERREC_DEMO_SYNC = if ($Onet -or $TechJobs) { 'true' } else { 'false' }
     $env:CAREERREC_DEMO_TECHJOBS = if ($TechJobs) { 'true' } else { 'false' }
     $env:CAREERREC_DEMO_SAMPLE_READ = if ($ReadPublishedSamples -or $TechJobs) { 'true' } else { 'false' }
     $env:CAREERREC_DEMO_SAMPLE_SCOPE = ''

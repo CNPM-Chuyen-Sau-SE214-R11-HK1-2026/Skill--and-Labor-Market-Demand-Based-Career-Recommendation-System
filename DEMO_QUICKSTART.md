@@ -1,5 +1,10 @@
 # CareerRec — Hướng dẫn demo cuối
 
+Readiness đồng bộ và tùy chọn collector `-Onet` độc lập: xem
+[cấu hình và khắc phục nhanh](docs/development/data-sync.md#readiness-và-cấu-hình-demo).
+Lưu lịch Admin không bật provider máy chủ. Mặc định mọi collector vẫn tắt;
+`-Onet` không bật publication hoặc TechJobs.
+
 ## Môi trường và khởi động
 
 Windows PowerShell 5.1+, Git và Docker Desktop Linux Engine. Chuẩn bị image khi còn mạng.

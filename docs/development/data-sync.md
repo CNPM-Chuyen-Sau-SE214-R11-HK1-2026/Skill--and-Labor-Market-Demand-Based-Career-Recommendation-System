@@ -1,5 +1,41 @@
 # Vận hành đồng bộ dữ liệu
 
+## Readiness và cấu hình demo
+
+Admin phân biệt lịch đã lưu, lịch có hiệu lực, nguồn khả dụng và trạng thái bận.
+Lưu lịch không bật `CAREERREC_DATA_SYNC_ENABLED` hay cờ provider. Chỉ thời điểm
+chạy dự kiến từ máy chủ mới được hiển thị; thông báo lưu không xác nhận đang thu thập.
+Cron thông dụng có diễn giải tiếng Việt, biểu thức gốc luôn được giữ. Cron khác vẫn
+do máy chủ xác thực (Spring sáu trường, giây bằng 0); lỗi được hiển thị tại form.
+
+Các lệnh sau chỉ dành cho môi trường demo được phép chuẩn bị mới, không chạy trên
+demo đang phục vụ. Launcher có thể tạo lại container và lịch đã lưu trước đó có thể
+chạy khi bật collector. Không thực thi các lệnh này trong quá trình kiểm tra UI.
+
+```powershell
+# Mặc định: tất cả collector tắt
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-demo.ps1
+# Chỉ O*NET: bật cờ tổng + O*NET; TechJobs/publication/sample read vẫn tắt
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-demo.ps1 -Onet
+# Cả hai collector; giữ nguyên hành vi opt-in publication/sample của -TechJobs
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-demo.ps1 -Onet -TechJobs
+```
+
+Khi chạy backend ngoài launcher, đặt `CAREERREC_DATA_SYNC_ENABLED=true` cùng
+`CAREERREC_ONET_ENABLED=true` hoặc `CAREERREC_TECHJOBS_ENABLED=true` trước khi khởi động
+trong môi trường được phép. Ví dụ cron môi trường: `CAREERREC_DATA_SYNC_CRON=0 0 4 * * *`.
+Lịch đã lưu trong Admin được ưu tiên hơn cron môi trường. Không tự bật cờ publication.
+
+Khắc phục nhanh:
+
+- Lưu lịch thành công nhưng chưa có hiệu lực: xem công tắc tổng và số nguồn khả dụng;
+  cờ môi trường cần được người vận hành cấu hình tại lần triển khai được phép.
+- Nút Đồng bộ bị khóa: đọc lý do ngay dưới nút (đang gửi thao tác, cờ tổng tắt,
+  provider tắt hoặc máy chủ đang bận). Chờ lượt đang chạy, không gửi lặp.
+- Cron lỗi: dùng sáu trường, giây bằng 0, ví dụ `0 0 3 * * *`; giữ nguyên lỗi từ máy chủ.
+- KPI “Đã từng xuất bản” là lịch sử quan sát, gồm cả lượt đã hoàn tác; kiểm tra trạng
+  thái có hiệu lực trong lịch sử xuất bản trước khi kết luận dữ liệu đang được dùng.
+
 ## Giao diện xem trước và xuất bản
 
 Giao diện chia thành ba thẻ gồm quy trình, dữ liệu được chọn/xem trước và lịch sử.
