@@ -5,8 +5,11 @@
 Giao diện chia thành ba thẻ gồm quy trình, dữ liệu được chọn/xem trước và lịch sử.
 Stepper phản ánh lựa chọn đã xác nhận, kết quả xem trước, bằng chứng và phản hồi xuất bản thành công.
 Bảng lịch sử có vùng cuộn ngang dùng bàn phím trên màn hình hẹp.
+Lịch sử chia 10 lượt/trang trong tối đa 20 lượt API trả về; chỉ tải metadata của trang hiện tại.
+Mở modal vẫn tải chi tiết riêng. Giới hạn này chặn số request tự động tăng theo toàn bộ danh sách.
 Nguồn và phiên bản được đọc từ endpoint chi tiết từng lượt; khi tải lỗi có thao tác thử lại.
 Trạng thái xuất bản, nguồn cũ và hoàn tác dựa trên phản hồi máy chủ.
+Cảnh báo khi evidence lịch sử chứa O*NET nhưng metadata quan sát chỉ ra TechJobs; giữ nguyên bằng chứng đã lưu.
 Nút Nguồn gốc mở hộp thoại bằng chứng và metadata. Nút Hoàn tác mở hộp thoại riêng hiển thị
 số bản ghi, nguồn gốc và cảnh báo chỉnh sửa/lượt phụ thuộc trước khi gửi xác nhận tới máy chủ.
 Escape đóng hộp thoại khi không có thao tác ghi đang xử lý và trả focus về nút mở.

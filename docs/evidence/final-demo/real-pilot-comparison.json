@@ -1,0 +1,58 @@
+{
+  "environment": "QA clone of demo; preferred-region rows temporarily removed and restored only on QA",
+  "restored": true,
+  "manualPreferred": {
+    "occupationId": 6,
+    "finalScore": 29.0,
+    "scoreBreakdown": {
+      "skillMatchPct": 0.0,
+      "demandScore": 80.0,
+      "preferenceMatchPct": 50.0,
+      "formula": "0.6 * SkillMatch + 0.3 * DemandScore + 0.1 * PrefMatch"
+    },
+    "marketEvidence": {
+      "origin": "MANUAL",
+      "status": "AVAILABLE",
+      "region": "HCMC",
+      "observationDate": "2026-11-01",
+      "windowDays": null,
+      "fallbackRegion": false
+    }
+  },
+  "readFlagPreservesManual": {
+    "occupationId": 6,
+    "finalScore": 29.0,
+    "scoreBreakdown": {
+      "skillMatchPct": 0.0,
+      "demandScore": 80.0,
+      "preferenceMatchPct": 50.0,
+      "formula": "0.6 * SkillMatch + 0.3 * DemandScore + 0.1 * PrefMatch"
+    },
+    "marketEvidence": {
+      "origin": "MANUAL",
+      "status": "AVAILABLE",
+      "region": "HCMC",
+      "observationDate": "2026-11-01",
+      "windowDays": null,
+      "fallbackRegion": false
+    }
+  },
+  "qaFallbackToPublishedSample": {
+    "occupationId": 6,
+    "finalScore": 15.0,
+    "scoreBreakdown": {
+      "skillMatchPct": 0.0,
+      "demandScore": 33.3,
+      "preferenceMatchPct": 50.0,
+      "formula": "0.6 * SkillMatch + 0.3 * DemandScore + 0.1 * PrefMatch"
+    },
+    "marketEvidence": {
+      "origin": "SAMPLE",
+      "status": "AVAILABLE",
+      "region": "HCMC",
+      "observationDate": "2026-12-20",
+      "windowDays": 7,
+      "fallbackRegion": false
+    }
+  }
+}

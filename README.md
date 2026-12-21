@@ -1,5 +1,9 @@
 # Hệ thống Gợi ý Nghề nghiệp dựa trên Kỹ năng và Nhu cầu Thị trường Lao động
 
+Hướng dẫn demo cuối bằng một lệnh, Mailpit, dữ liệu nguồn, sao lưu và kịch bản 10–15 phút:
+[DEMO_QUICKSTART.md](DEMO_QUICKSTART.md). Kết quả kiểm thử nằm tại
+[nghiệm thu demo cuối](docs/development/final-demo-acceptance.md).
+
 > **Skill- and Labor Market Demand–Based Career Recommendation System**
 >
 > Đồ án môn **Công nghệ phần mềm chuyên sâu (SE214)** — Khoa Công nghệ Phần mềm, Trường Đại học Công nghệ Thông tin, ĐHQG TP.HCM.

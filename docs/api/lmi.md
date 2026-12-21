@@ -41,6 +41,25 @@ Mỗi bản ghi trả ID, ID/mã/tên nghề, vùng, ngày thống kê, điểm 
 `POST /api/v1/admin/lmi/validate` nhận cùng lô JSON như `/import`, xác minh giá trị, mã nghề và ID nghề trong giao dịch chỉ đọc. Trả `204` nếu hợp lệ hoặc lỗi theo cùng quy tắc kiểm tra của `/import`. Giao diện dùng kết quả này trước khi mở bản xem trước. `/import` kiểm tra lại toàn bộ lô trước khi ghi. Hai thao tác từ chối trường ngoài hợp đồng, kể cả trường lương chưa có định nghĩa trong dữ liệu LMI.
 
 ### 2.1. `POST /api/v1/admin/lmi/import`
+
+Header tùy chọn `Idempotency-Key: <UUID>` xác định một thao tác nhập cho Admin hiện tại.
+Admin UI tạo khóa khi xác thực preview, giữ khóa khi thử lại cùng payload và tiêu thụ preview sau thành công.
+Khóa giao dịch PostgreSQL tuần tự hóa các yêu cầu đồng thời. Payload, kết quả, cập nhật nghiệp vụ và audit
+cùng commit; lỗi rollback toàn bộ. Phát lại cùng khóa/payload trả nguyên kết quả đã lưu, gồm timestamp,
+không thêm audit. Dùng lại khóa với payload khác trả `409 LMI_OPERATION_MISMATCH`.
+Lần nhập chủ động tiếp theo dùng khóa mới và có thể cập nhật cùng natural key.
+Client cũ không gửi header vẫn dùng hợp đồng upsert cũ và không có bảo đảm replay theo thao tác.
+
+Bổ sung bộ lọc server cho `GET /records`:
+`origin=LEGACY|MANUAL|SAMPLE|SYNTHETIC`,
+`verification=PUBLISHED_SAMPLE|UNVERIFIED`; rỗng nghĩa là không lọc.
+Sai mã trả 400. PUBLISHED_SAMPLE chỉ mô tả mẫu đã xuất bản, không chứng nhận thống kê chính thức.
+`GET /records/{id}/provenance` dành riêng Admin trả metadata nguồn, mẫu, thời điểm thu thập và bằng chứng
+publication khi có. Metadata thiếu là null; ID không tồn tại trả 404.
+
+V18 đánh dấu SYNTHETIC cho seed V4 chỉ khi khớp toàn bộ giá trị và chưa sửa timestamp.
+LEGACY còn lại giữ nghĩa chưa đủ bằng chứng. MANUAL mô tả phương thức nhập, không xác minh nguồn gốc.
+SAMPLE là chuỗi TechJobs tách vùng `TECHJOBS_*`, có giới hạn mẫu và mốc chuẩn hóa thí điểm.
 * **Mã thao tác (Operation ID):** `importMarketData`
 * **Mô tả:** Nạp theo lô (batch upsert) chỉ số nhu cầu thị trường lao động LMI theo nghề nghiệp, khu vực và kỳ thống kê.
 * **Quyền truy cập:** `ROLE_ADMIN`
@@ -74,7 +93,7 @@ Mỗi bản ghi trả ID, ID/mã/tên nghề, vùng, ngày thống kê, điểm 
 | `region` | `String` | Tùy chọn | Tối đa `50` ký tự (vd: `"NATIONAL"`, `"HCMC"`, `"HANOI"`, `"DANANG"`). Mặc định `"NATIONAL"` nếu bỏ trống; tự động trim và chuyển chữ hoa. |
 | `demandScore` | `Number` | Bắt buộc | Thập phân `NUMERIC(5,2)` trong khoảng `[0.00, 100.00]`, tối đa 2 chữ số thập phân. |
 | `growthRatePct` | `Number` | Tùy chọn | Thập phân `NUMERIC(5,2)` trong khoảng `[-999.99, 999.99]`. |
-| `openJobPostingsCount` | `Integer` | Tùy chọn | Số nguyên không âm (`>= 0`, không nhận số thập phân). Mặc định `0` nếu bỏ trống. |
+| `openJobPostingsCount` | `Integer` | Tùy chọn | Số nguyên không âm (`>= 0`, không nhận số thập phân). Bỏ trống giữ `null` (chưa có dữ liệu); số 0 tường minh được giữ nguyên. Áp dụng từ V19. |
 | `competitiveIndex` | `Number` | Tùy chọn | Thập phân `NUMERIC(3,2)` trong khoảng `[0.00, 9.99]`. |
 | `snapshotDate` | `String` (Date) | Bắt buộc | Ngày thống kê theo định dạng ISO-8601 `YYYY-MM-DD`. |
 
