@@ -9,6 +9,7 @@ import { LmiRecords } from './LmiRecords';
 import type { LmiItem, LmiResult } from './model';
 import { createLmiPreview, isCurrentLmiPreview, type ValidatedLmiPreview } from './lmiPreview';
 import { lmiCsvTemplate, lmiCsvToJson } from './lmiCsv';
+import { createImportOperationKey } from './lmiOperationKey';
 import styles from './Admin.module.css';
 
 const example = JSON.stringify({ items: [{ occupationCode: 'SOC-15-1252', region: 'HCMC', demandScore: 80, openJobPostingsCount: 120, snapshotDate: '2026-11-01' }] }, null, 2);
@@ -140,9 +141,10 @@ function LmiImport({ active }: { active: boolean }) {
                 }));
             }
             if (!controller.signal.aborted) {
+                const key = operationKey.current ?? createImportOperationKey();
+                operationKey.current = key;
                 setOccupationLabels(labels);
                 setPreview(next);
-                operationKey.current ??= crypto.randomUUID();
             }
         } catch (err) {
             if (!controller.signal.aborted) setError(adminError(err));

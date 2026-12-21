@@ -152,7 +152,7 @@ export interface AdminLmiRecord {
     region: string;
     snapshotDate: string;
     demandScore: number;
-    openJobPostingsCount: number;
+    openJobPostingsCount: number | null;
     growthRatePct: number | null;
     competitiveIndex: number | null;
     updatedAt: string;

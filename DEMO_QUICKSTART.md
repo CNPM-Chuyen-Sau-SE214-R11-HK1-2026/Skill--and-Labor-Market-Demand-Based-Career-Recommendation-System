@@ -17,15 +17,26 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-demo.ps1
 # Dừng và khởi động lại an toàn, giữ volume
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-demo.ps1 -Action Stop
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-demo.ps1 -Action Restart -ReadPublishedSamples
+# Nếu Mailpit 18025 đang được stack khác sử dụng, chọn cổng thay thế
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-demo.ps1 -MailpitPort 18026
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-demo.ps1 -Action Stop -MailpitPort 18026
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-demo.ps1 -Action Restart -MailpitPort 18026
 # Health
 docker ps --filter label=com.docker.compose.project=careerrec-local-demo
 Invoke-RestMethod http://127.0.0.1:18077/api/health
 Invoke-WebRequest -UseBasicParsing http://127.0.0.1:18025/readyz
 ```
 
+MailpitPort hợp lệ từ 1024 đến 65535, trừ 13077/18077 đã dành cho ứng dụng.
+Khi chọn 18026, hộp thư là http://127.0.0.1:18026 và SMTP nội bộ vẫn mailbox:1025.
+Truyền cùng MailpitPort khi khởi động lại. Frontend/backend và mọi cổng web vẫn bind 127.0.0.1.
+
 Script kiểm tra Engine, cổng, cấu hình và readiness với timeout. Khởi động lặp lại tái sử dụng JWT secret
 của backend hiện có. Lần đầu thiếu image app sẽ build; thiếu image Mailpit sẽ pull một lần.
-Sau chuẩn bị, chế độ thường dùng `--no-build --pull never`. Chưa thử ngắt Internet vật lý trong phiên nghiệm thu.
+Script dùng `docker image ls --quiet --filter reference=...` tương thích Windows PowerShell 5.1,
+phân biệt thiếu image (output rỗng) với lỗi Engine (exit code khác 0). Với -Build bỏ qua dò image app;
+PostgreSQL và Mailpit thiếu sẽ được pull trước. Sau chuẩn bị, chế độ thường dùng `--no-build --pull never`.
+Chưa thử ngắt Internet vật lý trong phiên nghiệm thu.
 Tắt provider/scheduling đảm bảo đường đi thông thường không phụ thuộc nguồn ngoài.
 
 Cổng 13077, 18077, 18025 phải trống hoặc thuộc đúng Compose project. Kiểm tra bằng

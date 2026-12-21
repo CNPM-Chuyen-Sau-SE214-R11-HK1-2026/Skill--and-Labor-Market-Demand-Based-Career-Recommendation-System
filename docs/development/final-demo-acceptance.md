@@ -1,5 +1,18 @@
 # Nghiệm thu tổng hợp demo cuối — 21/12/2026
 
+## Review PR #54
+
+| RC | Sửa đổi | Kiểm chứng |
+|---|---|---|
+| RC-01 | Dò image bằng image ls, kiểm tra exit code, auto-build app thiếu, pull PostgreSQL/Mailpit thiếu; -Build bỏ qua app probes | 9 ca harness Windows PowerShell 5.1; hai stack QA mới thiếu app images chạy lần lượt auto-build và explicit -Build, bốn dịch vụ healthy |
+| RC-02 | MailpitPort đồng bộ mapping/check/URL, range validation, SMTP giữ mailbox:1025 | Cổng mặc định bị chiếm báo lỗi; QA dùng 18026, Start/Stop/Restart và health thực |
+| RC-03 | Job count number hoặc null, detail thiếu hiển thị Chưa có dữ liệu | Unit null/zero; QA API, bảng, detail và ranking giữ null khác 0 |
+| RC-04 | UUID v4 fallback bằng getRandomValues, tạo key trước preview | 4 unit tests tổng hợp và browser tắt randomUUID; retry giữ key, thao tác mới đổi key, thiếu randomness chặn preview |
+
+Hai service images Mailpit/PostgreSQL được demo dùng chung nên không xóa để thử thiếu thật.
+Nhánh xử lý thiếu hai image này đã kiểm tra qua harness; ca tải chúng từ trạng thái thật sự trống là PARTIAL.
+Không chạy lại backend suite vì review này chỉ sửa PowerShell/Compose/frontend.
+
 Nhánh `fix/final-demo-readiness`. Chạy hướng dẫn tại [DEMO_QUICKSTART](../../DEMO_QUICKSTART.md).
 
 | Hạng mục | Trạng thái | Minh chứng |

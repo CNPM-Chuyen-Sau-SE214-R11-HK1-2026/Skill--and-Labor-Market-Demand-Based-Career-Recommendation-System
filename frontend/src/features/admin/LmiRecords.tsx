@@ -38,7 +38,7 @@ function LmiDetails({ item, close }: { item: AdminLmiRecord; close: () => void }
             <dt>Ngày thống kê</dt><dd>{snapshotLabel(item.snapshotDate)}</dd>
             {item.marketEvidence && <><dt>Nguồn và phạm vi</dt><dd>{marketEvidenceLabel(item.marketEvidence)}</dd></>}
             <dt>Điểm nhu cầu /100</dt><dd>{marketNumber(item.demandScore)}</dd>
-            <dt>Tin tuyển dụng</dt><dd>{marketNumber(item.openJobPostingsCount)} tin</dd>
+            <dt>Tin tuyển dụng</dt><dd>{item.openJobPostingsCount === null ? 'Chưa có dữ liệu' : marketNumber(item.openJobPostingsCount) + ' tin'}</dd>
             <dt>Tăng trưởng (%)</dt><dd>{marketNumber(item.growthRatePct)}</dd>
             <dt>Chỉ số cạnh tranh</dt><dd>{marketNumber(item.competitiveIndex)}</dd>
             <dt>Cập nhật lần cuối</dt><dd>{formatDateTimeVi(item.updatedAt)}</dd>

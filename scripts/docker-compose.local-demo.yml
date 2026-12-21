@@ -2,7 +2,7 @@ services:
   mailbox:
     image: axllent/mailpit:v1.30.4
     ports:
-      - "127.0.0.1:18025:8025"
+      - "127.0.0.1:${CAREERREC_DEMO_MAILPIT_PORT:-18025}:8025"
     healthcheck:
       test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8025/readyz]
       interval: 5s

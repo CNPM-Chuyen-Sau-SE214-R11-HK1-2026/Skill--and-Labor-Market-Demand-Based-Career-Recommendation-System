@@ -53,3 +53,21 @@ không tự publish lại. Script của phiên không gửi rollback lên demo.
 Evidence TechJobs lịch sử nhầm O*NET cần reviewer đối chiếu; UI cảnh báo và giữ nguyên nội dung.
 Probe 3 vùng trả total 5/2/0, chưa coi là quan sát đã duyệt. Chưa thử offline vật lý hay Gmail.
 Chờ CI trên HEAD PR và review độc lập.
+
+## Bổ sung xử lý review PR #54
+
+- RC-01 thay image inspect bằng image ls quiet, phân biệt thiếu image và lỗi Docker; bỏ probe app khi -Build;
+  kiểm tra/pull cả PostgreSQL và Mailpit trước startup.
+- RC-02 thêm MailpitPort hợp lệ 1024–65535 trừ cổng app, default 18025; mapping, readiness, thông báo,
+  conflict detection đồng bộ; environment được phục hồi.
+- RC-03 sửa kiểu nullable và detail không gắn đơn vị tin cho dữ liệu thiếu.
+- RC-04 helper UUID dùng native hoặc getRandomValues v4, không dùng Math.random; tạo thành công trước setPreview.
+- Chạy scripts/tests/start-local-demo.tests.ps1 trên Windows PowerShell 5.1, 9/9 ca đạt.
+  Test PS mới dùng UTF-8 BOM để PowerShell 5.1 đọc đúng Unicode.
+- 4/4 unit frontend và pr54-browser.py đạt trên React/backend QA. Browser cố ý trả 503 ở lần import đầu,
+  các lần sau dùng backend QA thật để kiểm tra khóa và kết quả. Không mở LAN hay đổi CORS.
+- TypeScript/build đạt, chỉ còn cảnh báo chunk lớn.
+- QA startup mới thiếu app images đã auto-build và 4 service healthy; cổng 18025 chiếm được báo đúng, 18026 hoạt động.
+  Project QA thứ hai thiếu app images cũng chạy -Build thành công. Start/Stop/Restart với image có sẵn đạt.
+  Thiếu Mailpit/PostgreSQL image thật chưa thử vì đang được demo dùng; harness đã kiểm tra nhánh pull.
+- Không sửa migration hay dữ liệu thị trường đã xuất bản. CI mới xem trên HEAD remote của PR.
