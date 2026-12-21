@@ -1,14 +1,13 @@
 import { useId } from 'react';
-import { vietnamTimeZone } from './lmiAnalytics';
+import { formatDateTimeVi } from '../../utils/formatters';
 import type { AuditEvent } from './adminApi';
 import { actionLabel, auditSummary, targetLabel } from './auditLabels';
 import { useModalDialog } from './useModalDialog';
 import styles from './Admin.module.css';
 
-const dateTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'medium', timeZone: vietnamTimeZone });
 
 export function AuditTime({ value }: { value: string }) {
-    return <time dateTime={value}>{dateTime.format(new Date(value))}</time>;
+    return <time dateTime={value}>{formatDateTimeVi(value)}</time>;
 }
 
 export function auditTarget(event: AuditEvent) {
@@ -16,26 +15,17 @@ export function auditTarget(event: AuditEvent) {
     return event.targetId ? `${label} · ${event.targetId}` : label;
 }
 
-function actionIcon(code: string) {
-    if (/DELETED|REMOVED/.test(code)) return { tone: 'destructive', glyph: '−' };
-    if (/CREATED|ASSIGNED|IMPORTED/.test(code)) return { tone: 'positive', glyph: '+' };
-    if (/ROLE_CHANGED|STATUS_CHANGED/.test(code)) return { tone: 'warning', glyph: '↔' };
-    return { tone: 'edit', glyph: '↗' };
-}
-
 export function AuditAction({ code }: { code: string }) {
-    const { tone, glyph } = actionIcon(code);
-    return <span className={styles.auditAction}>
-        <span className={styles.auditActionIcon} data-tone={tone} aria-hidden="true">{glyph}</span>
-        <strong>{actionLabel(code)}</strong>
-    </span>;
+    return <span className={styles.auditAction}>{actionLabel(code)}</span>;
 }
 
 function AuditOutcome({ event }: { event: AuditEvent }) {
     const labels: Record<string, string> = {
         SUCCESS: 'Thành công', FAILED: 'Thất bại', REJECTED: 'Bị từ chối', CANCELLED: 'Đã hủy',
     };
-    return <span className={styles.statusBadge}>{labels[event.outcome] ?? 'Không xác định'}</span>;
+    const outcome: string = event.outcome;
+    const tone = outcome === 'FAILED' || outcome === 'REJECTED' ? 'danger' : outcome === 'CANCELLED' ? 'neutral' : outcome === 'SUCCESS' ? undefined : 'warning';
+    return <span className={styles.statusBadge} data-tone={tone}>{labels[event.outcome] ?? 'Không xác định'}</span>;
 }
 
 export { AuditOutcome };

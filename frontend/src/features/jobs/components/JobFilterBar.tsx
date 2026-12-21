@@ -11,6 +11,7 @@ import {
   validateSalaryFilter,
 } from '../utils/jobHelpers';
 import styles from '../Jobs.module.css';
+import { Select } from '../../../components/common/Select';
 
 interface OccupationOption {
   id: number;
@@ -92,41 +93,14 @@ export function JobFilterBar({
           />
         </label>
 
-        <label className={styles.field}>
-          Nghề nghiệp
-          <select value={occupationId} onChange={(e) => setOccupationId(e.target.value)}>
-            <option value="">Tất cả nghề nghiệp</option>
-            {occupations.map((occ) => (
-              <option key={occ.id} value={occ.id}>
-                {occ.title}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select className={styles.field} label="Nghề nghiệp" value={occupationId} onChange={setOccupationId}
+          options={[{ value: '', label: 'Tất cả nghề nghiệp' }, ...occupations.map((occ) => ({ value: String(occ.id), label: occ.title }))]} />
 
-        <label className={styles.field}>
-          Doanh nghiệp
-          <select value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
-            <option value="">Tất cả doanh nghiệp</option>
-            {(options?.companies ?? []).map((company) => (
-              <option key={company.id} value={company.id}>
-                {company.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select className={styles.field} label="Doanh nghiệp" value={companyId} onChange={setCompanyId}
+          options={[{ value: '', label: 'Tất cả doanh nghiệp' }, ...(options?.companies ?? []).map((company) => ({ value: String(company.id), label: company.name }))]} />
 
-        <label className={styles.field}>
-          Ngành nghề
-          <select value={industry} onChange={(e) => setIndustry(e.target.value)}>
-            <option value="">Tất cả ngành</option>
-            {(options?.industries ?? []).map((ind) => (
-              <option key={ind} value={ind}>
-                {ind}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select className={styles.field} label="Ngành nghề" value={industry} onChange={setIndustry}
+          options={[{ value: '', label: 'Tất cả ngành' }, ...(options?.industries ?? []).map((ind) => ({ value: ind, label: ind }))]} />
 
         <label className={styles.field}>
           Địa điểm
@@ -144,31 +118,11 @@ export function JobFilterBar({
           </datalist>
         </label>
 
-        <label className={styles.field}>
-          Hình thức làm việc
-          <select value={workMode} onChange={(e) => setWorkMode(e.target.value)}>
-            <option value="">Tất cả hình thức</option>
-            {(options?.workModes ?? ['REMOTE', 'HYBRID', 'ONSITE']).map((mode) => (
-              <option key={mode} value={mode}>
-                {WORK_MODE_LABELS[mode]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select className={styles.field} label="Hình thức làm việc" value={workMode} onChange={setWorkMode}
+          options={[{ value: '', label: 'Tất cả hình thức' }, ...(options?.workModes ?? ['REMOTE', 'HYBRID', 'ONSITE']).map((mode) => ({ value: mode, label: WORK_MODE_LABELS[mode] }))]} />
 
-        <label className={styles.field}>
-          Cấp bậc kinh nghiệm
-          <select value={experienceLevel} onChange={(e) => setExperienceLevel(e.target.value)}>
-            <option value="">Tất cả cấp bậc</option>
-            {(options?.experienceLevels ?? ['INTERN', 'FRESHER', 'JUNIOR', 'MID', 'SENIOR', 'LEAD']).map(
-              (level) => (
-                <option key={level} value={level}>
-                  {EXPERIENCE_LEVEL_LABELS[level]}
-                </option>
-              )
-            )}
-          </select>
-        </label>
+        <Select className={styles.field} label="Cấp bậc kinh nghiệm" value={experienceLevel} onChange={setExperienceLevel}
+          options={[{ value: '', label: 'Tất cả cấp bậc' }, ...(options?.experienceLevels ?? ['INTERN', 'FRESHER', 'JUNIOR', 'MID', 'SENIOR', 'LEAD']).map((level) => ({ value: level, label: EXPERIENCE_LEVEL_LABELS[level] }))]} />
 
         <label className={styles.field}>
           Lương tối thiểu (VNĐ)

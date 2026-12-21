@@ -20,7 +20,7 @@ export const adminApi = {
         void await apiClient.post('/admin/lmi/validate', { items }, { signal }),
     importLmi: async (items: LmiItem[]) =>
         parseLmiResult((await apiClient.post<unknown>('/admin/lmi/import', { items })).data),
-    lmiRecords: async (params: { query: string; region: string; snapshotDate?: string; page: number; size: number }, signal?: AbortSignal) =>
+    lmiRecords: async (params: { query: string; region: string; snapshotDate?: string; page: number; size: number; sort?: LmiSortKey; direction?: 'asc' | 'desc' }, signal?: AbortSignal) =>
         (await apiClient.get<PageResponse<AdminLmiRecord>>('/admin/lmi/records', { params, signal })).data,
     lmiRegions: async (signal?: AbortSignal) =>
         (await apiClient.get<string[]>('/admin/lmi/regions', { signal })).data,
@@ -183,3 +183,5 @@ export function adminError(error: unknown): string {
     const fallback = status === 404 ? 'Không tìm thấy dữ liệu.' : 'Không thể kết nối máy chủ.';
     return [data?.message || (status ? fallback : e?.message || fallback), details].filter(Boolean).join(' — ');
 }
+
+export type LmiSortKey = 'occupation' | 'region' | 'snapshotDate' | 'demandScore' | 'openJobPostings';

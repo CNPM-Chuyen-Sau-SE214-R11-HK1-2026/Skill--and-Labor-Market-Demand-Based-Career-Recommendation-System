@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlparse
 import sys
 
 from playwright.sync_api import sync_playwright, expect
+from admin_select import choose, select_box
 
 sys.stdout.reconfigure(encoding='utf-8')
 
@@ -87,7 +88,7 @@ with sync_playwright() as playwright:
     page.set_default_timeout(7000)
     page.goto(f'http://127.0.0.1:{server.server_port}/admin')
     section = page.locator('section[aria-labelledby="lmi-heading"]')
-    section.get_by_label('Khoảng thời gian').select_option('custom')
+    choose(section, 'Khoảng thời gian', 'Tùy chỉnh')
     section.get_by_label('Từ ngày').fill('2026-01-01')
     section.get_by_label('Đến ngày').fill('2026-10-31')
     expect(section.get_by_role('strong').filter(has_text='96,5')).to_be_visible()
@@ -98,13 +99,12 @@ with sync_playwright() as playwright:
         section.screenshot(path=output / f'lich-su-{width}.png')
     page.set_viewport_size({'width': 1440, 'height': 1050})
     section.get_by_role('button', name='Cột', exact=True).click()
-    section.get_by_label('Chỉ số').select_option('growthRatePct')
+    choose(section, 'Chỉ số', 'Tăng trưởng (%)')
     mark = section.get_by_role('button', name='-2%', exact=False).first
     mark.focus()
     mark.press('Enter')
     expect(section.locator('p[aria-live="polite"]')).to_contain_text('-2%')
-    modes = section.get_by_label('Chế độ phân tích')
-    modes.select_option('occupation')
+    choose(section, 'Chế độ phân tích', 'So sánh nghề nghiệp')
     picker = section.get_by_role('combobox', name='Thêm nghề so sánh')
     picker.fill('Kỹ sư phần mềm')
     expect(section.get_by_role('option', name='Kỹ sư phần mềm · SOC-15-1252')).to_be_visible()
@@ -112,12 +112,12 @@ with sync_playwright() as playwright:
     picker.press('Enter')
     expect(section.get_by_role('checkbox', name='Kỹ sư phần mềm', exact=False)).to_be_visible()
     section.screenshot(path=output / 'so-sanh-nghe.png')
-    modes.select_option('region')
-    section.get_by_label('Thêm khu vực').select_option('HANOI')
+    choose(section, 'Chế độ phân tích', 'So sánh khu vực')
+    choose(section, 'Thêm khu vực', 'Hà Nội')
     section.get_by_role('button', name='Thử lại', exact=True).click()
     expect(section.get_by_role('checkbox', name='Hà Nội', exact=False)).to_be_visible()
     section.screenshot(path=output / 'so-sanh-vung.png')
-    modes.select_option('period')
+    choose(section, 'Chế độ phân tích', 'So sánh giai đoạn')
     expect(section.get_by_role('checkbox', name='Kỳ trước', exact=False)).to_be_visible()
     section.screenshot(path=output / 'so-sanh-ky.png')
     section.get_by_role('button', name='Ngày thống kê', exact=False).click()

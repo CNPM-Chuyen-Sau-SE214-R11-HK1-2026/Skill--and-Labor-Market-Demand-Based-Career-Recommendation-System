@@ -1,4 +1,6 @@
 import { AdminCombobox } from './AdminCombobox';
+import { Select } from '../../components/common/Select';
+import { DateInput } from '../../components/common/DateInput';
 import { canLoadRegionalHistory } from './adminReadScope';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -21,11 +23,6 @@ const metrics: [keyof Stats, string, string][] = [
     ['totalUsers', 'Tài khoản', '♙'], ['totalProfiles', 'Hồ sơ ứng viên', '▣'],
     ['totalOccupations', 'Nghề nghiệp', '⌘'], ['totalSkills', 'Kỹ năng', '◇'],
     ['totalLmiRecords', 'Bản ghi thị trường', '▥'], ['totalRecommendationLogs', 'Kết quả gợi ý đã lưu', '↗'],
-];
-const sections = [
-    { to: '/admin/taxonomy', title: 'Danh mục nghề & kỹ năng', text: 'Quản lý danh mục chuẩn và kỹ năng theo nghề.', tone: 'lavender' },
-    { to: '/admin/lmi', title: 'Dữ liệu thị trường', text: 'Tra cứu, nhập và xem lịch sử dữ liệu LMI.', tone: 'mint' },
-    { to: '/admin/users', title: 'Người dùng & quyền', text: 'Tra cứu tài khoản, trạng thái và vai trò.', tone: 'yellow' },
 ];
 export default function AdminHome() {
     const { user } = useAuth();
@@ -204,8 +201,6 @@ export default function AdminHome() {
                 <div className={styles.refreshGroup}><span className={styles.muted}>{lastUpdated ? `Chỉ số cập nhật lúc ${new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(lastUpdated)}` : 'Chưa cập nhật'}</span><button className={styles.textButton} disabled={refreshing} type="button" aria-label="Làm mới dữ liệu tổng quan" onClick={() => { void refreshVisible(); reloadHistory.current(); }}><span className={refreshing?styles.spin:''} aria-hidden="true">⟳</span> Làm mới</button></div></div>
             {refreshError && <p className={styles.muted} role="status">Chưa thể làm mới dữ liệu: {refreshError}</p>}
             {!stats && refreshError && <p className={styles.error} role="alert">Chưa tải được chỉ số tổng quan. {refreshError}</p>}
-            <p className={styles.muted}>Phạm vi toàn hệ thống · {stats?.totalSavedOccupations == null
-                ? (statsLoading ? 'Đang tải số lượt lưu nghề…' : refreshError ? 'Không tải được số lượt lưu nghề' : 'Chưa có số liệu nghề đã lưu') : `${stats.totalSavedOccupations.toLocaleString('vi-VN')} lượt lưu nghề hiện có`}</p>
             <div className={styles.metricGrid}>{metrics.map(([key, label, icon], index) => <article key={key} className={`${styles.metric} ${styles[`metricTone${index + 1}`]}`}>
                     <span className={styles.metricTop}><span className={styles.metricIcon} aria-hidden="true">{icon}</span><span className={styles.metricLabel}>{label}</span></span><strong>{stats?.[key]?.toLocaleString('vi-VN') ?? (statsLoading ? <span role="status" className={styles.loadingText}>Đang tải…</span> : 'Chưa có dữ liệu')}</strong>
                 </article>)}</div>
@@ -214,7 +209,7 @@ export default function AdminHome() {
 
         <div className={styles.workspaceGrid}>
             <section className={styles.panel} aria-labelledby="lmi-heading">
-                <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>THỊ TRƯỜNG LAO ĐỘNG</span><h2 id="lmi-heading" className={styles.sectionTitle}>Lịch sử nhu cầu</h2><p className={styles.muted}>Theo dõi điểm nhu cầu theo thời gian cho một nghề.</p></div><Link className={styles.textButton} to="/admin/lmi?tab=import">Nhập dữ liệu <span aria-hidden="true">→</span></Link></div>
+                <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>THỊ TRƯỜNG LAO ĐỘNG</span><h2 id="lmi-heading" className={styles.sectionTitle}>Lịch sử nhu cầu</h2></div><Link className={styles.textButton} to="/admin/lmi?tab=import">Nhập dữ liệu <span aria-hidden="true">→</span></Link></div>
                 <div className={styles.filterBar}>
                     <AdminCombobox label="Tìm và chọn nghề" selectedId={occupationId} selectedLabel={selectedOccupationLabel} showSelection={false}
                         query={occupationQuery} items={occupations.map(item => ({ id: String(item.id), label: `${item.title} · ${item.code}` }))}
@@ -223,18 +218,13 @@ export default function AdminHome() {
                         onPage={page => { setOccupationLoading(true); setOccupationPage(page); }}
                         onRetry={() => { setOccupationLoading(true); setOccupationAttempt(value => value + 1); }}
                         onSelect={item => { setOccupationId(item.id); setSelectedOccupationLabel(item.label); }} />
-                    <label className={styles.field}>Khu vực<select value={region} onChange={event => setRegion(event.target.value)}><option value="" disabled>Chọn khu vực</option>{regions.map(value => <option key={value} value={value}>{regionLabel(value)}</option>)}</select></label>
-                    <label className={styles.field}>Khoảng thời gian<select value={period} onChange={event => setPeriod(event.target.value)}><option value="3">3 tháng</option><option value="6">6 tháng</option><option value="12">12 tháng</option><option value="24">24 tháng</option><option value="all">Toàn bộ</option><option value="custom">Tùy chỉnh</option></select></label>
+                    <Select className={styles.field} label="Khu vực" placeholder="Chọn khu vực" value={region} onChange={setRegion} options={regions.map(value => ({ value, label: regionLabel(value) }))} />
+                    <Select className={styles.field} label="Khoảng thời gian" value={period} onChange={setPeriod} options={[{ value: '3', label: '3 tháng' }, { value: '6', label: '6 tháng' }, { value: '12', label: '12 tháng' }, { value: '24', label: '24 tháng' }, { value: 'all', label: 'Toàn bộ' }, { value: 'custom', label: 'Tùy chỉnh' }]} />
                 </div>
                 {period === 'custom' && <div className={styles.historyControls}>
-                    <label className={styles.field}>Từ ngày<input type="date" value={customStart} onChange={event => setCustomStart(event.target.value)} /></label>
-                    <label className={styles.field}>Đến ngày<input type="date" value={customEnd} onChange={event => setCustomEnd(event.target.value)} /></label>
+                    <DateInput label="Từ ngày" value={customStart} max={customEnd || undefined} onChange={setCustomStart} />
+                    <DateInput label="Đến ngày" value={customEnd} min={customStart || undefined} onChange={setCustomEnd} />
                 </div>}
-                <div className={styles.historyContext} aria-live="polite"><strong>{occupationName || 'Chưa chọn nghề'}</strong><span>{selectedOccupation?.code || ''}</span><span>{region ? regionLabel(region) : 'Chưa chọn khu vực'}</span></div>
-                <div className={styles.historyControls}>
-                    <label className={styles.field}>Chỉ số<select value={metric} onChange={event => setMetric(event.target.value as HistoryMetric)}>{Object.entries(historyMetricLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                    <div className={styles.field}><span>Kiểu biểu đồ</span><div className={styles.chartModes}><button type="button" aria-pressed={chartMode==='line'} onClick={()=>setChartMode('line')}>Đường</button><button type="button" aria-pressed={chartMode==='bar'} onClick={()=>setChartMode('bar')}>Cột</button></div></div>
-                </div>
                 {regionError && <p role="alert">Không tải được danh sách khu vực. {regionError} <button type="button" onClick={() => { setRegionCatalog(undefined); setRegionAttempt(value => value + 1); }}>Thử lại</button></p>}
                 {occupationId && regionReady && !regionError && !regions.length && <p>Chưa có khu vực thống kê cho nghề này.</p>}
                 {validRegion && historyError && <div className={styles.error} role="alert"><p>Không tải được lịch sử LMI. {historyError} {history?.key === historyKey && 'Đang hiển thị lần tải thành công gần nhất.'}</p><button type="button" className={styles.secondary} onClick={() => reloadHistory.current()}>Thử lại</button></div>}
@@ -242,16 +232,19 @@ export default function AdminHome() {
                     {historyLoading && <p role="status">Đang làm mới lịch sử…</p>}
                     {validRange ? <AdminLmiHistory key={historyKey} points={points} occupation={selectedOccupationLabel || occupationName}
                         occupationId={occupationId} region={region} regions={regions} metric={metric}
-                        bars={chartMode === 'bar'} range={range} bounded={period !== 'all'} />
+                        bars={chartMode === 'bar'} range={range} bounded={period !== 'all'} controls={<>
+                            <Select className={styles.field} label="Chỉ số" value={metric} onChange={value => setMetric(value as HistoryMetric)} options={Object.entries(historyMetricLabels).map(([value, label]) => ({ value, label }))} />
+                        </>} chartActions={<div className={styles.chartModes} role="group" aria-label="Kiểu biểu đồ">
+                            <button type="button" aria-pressed={chartMode==='line'} onClick={()=>setChartMode('line')}>Đường</button>
+                            <button type="button" aria-pressed={chartMode==='bar'} onClick={()=>setChartMode('bar')}>Cột</button>
+                        </div>} />
                         : <p role="status">Chọn ngày bắt đầu và kết thúc hợp lệ.</p>}
                 </>}
             </section>
 
             <aside className={styles.contextRail} aria-label="Công cụ và giới hạn dữ liệu">
                 <section aria-label="Tương tác gần đây"><article className={`${styles.metric} ${styles.activityMetric}`}><span className={styles.metricTop}><span className={styles.metricIcon} aria-hidden="true">◉</span><span className={styles.metricLabel}>Tài khoản tương tác gần đây</span></span><strong>{activeUsers === null ? (activityError ? 'Không tải được' : 'Đang tải…') : activeUsers.toLocaleString('vi-VN')}</strong><small>Trong 5 phút qua</small></article>{activityError && <p role="alert">{activeUsers === null ? 'Không tải được số tài khoản tương tác. ' : 'Số tài khoản tương tác đang hiển thị dữ liệu cũ. '}{activityError}</p>}</section>
-                <section className={`${styles.panel} ${styles.contextPanel}`}><h2 className={styles.sectionTitle}>Công cụ quản trị</h2><div className={styles.shortcutList}>{sections.map(section => <Link key={section.to} to={section.to} className={`${styles.shortcut} ${styles[section.tone]}`}><span><strong>{section.title}</strong><small>{section.text}</small></span><span aria-hidden="true">↗</span></Link>)}<Link to="/admin/audit" className={styles.shortcut}><span><strong>Nhật ký hệ thống</strong><small>{'Xem thao tác quản trị'}</small></span><span aria-hidden="true">↗</span></Link></div></section>
                 <section className={styles.panel}><div className={styles.sectionHeading}><h2 className={styles.sectionTitle}>Hoạt động quản trị gần đây</h2><Link className={styles.textButton} to="/admin/audit">Xem nhật ký</Link></div>{auditError && <p role="alert">{auditEvents ? 'Đang hiển thị dữ liệu cũ. ' : 'Không tải được nhật ký. '}{auditError}</p>}{auditEvents?.length ? <AuditFeed events={auditEvents} /> : auditEvents ? <p className={styles.muted}>Chưa có nhật ký</p> : !auditError && <p role="status">Đang tải nhật ký…</p>}</section>
-                <section className={`${styles.panel} ${styles.infoPanel}`}><span className={styles.eyebrow}>PHẠM VI DỮ LIỆU</span><h2 className={styles.sectionTitle}>Đọc đúng chỉ số</h2><ul><li>Điểm nhu cầu có thang 0–100.</li><li>Số tin tuyển dụng là số đếm riêng.</li><li>Thiếu dữ liệu được ghi là “Chưa có”, không đổi thành 0.</li></ul></section>
             </aside>
         </div>
         <AdminInsights />

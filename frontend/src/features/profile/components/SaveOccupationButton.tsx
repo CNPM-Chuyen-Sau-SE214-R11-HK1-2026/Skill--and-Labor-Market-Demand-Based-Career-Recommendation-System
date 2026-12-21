@@ -7,7 +7,8 @@ import styles from './SaveOccupationButton.module.css';
 interface SaveOccupationButtonProps {
   occupationId: number;
   occupationTitle: string;
-  variant?: 'default' | 'icon';
+  /** default: full label; compact: icon + short label ("Lưu nghề" / "Bỏ lưu"); icon: icon only. */
+  variant?: 'default' | 'compact' | 'icon';
 }
 
 export function SaveOccupationButton({
@@ -62,6 +63,28 @@ export function SaveOccupationButton({
         )}
       </div>
     );
+  }
+
+  if (variant === 'compact' && !error) {
+    const label = isLoading ? 'Đang tải…' : pending ? 'Đang lưu…' : saved ? 'Bỏ lưu' : 'Lưu nghề';
+    return <div className={styles.control}>
+      <button
+        type="button"
+        className={`${styles.compactBtn} ${saved ? styles.compactSaved : ''}`}
+        aria-pressed={saved}
+        aria-label={`${saved ? 'Bỏ lưu' : 'Lưu'} nghề ${occupationTitle}`}
+        disabled={isLoading || pending}
+        onClick={() => void handleToggle()}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          {saved
+            ? <path d="M6 6l12 12M18 6 6 18" />
+            : <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />}
+        </svg>
+        {label}
+      </button>
+      {failed && feedback && <span role="alert" className={`${styles.feedback} ${styles.error}`}>{feedback}</span>}
+    </div>;
   }
 
   const disabledReason = isLoading

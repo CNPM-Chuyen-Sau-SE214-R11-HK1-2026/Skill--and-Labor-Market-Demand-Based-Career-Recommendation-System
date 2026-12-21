@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { formatMonthVi } from '../../utils/formatters';
+import { Select } from '../../components/common/Select';
 import { getOccupationLmiHistory } from '../occupations/services/occupationService';
 import type { OccupationMarketPoint } from '../occupations/types/occupation.types';
 import { marketEvidenceLabel } from '../../types/marketEvidence';
@@ -13,7 +15,7 @@ import styles from './Admin.module.css';
 
 type Series = { label: string; tableLabel?: string; region: string; points: OccupationMarketPoint[]; shift?: number; tone?: number };
 type Mode = 'single' | 'occupation' | 'region' | 'period';
-const colors = ['#1762bc', '#9a410e', '#167663'];
+const colors = ['var(--color-primary)', 'var(--color-warning)', 'var(--color-success)'];
 const signed = (value: number) => (value > 0 ? '+' : '') + number(value);
 const seriesLabel = (item: Series) => item.label === regionLabel(item.region)
     ? item.label : `${item.label} · ${regionLabel(item.region)}`;
@@ -61,13 +63,13 @@ function Chart({ series, range, metric, bars }: {
                         <text x={left - 7} y={y(tick) + 4} textAnchor="end" className={styles.axisLabel}>{number(tick)}</text></g>)}
                 {monthTicks(range, Math.max(2, Math.floor((right - left) / 69))).map(tick =>
                     <text key={tick} x={x(tick)} y="235" textAnchor="middle" className={styles.axisLabel}>
-                        {new Intl.DateTimeFormat('vi-VN', { month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(tick)}
+                        {formatMonthVi(tick)}
                     </text>)}
-                {low < 0 && max > 0 && <line x1={left} x2={right} y1={y(0)} y2={y(0)} stroke="#657994" />}
-                {!bars && series.map(item => <path key={item.label} fill="none" stroke={colors[item.tone ?? 0]}
+                {low < 0 && max > 0 && <line x1={left} x2={right} y1={y(0)} y2={y(0)} style={{ stroke: 'var(--color-text-muted)' }} />}
+                {!bars && series.map(item => <path key={item.label} fill="none" style={{ stroke: colors[item.tone ?? 0] }}
                     strokeWidth="2" strokeDasharray={['', '7 4', '2 4'][item.tone ?? 0]} d={item.points.map((point, i) =>
                         point[metric] === null ? '' : `${contiguous(item.points[i - 1], point, metric) ? 'L' : 'M'} ${x(timestamp(point.snapshotDate) + (item.shift ?? 0))} ${y(point[metric]!)}`).join(' ')} />)}
-                {selected && <line x1={selected.x} x2={selected.x} y1={top} y2={bottom} stroke="#657994" strokeDasharray="3 4" />}
+                {selected && <line x1={selected.x} x2={selected.x} y1={top} y2={bottom} style={{ stroke: 'var(--color-text-muted)' }} strokeDasharray="3 4" />}
                 {marks.map(mark => {
                     const cx = bars ? mark.x + (mark.index - (series.length - 1) / 2) * barWidth : mark.x;
                     const cy = y(mark.value);
@@ -79,15 +81,26 @@ function Chart({ series, range, metric, bars }: {
                         }}>
                         <title>{describe(mark)}</title>
                         {bars ? <rect x={cx - barWidth / 2} y={Math.min(cy, y(0))} width={barWidth}
-                            height={Math.max(1, Math.abs(cy - y(0)))} fill={colors[mark.item.tone ?? 0]} />
-                            : <circle cx={cx} cy={cy} r="4" fill={colors[mark.item.tone ?? 0]} />}
+                            height={Math.max(1, Math.abs(cy - y(0)))} style={{ fill: colors[mark.item.tone ?? 0] }} />
+                            : <circle cx={cx} cy={cy} r="4" style={{ fill: colors[mark.item.tone ?? 0] }} />}
                         <circle cx={cx} cy={cy} r="10" fill="transparent" />
                         {series.length === 1 && marks.length <= Math.floor((right - left) / 42) &&
                             <text x={cx} y={cy - 8} textAnchor="middle" className={styles.axisLabel}>{number(mark.value)}</text>}
                     </g>;
                 })}
             </svg>
-            <p className={styles.historyInspection} aria-live="polite">{selected ? describe(selected) : 'Chọn một điểm hoặc cột để xem ngày và giá trị.'}</p>
+            <div className={styles.historyInspection} aria-live="polite">{selected ? <>
+                <strong>{dateLabel(selected.point.snapshotDate)}</strong>
+                <span className={styles.inspectionValue}>{format(selected.value, metric)}</span>
+                {(() => {
+                    const previous = selected.item.points.slice(0, selected.i).reverse().find(point => point[metric] !== null);
+                    if (!previous) return null;
+                    const delta = selected.value - previous[metric]!;
+                    return <span className={styles.trendBadge} data-trend={delta > 0 ? 'up' : delta < 0 ? 'down' : undefined}>{signed(delta)} so với {dateLabel(previous.snapshotDate)}</span>;
+                })()}
+                {series.length > 1 && <span className={styles.muted}>{seriesLabel(selected.item)}</span>}
+                <span className={styles.muted}>{marketEvidenceLabel(selected.point.marketEvidence)}</span>
+            </> : <span className={styles.muted}>Di chuột hoặc chọn một điểm để xem chi tiết.</span>}</div>
         </>}
     </div>;
 }
@@ -160,6 +173,11 @@ function Records({ series }: { series: Series[] }) {
             ? first - second : String(first).localeCompare(String(second), 'vi'));
     });
     const current = Math.min(page, Math.max(0, Math.ceil(rows.length / 20) - 1));
+    // Columns 3.. up to the source/updated columns hold metric values and their deltas.
+    const numericColumns = new Set(headers.map((_, column) => column).filter(column => column >= 3 && column < headers.length - 2));
+    // The occupation and region columns repeat the same value in single-series mode; hide them (CSV keeps them).
+    const visibleColumns = headers.map((_, column) => column).filter(column =>
+        !(column === 1 || column === 2) || rows.length < 2 || rows.some(row => row[column] !== rows[0][column]));
     function download() {
         const data = [headers, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
         const url = URL.createObjectURL(new Blob(['\uFEFF', data], { type: 'text/csv;charset=utf-8' }));
@@ -170,16 +188,23 @@ function Records({ series }: { series: Series[] }) {
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
     return <>
-        <div className={styles.actions}><button className={styles.secondary} disabled={!rows.length} onClick={download}>Xuất CSV ({rows.length} bản ghi)</button></div>
+        <div className={styles.recordsHead}>
+            <h3>Chi tiết theo kỳ <span className={styles.muted}>· {rows.length} bản ghi</span></h3>
+            <button className={styles.secondary} disabled={!rows.length} onClick={download} aria-label={`Xuất CSV (${rows.length} bản ghi)`}>Xuất CSV</button>
+        </div>
         <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bảng lịch sử nhu cầu, dùng phím mũi tên để cuộn ngang">
             <table className={`${styles.table} ${styles.historyTable}`}><caption>Δ so với quan sát hợp lệ trước đó trong cùng chuỗi đã lọc. Δ tăng trưởng tính theo điểm phần trăm.</caption>
-                <thead><tr>{headers.map((label, column) => <th key={label} scope="col"
+                <thead><tr>{headers.map((label, column) => !visibleColumns.includes(column) ? null : <th key={label} scope="col" className={numericColumns.has(column) ? styles.num : undefined}
                     aria-sort={sort.column === column ? sort.direction === 1 ? 'ascending' : 'descending' : undefined}>
                     <button className={styles.textButton} onClick={() => {
                         setSort({ column, direction: sort.column === column ? -sort.direction : 1 }); setPage(0);
                     }}>{label}{sort.column === column ? sort.direction === 1 ? ' ↑' : ' ↓' : ''}</button></th>)}</tr></thead>
                 <tbody>{rows.slice(current * 20, current * 20 + 20).map((row, i) => <tr key={i}>
-                    {row.map((value, column) => <td key={column}>{value === null ? 'Chưa có' : column === 0
+                    {row.map((value, column) => !visibleColumns.includes(column) ? null : <td key={column}
+                        className={numericColumns.has(column) ? styles.num : column === 0 || column === headers.length - 1 ? styles.nowrap : undefined}
+                        data-empty={value === null && numericColumns.has(column) ? true : undefined}
+                        data-trend={typeof value === 'number' && column % 2 === 0 && numericColumns.has(column) && value !== 0 ? (value > 0 ? 'up' : 'down') : undefined}>
+                        {value === null ? 'Chưa có' : column === 0
                         ? dateLabel(String(value)) : column === headers.length - 1 ? <AuditTime value={String(value)} /> : typeof value === 'number' ? (column % 2 === 0 ? signed(value) : number(value)) : value}</td>)}</tr>)}</tbody>
             </table>
         </div>
@@ -191,9 +216,9 @@ function Records({ series }: { series: Series[] }) {
     </>;
 }
 
-export function AdminLmiHistory({ points, occupation, occupationId, region, regions, metric, bars, range, bounded }: {
+export function AdminLmiHistory({ points, occupation, occupationId, region, regions, metric, bars, range, bounded, controls, chartActions }: {
     points: OccupationMarketPoint[]; occupation: string; occupationId: string; region: string; regions: string[];
-    metric: HistoryMetric; bars: boolean; range: Range; bounded: boolean;
+    metric: HistoryMetric; bars: boolean; range: Range; bounded: boolean; controls?: ReactNode; chartActions?: ReactNode;
 }) {
     const [mode, setMode] = useState<Mode>('single');
     const [choices, setChoices] = useState<Choice[]>([]);
@@ -221,29 +246,35 @@ export function AdminLmiHistory({ points, occupation, occupationId, region, regi
     const coverage = monthlyCoverage(current, range);
     const latestUpdate = current.reduce((last, point) => Math.max(last, point.updatedAt ? Date.parse(point.updatedAt) : 0), 0);
     const sampled = region.startsWith('TECHJOBS_');
-    const details = (item: typeof demand, unit: string, percent = false) => [
-        item.date ? dateLabel(item.date) : 'Chưa có ngày ghi nhận',
-        item.delta !== null ? signed(item.delta) + ' ' + unit : '',
-        percent && item.percent !== null ? signed(item.percent) + '%' : '',
-    ].filter(Boolean).join(' · ');
+    const trend = (delta: number | null) => delta === null ? undefined : delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat';
+    const kpis: { label: string; value: string; delta?: string; tone?: string; note: string }[] = [
+        { label: 'Điểm nhu cầu mới nhất', value: format(demand.value, 'demandScore'),
+            delta: demand.delta !== null ? signed(demand.delta) + ' điểm' : undefined, tone: trend(demand.delta),
+            note: demand.date ? 'Ngày ' + dateLabel(demand.date) : 'Chưa có ngày ghi nhận' },
+        { label: 'Tin tuyển dụng mới nhất', value: format(jobs.value, 'openJobPostingsCount'),
+            delta: jobs.delta !== null ? signed(jobs.delta) + ' tin' + (jobs.percent !== null ? ` (${signed(jobs.percent)}%)` : '') : undefined,
+            tone: trend(jobs.delta), note: jobs.date ? 'Ngày ' + dateLabel(jobs.date) : 'Chưa có ngày ghi nhận' },
+        { label: 'Điểm nhu cầu trung bình', value: format(demand.average, 'demandScore'), note: demand.count + ' quan sát trong kỳ' },
+        { label: 'Độ phủ theo tháng', value: coverage.observed + ' / ' + coverage.months, note: 'Tháng có dữ liệu' },
+    ];
     const visible = series.map((item, tone) => ({ ...item, tone })).filter(item => !hidden.includes(item.label));
     const add = (choice: Choice) => setChoices(items => items.length >= 2 ||
         items.some(item => item.id === choice.id && item.region === choice.region) ? items : [...items, choice]);
     return <>
-        <label className={styles.field}>Chế độ phân tích<select value={mode} onChange={event => {
-            setMode(event.target.value as Mode); setChoices([]); setRecords({}); setHidden([]);
-        }}>
-            <option value="single">Theo dõi đơn</option><option value="occupation" disabled={sampled}>So sánh nghề nghiệp</option>
-            <option value="region" disabled={sampled}>So sánh khu vực</option><option value="period">So sánh giai đoạn</option>
-        </select></label>
+        <div className={styles.chartToolbar}>
+            {controls}
+            <Select className={styles.field} label="Chế độ phân tích" value={mode} onChange={value => {
+                setMode(value as Mode); setChoices([]); setRecords({}); setHidden([]);
+            }} options={[{ value: 'single', label: 'Theo dõi đơn' }, { value: 'occupation', label: 'So sánh nghề nghiệp', disabled: sampled }, { value: 'region', label: 'So sánh khu vực', disabled: sampled }, { value: 'period', label: 'So sánh giai đoạn' }]} />
+        </div>
         {mode === 'occupation' && choices.length < 2 && <OccupationPicker
             excluded={[occupationId, ...choices.map(item => item.id)]}
             select={(id, label) => { if (id !== occupationId) add({ id, label, region }); }} />}
-        {mode === 'region' && choices.length < 2 && <label className={styles.field}>Thêm khu vực<select value="" onChange={event => {
-            if (event.target.value) add({ id: occupationId, region: event.target.value, label: regionLabel(event.target.value) });
-        }}><option value="">Chọn khu vực</option>{regions.filter(value => value !== region && !choices.some(item => item.region === value))
+        {mode === 'region' && choices.length < 2 && <Select className={styles.field} label="Thêm khu vực" placeholder="Chọn khu vực" value="" onChange={value => {
+            if (value) add({ id: occupationId, region: value, label: regionLabel(value) });
+        }} options={regions.filter(value => value !== region && !choices.some(item => item.region === value))
             .filter(value => !value.startsWith('TECHJOBS_'))
-            .map(value => <option key={value} value={value}>{regionLabel(value)}</option>)}</select></label>}
+            .map(value => ({ value, label: regionLabel(value) }))} />}
         {choices.map(choice => <div key={choice.id + ':' + choice.region} className={styles.historyChoice}>
             <button className={styles.secondary} onClick={() => {
                 setChoices(items => items.filter(item => item !== choice));
@@ -254,16 +285,22 @@ export function AdminLmiHistory({ points, occupation, occupationId, region, regi
         </div>)}
         {mode === 'period' && <p>{bounded ? 'Hai kỳ có cùng số ngày. Trục ngang biểu diễn ngày tương ứng trong kỳ hiện tại.'
             : 'Chọn khoảng thời gian hữu hạn để xác định kỳ trước tương đương.'}</p>}
-        <p className={styles.muted}>{labelRange(range)} · {latestUpdate
-            ? <>Cập nhật bản ghi gần nhất <AuditTime value={new Date(latestUpdate).toISOString()} /></> : 'Chưa có thời điểm cập nhật'}.
-            {sampled && ' Mẫu tin TechJobs dùng mốc riêng cho từng phạm vi. Chỉ so sánh theo kỳ của cùng chuỗi.'}</p>
-        <div className={styles.historyKpis}>{[
-            ['Điểm nhu cầu mới nhất', format(demand.value, 'demandScore'), details(demand, 'điểm')],
-            ['Tin tuyển dụng mới nhất', format(jobs.value, 'openJobPostingsCount'), details(jobs, 'tin', true)],
-            ['Điểm nhu cầu trung bình', format(demand.average, 'demandScore'), demand.count + ' quan sát'],
-            ['Độ phủ theo tháng', coverage.observed + ' / ' + coverage.months, 'Tháng có điểm nhu cầu trong kỳ'],
-        ].map(([label, value, detail]) => <article key={label}><span>{label}</span><strong>{value}</strong><small>{detail}</small></article>)}</div>
-        <div className={styles.historyLegend}>{series.map((item, index) => {
+        {sampled && <p className={styles.muted}>Mẫu tin TechJobs dùng mốc riêng cho từng phạm vi; chỉ so sánh theo kỳ của cùng chuỗi.</p>}
+        <div className={styles.historyKpis}>{kpis.map(kpi => <article key={kpi.label}>
+            <span className={styles.kpiLabel}>{kpi.label}</span>
+            <span className={styles.kpiValueRow}><strong>{kpi.value}</strong>
+                {kpi.delta && <span className={styles.trendBadge} data-trend={kpi.tone}>{kpi.tone === 'up' ? '▲ ' : kpi.tone === 'down' ? '▼ ' : ''}{kpi.delta}</span>}</span>
+            <small>{kpi.note}</small>
+        </article>)}</div>
+        <section className={styles.chartCard} aria-label="Biểu đồ lịch sử">
+        <header className={styles.chartCardHead}>
+            <div className={styles.chartCardTitle}>
+                <h3>{metricLabels[metric]}</h3>
+                <span className={styles.muted}>{labelRange(range)}{latestUpdate ? <> · cập nhật <AuditTime value={new Date(latestUpdate).toISOString()} /></> : null}</span>
+            </div>
+            {chartActions}
+        </header>
+        {series.length > 1 && <div className={styles.historyLegend}>{series.map((item, index) => {
             const stats = summarize(item.points, metric);
             const baseline = summarize(series[0].points, metric);
             const shift = (item.shift ?? 0) / day;
@@ -274,8 +311,9 @@ export function AdminLmiHistory({ points, occupation, occupationId, region, regi
                 <span style={{ color: colors[index] }}>{seriesLabel(item)}</span></label>
                 <small>{format(stats.value, metric)}{stats.date && ' · ' + dateLabel(stats.date)} · TB {format(stats.average, metric)}
                     {index > 0 && comparable && ' · Δ với chuỗi chính ' + signed(stats.value! - baseline.value!)}</small></div>;
-        })}</div>
+        })}</div>}
         <Chart series={visible} range={range} metric={metric} bars={bars} />
-        <Records series={visible} />
+        </section>
+        <section className={styles.recordsSection} aria-label="Chi tiết theo kỳ"><Records series={visible} /></section>
     </>;
 }

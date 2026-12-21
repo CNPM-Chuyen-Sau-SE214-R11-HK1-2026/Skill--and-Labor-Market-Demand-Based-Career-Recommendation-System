@@ -86,6 +86,7 @@
   background: transparent;
   color: var(--color-text-main);
   font-size: 0.94rem;
+  font-weight: 400;
   font-family: inherit;
   text-overflow: ellipsis;
 }
@@ -383,4 +384,13 @@
   .chipRemove {
     transition: none;
   }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

@@ -207,3 +207,14 @@ frontend/src/
      * `frontend/src/styles/variables.css`: Khai báo CSS Custom Properties (`--color-primary`, `--color-background`, `--border-radius`, `--font-family`, `--spacing-unit`).
      * `frontend/src/styles/global.css`: Reset CSS, thiết lập font chữ nền tảng và kiểu dáng toàn trang.
    * Import `global.css` và `variables.css` một lần duy nhất tại `frontend/src/main.tsx`.
+
+### 3.5. Quy tắc nút và hành động trên giao diện
+
+1. **Nút dùng thường xuyên** (lưu nghề, so sánh, đổi cách xem, tìm kiếm): dùng **icon kèm nhãn ngắn**, tối đa 2–3 từ. Ví dụ: 🔖 "Lưu nghề", "Biểu đồ", "Bảng số liệu".
+2. **Nút đặc biệt hoặc ngược chiều** (bỏ lưu, xóa, đăng xuất): chỉ cần **nhãn ngắn gọn**, có thể kèm icon nhận biết. Ví dụ: "Bỏ lưu" hoặc dấu ✕ kèm `aria-label` đầy đủ ("Bỏ lưu nghề …"). Không viết nhãn dài như "Bỏ lưu nghề quan tâm".
+3. **Liên kết điều hướng ngược** (quay lại): nhãn ngắn nêu đích đến, ví dụ "← Danh mục nghề", không viết "Quay lại danh mục nghề nghiệp".
+4. **Nhóm nút không dính nhau:** các nút cạnh nhau cách tối thiểu `0.5rem`; nút chuyển chế độ xem là các nút tách rời, không ghép thành một khối liền.
+5. **Kích thước thống nhất:** nút trong thẻ cao 40px, nút chính trên trang cao 44px; bo góc dùng `var(--radius-md)`.
+6. **Thẻ trong lưới** (nghề đã lưu, gợi ý): thẻ cùng hàng cao bằng nhau, khối hành động luôn nằm ở đáy thẻ, để vị trí nút không đổi theo độ dài nội dung.
+7. **Ngày tháng hiển thị** theo định dạng `dd/MM/yyyy` (dùng `formatDateVi` trong `utils/formatters.ts`).
+8. **Ô chọn (combobox)** dùng `SingleSelectCombobox` dùng chung (`features/profile/components/ProfileCombobox.tsx`), không dùng `<select>` tự tạo kiểu riêng trên giao diện ứng viên.

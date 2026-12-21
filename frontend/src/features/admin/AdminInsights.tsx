@@ -1,8 +1,11 @@
 import { useCallback, useState } from 'react';
+import { formatDateTimeVi } from '../../utils/formatters';
+import { Select } from '../../components/common/Select';
+import { DateInput } from '../../components/common/DateInput';
 import { Link } from 'react-router-dom';
 import { adminApi } from './adminApi';
 import { ActionButton, OperationNotice } from './AdminActions';
-import { marketNumber, regionLabel } from './marketLabels';
+import { marketNumber, regionLabel, snapshotLabel } from './marketLabels';
 import { useAdminResource } from './useAdminResource';
 import styles from './Admin.module.css';
 
@@ -14,30 +17,23 @@ function DemandRanking() {
     const load = useCallback((signal: AbortSignal) =>
         filters ? adminApi.lmiRanking(filters, signal) : Promise.resolve([]), [filters]);
     const ranking = useAdminResource(load);
-    return <section className={styles.panel} aria-labelledby="demand-ranking-title">
-        <h2 id="demand-ranking-title" className={styles.sectionTitle}>Xếp hạng nhu cầu theo nghề</h2>
-        <p className={styles.muted}>Tối đa 10 nghề có số liệu trong cùng khu vực và ngày thống kê.</p>
-        <form className={styles.toolbar} onSubmit={e => { e.preventDefault(); setFilters({ region, snapshotDate }); }}>
-            <label className={styles.field}>Khu vực
-                <select required value={region} onChange={e => setRegion(e.target.value)}>
-                    <option value="">Chọn khu vực</option>
-                    {regions.data?.filter(area => !area.startsWith('TECHJOBS_')).map(area => <option key={area} value={area}>{regionLabel(area)}</option>)}
-                </select>
-            </label>
-            <label className={styles.field}>Ngày thống kê
-                <input type="date" required value={snapshotDate} onChange={e => setSnapshot(e.target.value)} />
-            </label>
-            <ActionButton type="submit">Xem xếp hạng</ActionButton>
+    return <section className={`${styles.panel} ${styles.insightCard}`} aria-labelledby="demand-ranking-title">
+        <header className={styles.insightHead}><h2 id="demand-ranking-title">Xếp hạng nhu cầu theo nghề</h2></header>
+        <form className={styles.insightForm} onSubmit={e => { e.preventDefault(); setFilters({ region, snapshotDate }); }}>
+            <Select className={styles.field} label="Khu vực" placeholder="Chọn khu vực" value={region} onChange={setRegion} options={(regions.data ?? []).filter(area => !area.startsWith('TECHJOBS_')).map(area => ({ value: area, label: regionLabel(area) }))} />
+            <DateInput label="Ngày thống kê" required value={snapshotDate} onChange={setSnapshot} />
+            <ActionButton type="submit" disabled={!region || !snapshotDate}>Xem xếp hạng</ActionButton>
         </form>
         {regions.error && <OperationNotice tone="error">Không tải được khu vực. <ActionButton tone="neutral" onClick={regions.retry}>Thử lại</ActionButton></OperationNotice>}
         {filters && ranking.loading && <p role="status">Đang tải xếp hạng…</p>}
         {ranking.error && <OperationNotice tone="error">{ranking.error} <ActionButton tone="neutral" onClick={ranking.retry}>Thử lại</ActionButton></OperationNotice>}
         {filters && ranking.data && <>
-            <p>{regionLabel(filters.region)} · {filters.snapshotDate} · Điểm nhu cầu /100</p>
-            {ranking.data.length ? <ol className={styles.rankingList}>{ranking.data.map(row => <li key={row.id}>
-                <div><strong>{row.occupationTitle}</strong> <small>{row.occupationCode}</small></div>
-                <meter min={0} max={100} value={row.demandScore} aria-label={`Điểm nhu cầu của ${row.occupationTitle}`} />
-                <span>{marketNumber(row.demandScore)}/100</span>
+            <p className={styles.insightMeta}>{regionLabel(filters.region)} · {snapshotLabel(filters.snapshotDate)} · điểm /100</p>
+            {ranking.data.length ? <ol className={styles.rankList}>{ranking.data.map((row, index) => <li key={row.id}>
+                <span className={styles.rankNo}>{index + 1}</span>
+                <span className={styles.rankName}><strong title={row.occupationTitle}>{row.occupationTitle}</strong><small>{row.occupationCode}</small>
+                    <meter min={0} max={100} value={row.demandScore} aria-label={`Điểm nhu cầu của ${row.occupationTitle}`} /></span>
+                <span className={styles.rankValue}>{marketNumber(row.demandScore)}</span>
             </li>)}</ol> : <p role="status">Không có bản ghi cho khu vực và ngày này.</p>}
         </>}
     </section>;
@@ -47,25 +43,24 @@ function RecommendationSummary() {
     const [days, setDays] = useState(30);
     const load = useCallback((signal: AbortSignal) => adminApi.recommendationAnalytics(days, signal), [days]);
     const summary = useAdminResource(load);
-    return <section className={styles.panel} aria-labelledby="recommendation-summary-title">
-        <h2 id="recommendation-summary-title" className={styles.sectionTitle}>Kết quả gợi ý đã ghi nhận</h2>
-        <label className={styles.field}>Khoảng thời gian
-            <select value={days} onChange={e => setDays(Number(e.target.value))}>
-                <option value={30}>30 ngày gần nhất</option><option value={90}>90 ngày gần nhất</option>
-            </select>
-        </label>
+    return <section className={`${styles.panel} ${styles.insightCard}`} aria-labelledby="recommendation-summary-title">
+        <header className={styles.insightHead}><h2 id="recommendation-summary-title">Kết quả gợi ý đã ghi nhận</h2></header>
+        <Select className={styles.field} label="Khoảng thời gian" value={String(days)} onChange={value => setDays(Number(value))} options={[{ value: '30', label: '30 ngày gần nhất' }, { value: '90', label: '90 ngày gần nhất' }]} />
         {summary.loading && <p role="status">Đang tải thống kê gợi ý…</p>}
         {summary.error && <OperationNotice tone="error">{summary.error} <ActionButton tone="neutral" onClick={summary.retry}>Thử lại</ActionButton></OperationNotice>}
         {summary.data && <>
-            <dl className={styles.auditDetails}>
-                <dt>Bản ghi kết quả</dt><dd>{marketNumber(summary.data.loggedResults)}</dd>
-                <dt>Kỳ báo cáo</dt><dd>{new Date(summary.data.from).toLocaleString('vi-VN')} – {new Date(summary.data.to).toLocaleString('vi-VN')}</dd>
-                <dt>Điểm phù hợp trung bình /100</dt><dd>{marketNumber(summary.data.averageScore)}</dd>
-            </dl>
+            <div className={styles.insightFigures}>
+                <div><span>Bản ghi kết quả</span><strong>{marketNumber(summary.data.loggedResults)}</strong></div>
+                <div><span>Điểm phù hợp TB</span><strong>{marketNumber(summary.data.averageScore)}<small>/100</small></strong></div>
+            </div>
+            <p className={styles.insightMeta} title={`${formatDateTimeVi(summary.data.from)} – ${formatDateTimeVi(summary.data.to)}`}>
+                Kỳ {formatDateTimeVi(summary.data.from).slice(0, 10)} – {formatDateTimeVi(summary.data.to).slice(0, 10)}</p>
             {summary.data.topOccupations.length > 0 ? <>
-                <h3>Nghề đứng đầu nhiều nhất</h3>
-                <ol className={styles.rankingList}>{summary.data.topOccupations.map(row => <li key={row.code}>
-                    <span>{row.label} ({row.code})</span><strong>{marketNumber(row.count)} bản ghi</strong>
+                <h3 className={styles.insightSub}>Nghề đứng đầu nhiều nhất</h3>
+                <ol className={styles.rankList}>{summary.data.topOccupations.map((row, index) => <li key={row.code}>
+                    <span className={styles.rankNo}>{index + 1}</span>
+                    <span className={styles.rankName}><strong title={row.label ?? undefined}>{row.label}</strong><small>{row.code}</small></span>
+                    <span className={styles.rankValue}>{marketNumber(row.count)}<small> lần</small></span>
                 </li>)}</ol>
             </> : <p role="status">Chưa có kết quả gợi ý được lưu trong kỳ.</p>}
         </>}
@@ -74,20 +69,23 @@ function RecommendationSummary() {
 
 function QualitySummary() {
     const quality = useAdminResource(adminApi.dataQuality);
-    return <section className={styles.panel} aria-labelledby="quality-summary-title">
-        <div className={styles.sectionHeading}>
-            <h2 id="quality-summary-title" className={styles.sectionTitle}>Chất lượng danh mục</h2>
-            <Link className={styles.textButton} to="/admin/data-quality">Xem các mục cần bổ sung</Link>
-        </div>
+    return <section className={`${styles.panel} ${styles.insightCard}`} aria-labelledby="quality-summary-title">
+        <header className={styles.insightHead}>
+            <h2 id="quality-summary-title">Chất lượng danh mục</h2>
+            <Link className={styles.textButton} to="/admin/data-quality">Xem chi tiết →</Link>
+        </header>
         {quality.loading && <p role="status">Đang tải thống kê danh mục…</p>}
         {quality.error && <OperationNotice tone="error">{quality.error} <ActionButton tone="neutral" onClick={quality.retry}>Thử lại</ActionButton></OperationNotice>}
         {quality.data && <>
-            <dl className={styles.auditDetails}>
-                <dt>Nghề thiếu kỹ năng</dt><dd>{marketNumber(quality.data.occupationsWithoutSkills)}</dd>
-                <dt>Nghề chưa có LMI</dt><dd>{marketNumber(quality.data.occupationsWithoutLmi)}</dd>
-                <dt>Kỹ năng chưa gắn với nghề</dt><dd>{marketNumber(quality.data.unusedSkills)}</dd>
-            </dl>
-            <p className={styles.muted}>Toàn danh mục · {new Date(quality.data.generatedAt).toLocaleString('vi-VN')}</p>
+            <dl className={styles.statList}>{([
+                ['Nghề thiếu kỹ năng', quality.data.occupationsWithoutSkills],
+                ['Nghề chưa có LMI', quality.data.occupationsWithoutLmi],
+                ['Kỹ năng chưa gắn với nghề', quality.data.unusedSkills],
+            ] as const).map(([label, count]) => <div key={label}>
+                <dt>{label}</dt>
+                <dd><span className={styles.statusBadge} data-tone={count ? 'warning' : undefined}>{count ? marketNumber(count) + ' cần bổ sung' : 'Đủ'}</span></dd>
+            </div>)}</dl>
+            <p className={styles.insightMeta}>Cập nhật {formatDateTimeVi(quality.data.generatedAt)}</p>
         </>}
     </section>;
 }

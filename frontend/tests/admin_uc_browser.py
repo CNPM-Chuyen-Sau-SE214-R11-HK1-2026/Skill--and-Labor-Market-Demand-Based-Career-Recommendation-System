@@ -6,6 +6,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 from playwright.sync_api import expect
+from admin_select import choose, select_box
 
 
 def verify_admin_flows(browser, session, web, api, request, admin, candidate,
@@ -167,10 +168,10 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     picker = section.get_by_role('combobox', name='Tìm và chọn nghề')
     picker.fill('SOC-15-1252')
     section.get_by_role('option', name='SOC-15-1252', exact=False).first.click()
-    section.locator('label').filter(has_text=re.compile(r'^Khu vực')).locator('select').select_option('UC27_TEST_A')
+    choose(section, 'Khu vực', 'UC27_TEST_A')
     expect(section.get_by_role('button', name='Xuất CSV (2 bản ghi)')).to_be_visible()
-    section.get_by_label('Chế độ phân tích').select_option('region')
-    section.get_by_label('Thêm khu vực').select_option('UC27_TEST_B')
+    choose(section, 'Chế độ phân tích', 'So sánh khu vực')
+    choose(section, 'Thêm khu vực', 'UC27_TEST_B')
     export = section.get_by_role('button', name='Xuất CSV (4 bản ghi)')
     expect(export).to_be_visible()
     expect(section.get_by_text('Δ với chuỗi chính -14', exact=False)).to_be_visible()
@@ -206,8 +207,8 @@ def verify_admin_flows(browser, session, web, api, request, admin, candidate,
     assert result[0]['actorLabel'] == session['user']['email']
     assert not {'password', 'passwordHash', 'token', 'apiKey'}.intersection(result[0].keys())
     page.goto(web + '/admin/audit')
-    page.get_by_label('Hành động').select_option('DATA_PUBLICATION_CREATED')
-    page.get_by_label('Loại đối tượng').select_option('DATA_PUBLICATION')
+    choose(page, 'Hành động', 'Xuất bản dữ liệu nguồn')
+    choose(page, 'Loại đối tượng', 'Lượt xuất bản')
     page.get_by_label('Mã đối tượng').fill(str(publication))
     expect(page.get_by_text('1 sự kiện', exact=True)).to_be_visible()
     layouts('uc31-nhat-ky', 'Bảng nhật ký')

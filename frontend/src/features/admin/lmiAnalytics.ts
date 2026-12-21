@@ -14,7 +14,8 @@ export const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
 export const number = (value: number) => value.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 export const format = (value: number | null, metric: HistoryMetric) =>
     value === null ? 'Chưa có' : number(value) + (metric === 'growthRatePct' ? '%' : '');
-export const dateLabel = (date: string) => new Intl.DateTimeFormat('vi-VN', { timeZone: 'UTC' }).format(timestamp(date));
+export const dateLabel = (date: string) => formatMonthDay(timestamp(date));
+const formatMonthDay = (time: number) => { const d = new Date(time); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`; };
 export type Range = { start: number; end: number };
 
 export const vietnamTimeZone = 'Asia/Ho_Chi_Minh';

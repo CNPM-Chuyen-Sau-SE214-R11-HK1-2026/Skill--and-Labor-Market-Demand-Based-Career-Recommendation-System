@@ -2,6 +2,13 @@ import { useRef } from 'react';
 import type { FormEvent } from 'react';
 
 import type { OccupationGroupOption } from '../types/occupation.types';
+import { Select } from '../../../components/common/Select';
+
+const SORT_OPTIONS = [
+  { value: 'title,asc', label: 'Tên nghề A–Z' },
+  { value: 'demandScore,desc', label: 'Nhu cầu cao trước' },
+  { value: 'title,desc', label: 'Tên nghề Z–A' },
+];
 
 interface SearchBarProps {
   value: string;
@@ -44,14 +51,11 @@ export function SearchBar({ value, onChange, onSubmit, onClear, sort, onSort, gr
           }}>Xóa</button>
         )}
       </div>
-      </div><label className="career-search-field">Nhóm nghề
-        <select value={groupId ?? ''} onChange={event => onGroup(event.target.value ? Number(event.target.value) : undefined)}>
-          <option value="">Tất cả nhóm nghề</option>
-          {groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
-        </select>
-      </label><label className="career-search-field">Sắp xếp
-        <select value={sort} onChange={event => onSort(event.target.value)}><option value="title,asc">Tên nghề A–Z</option><option value="demandScore,desc">Nhu cầu cao trước</option><option value="title,desc">Tên nghề Z–A</option></select>
-      </label>
+      </div>
+      <Select className="career-search-field" label="Nhóm nghề" value={groupId == null ? '' : String(groupId)}
+        onChange={next => onGroup(next ? Number(next) : undefined)}
+        options={[{ value: '', label: 'Tất cả nhóm nghề' }, ...groups.map(group => ({ value: String(group.id), label: group.name }))]} />
+      <Select className="career-search-field" label="Sắp xếp" value={sort} onChange={onSort} options={SORT_OPTIONS} />
       <button className="button button--primary" type="submit">Tìm kiếm</button>
     </form>
   );

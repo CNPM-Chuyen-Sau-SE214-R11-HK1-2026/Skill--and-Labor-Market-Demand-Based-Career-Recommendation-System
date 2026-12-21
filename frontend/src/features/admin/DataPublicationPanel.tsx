@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatDateTimeVi } from '../../utils/formatters';
 import { apiClient } from '../../api/client';
 import { adminError } from './adminApi';
 import { regionLabel, snapshotLabel } from './marketLabels';
@@ -10,9 +11,6 @@ const labels: Record<string, string> = {
     CONFLICT: 'Xung đột', REJECTED: 'Từ chối',
 };
 const number = new Intl.NumberFormat('vi-VN');
-const time = (value: string) => new Intl.DateTimeFormat('vi-VN', {
-    dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh',
-}).format(new Date(value));
 type Preview = { enabled: boolean; token: string; inserted: number; updated: number; unchanged: number;
     conflicting: number; rejected: number; items: { id: number; externalId: string; provider: string;
         version: string; outcome: string; reason: string; target: string; value: number | null }[] };
@@ -122,7 +120,7 @@ export default function DataPublicationPanel({ ids, open, onPublicationSuccess }
         {!history && !error && <p role="status">Đang tải lịch sử xuất bản…</p>}
         {history?.length === 0 && <p>Chưa có lượt xuất bản. Không có bản ghi xuất bản nào để hoàn tác.</p>}
         {history?.map(item => <article key={item.id}>
-            <p>Lượt {item.id} · {number.format(item.item_count)} bản ghi · {item.actor_label} · {time(item.published_at)}
+            <p>Lượt {item.id} · {number.format(item.item_count)} bản ghi · {item.actor_label} · {formatDateTimeVi(item.published_at)}
                 {item.rolled_back_at ? ' · Đã hoàn tác' : item.source_stale ? ' · Nguồn cập nhật lỗi, đang giữ bản đã xuất bản' : ''}</p>
             <p>{item.evidence}</p>
             <div className={styles.actions}>

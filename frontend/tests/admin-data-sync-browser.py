@@ -6,6 +6,7 @@ from threading import Thread
 from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import sync_playwright, expect
+from admin_select import choose, select_box
 
 
 class App(SimpleHTTPRequestHandler):
@@ -103,8 +104,8 @@ try:
         page.get_by_role('button', name='Đồng bộ', exact=True).click()
         expect(page.get_by_text('Đã gửi yêu cầu đồng bộ', exact=False)).to_be_visible()
         assert requests[-1] == {'provider': 'ONET'}
-        page.get_by_label('Nguồn', exact=True).select_option('ONET')
-        page.get_by_label('Loại dữ liệu').select_option('OCCUPATION')
+        choose(page, 'Nguồn', 'O*NET')
+        choose(page, 'Loại dữ liệu', 'Nghề')
         search = page.get_by_label('Mã định danh hoặc tên')
         search.fill('không có')
         search.press('Enter')
@@ -134,7 +135,7 @@ try:
         expect(page.get_by_text('Đã duyệt bản ghi 1')).to_be_visible()
         expect(page.get_by_text('Chưa có bản ghi phù hợp.')).to_be_visible()
         assert requests[-1] == {'approved': True, 'occupationId': 7}
-        page.get_by_label('Quyết định').select_option('APPROVED')
+        choose(page, 'Quyết định', 'Đã duyệt')
         page.locator('summary').filter(has_text='11-1011.00').click()
         selected = page.get_by_role('checkbox', name='Xác nhận ánh xạ quan sát 1')
         selected.check()

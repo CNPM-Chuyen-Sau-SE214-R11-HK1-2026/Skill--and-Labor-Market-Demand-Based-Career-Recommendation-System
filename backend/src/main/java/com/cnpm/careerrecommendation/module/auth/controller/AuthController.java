@@ -24,6 +24,13 @@ public class AuthController {
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) { return auth.login(request); }
 
+    @PostMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@AuthenticationPrincipal AuthenticatedUser identity,
+                               @Valid @RequestBody ChangePasswordRequest request) {
+        auth.changePassword(identity, request);
+    }
+
     @GetMapping("/me")
     public CurrentUserResponse me(@AuthenticationPrincipal AuthenticatedUser identity) {
         if (identity == null) {

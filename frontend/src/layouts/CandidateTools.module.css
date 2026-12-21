@@ -61,3 +61,26 @@
 .historyList article:nth-child(even) {background:var(--color-bg-alt);}
 @media(max-width:1100px){.historyList article{grid-template-columns:1fr 1fr;}}
 @media(max-width:600px){.historyList article{grid-template-columns:1fr;gap:8px;padding:16px;}}
+
+/* Saved occupation cards: equal height, actions pinned to the bottom */
+.savedGrid { align-items: stretch; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+.savedCard { gap: .7rem; padding: 1.15rem 1.2rem; }
+.savedCard h2 { font-size: 1.05rem; }
+.savedMeta { display: grid; gap: .35rem; margin: 0; font-size: .88rem; }
+.savedMeta div { display: grid; grid-template-columns: 6.75rem minmax(0, 1fr); gap: .5rem; }
+.savedMeta dt { color: var(--color-text-muted); }
+.savedMeta dd { margin: 0; color: var(--color-text-main); overflow-wrap: anywhere; }
+.savedLinks { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: auto; padding-top: .2rem; }
+.cardLink { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: .4rem .6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-primary-light); color: var(--color-primary); font-size: .875rem; font-weight: 600; text-decoration: none; text-align: center; }
+.cardLink:hover { border-color: var(--color-primary); text-decoration: none; }
+.savedFooter { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .6rem; border-top: 1px solid var(--color-border); }
+.savedFooter :global(.career-choice) { min-height: 40px; }
+
+/* Compact page header: title on the left, action on the right */
+.pageHead { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: 1rem 1.25rem; }
+.pageHead h1 { margin: 0; font-size: 1.5rem; }
+.pageHead p { margin: .15rem 0 0; }
+.refreshButton { display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; padding: 0 .9rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-primary); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; }
+.refreshButton:hover:not(:disabled) { border-color: var(--color-primary); background: var(--color-primary-light); }
+.refreshButton:disabled { opacity: .55; cursor: not-allowed; }
+.refreshButton svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

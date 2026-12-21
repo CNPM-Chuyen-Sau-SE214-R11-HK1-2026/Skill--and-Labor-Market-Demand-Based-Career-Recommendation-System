@@ -52,3 +52,6 @@
 .career-search-field select { height: 48px; min-height: 48px; background-color: var(--occ-card); color: var(--occ-ink); border: 1px solid var(--occ-outline-strong); border-radius: 9px; padding-left: 12px; padding-right: 2.5rem; box-sizing: border-box; }
 [data-theme='dark'][data-candidate-theme] .career-search-field select { background-color: var(--occ-card); color: var(--occ-ink); border-color: var(--occ-outline-strong); }
 @media (max-width: 600px) { .career-search-field, .explorer-page .search-form > button { width: 100%; } }
+/* Shared Select in the explorer toolbar: same height as the search field */
+.career-search-field:not(:first-child) { flex: 0 1 230px; }
+.career-search-field [class*='controlWrap'] { min-height: 48px; background-color: var(--occ-card); }

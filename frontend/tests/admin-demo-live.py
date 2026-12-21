@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from admin_select import choose, select_box
 
 
 def main():
@@ -53,13 +54,13 @@ def main():
                 if width in (1440, 390):
                     page.screenshot(path=output / f"demo-{screen}-{width}.png")
         page.goto(base + "/admin/settings")
-        density = page.locator("select:has(option[value=compact])")
+        density = select_box(page, "Mật độ bảng")
         initial = density.input_value()
-        alternate = "compact" if initial == "comfortable" else "comfortable"
-        density.select_option(alternate)
+        alternate = "Gọn" if initial == "Tiêu chuẩn" else "Tiêu chuẩn"
+        choose(page, "Mật độ bảng", alternate)
         page.reload()
         expect(density).to_have_value(alternate)
-        density.select_option(initial)
+        choose(page, "Mật độ bảng", initial)
         page.reload()
         expect(density).to_have_value(initial)
         page.get_by_role("button", name="Tài khoản cá nhân").click()

@@ -117,3 +117,32 @@ export function formatVndRange(
   }
   return `${formatVnd(min, code, emptyLabel)} – ${formatVnd(max, code, emptyLabel)}`;
 }
+
+/** Formats an ISO date (YYYY-MM-DD, optionally with time) as dd/MM/yyyy without timezone shifts. */
+export function formatDateVi(value: string | null | undefined, emptyLabel = FALLBACK_MISSING): string {
+  const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) {
+    return value?.trim() ? value : emptyLabel;
+  }
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+const VIETNAM_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+const dateTimeParts = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: VIETNAM_TIME_ZONE,
+});
+
+/** Formats a timestamp as `dd/MM/yyyy HH:mm` in Vietnam time. */
+export function formatDateTimeVi(value: string | number | Date | null | undefined, emptyLabel = FALLBACK_MISSING): string {
+  if (value === null || value === undefined || value === '') return emptyLabel;
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return emptyLabel;
+  const part = (type: Intl.DateTimeFormatPartTypes) => dateTimeParts.formatToParts(date).find(p => p.type === type)?.value ?? '';
+  return `${part('day')}/${part('month')}/${part('year')} ${part('hour')}:${part('minute')}`;
+}
+
+/** Formats a UTC timestamp as `MM/yyyy` (chart axes). */
+export function formatMonthVi(value: number | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  return `${String(date.getUTCMonth() + 1).padStart(2, '0')}/${date.getUTCFullYear()}`;
+}

@@ -1,4 +1,10 @@
 .page {
+  /* Map the job pages' own tokens onto the app theme so light and dark modes both apply. */
+  --surface-color: var(--color-surface);
+  --border-color: var(--color-border);
+  --input-bg: var(--color-surface);
+  --text-primary: var(--color-text-main);
+  --text-secondary: var(--color-text-muted);
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
@@ -57,16 +63,18 @@
 .field {
   display: grid;
   gap: 5px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--text-secondary, #334e68);
 }
 
-.field input,
-.field select {
+/* Text inputs only: the shared Select combobox draws its own frame. */
+.field input:not([role='combobox']) {
+  font-weight: 400;
   width: 100%;
-  min-height: 38px;
-  padding: 7px 10px;
-  border-radius: 8px;
+  min-height: 42px;
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-color, #cbd6e2);
   background: var(--input-bg, #ffffff);
   color: var(--text-primary, #102e50);
@@ -132,7 +140,7 @@
 }
 
 .cardTitle a:hover {
-  color: #075fcb;
+  color: var(--color-primary);
 }
 
 .meta {
@@ -154,8 +162,8 @@
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 600;
-  background: #e9f2ff;
-  color: #075fcb;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
 }
 
 .badgeNeutral {
@@ -180,7 +188,7 @@
 
 .salary {
   font-weight: 700;
-  color: #075fcb;
+  color: var(--color-primary);
   font-size: 0.95rem;
 }
 
@@ -212,8 +220,8 @@
 }
 
 .primaryBtn {
-  background: #075fcb;
-  color: #ffffff;
+  background: var(--color-primary-fill);
+  color: var(--color-on-primary-fill);
 }
 
 .primaryBtn:disabled {
@@ -262,7 +270,7 @@
 .scoreValue {
   font-size: 1.45rem;
   font-weight: 800;
-  color: #075fcb;
+  color: var(--color-primary);
 }
 
 .scoreBreakdown {
@@ -288,7 +296,7 @@
 .barFill {
   height: 100%;
   border-radius: 999px;
-  background: #075fcb;
+  background: var(--color-primary-fill);
 }
 
 .criteriaList {
@@ -324,7 +332,7 @@
 
 .backLink {
   font-size: 0.9rem;
-  color: #075fcb;
+  color: var(--color-primary);
   text-decoration: none;
   font-weight: 600;
 }

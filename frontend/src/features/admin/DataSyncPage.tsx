@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { formatDateTimeVi } from '../../utils/formatters';
+import { Select } from '../../components/common/Select';
 import { apiClient } from '../../api/client';
 import { adminApi, adminError } from './adminApi';
 import { regionLabel } from './marketLabels';
@@ -25,7 +27,8 @@ const initialFilters: Filters = { status: 'PENDING', provider: '', kind: '', q: 
 const endpoint = '/admin/data-sync';
 const providers: Record<string, string> = { ONET: 'O*NET®', TECHJOBS: 'TechJobs.vn' };
 const statuses: Record<string, string> = { DISABLED: 'Đã tắt', UNVERIFIED: 'Chưa có lượt chạy',
-    RUNNING: 'Đang thu thập', SUCCESS: 'Thu thập thành công', FAILED: 'Lỗi · dữ liệu cũ vẫn được giữ' };
+    RUNNING: 'Đang thu thập', SUCCESS: 'Thu thập thành công', FAILED: 'Lỗi · dữ liệu cũ vẫn được giữ',
+    CANCEL_REQUESTED: 'Đang chờ hủy', CANCELLED: 'Đã hủy' };
 const kinds: Record<string, string> = { OCCUPATION: 'Nghề', SKILL: 'Kỹ năng',
     OCCUPATION_SKILL: 'Quan hệ nghề và kỹ năng', SAMPLED_LMI: 'Mẫu tin tuyển dụng' };
 const fields: Record<string, string> = { title: 'Tên gốc', description: 'Mô tả gốc', name: 'Tên gốc',
@@ -36,9 +39,7 @@ const fields: Record<string, string> = { title: 'Tên gốc', description: 'Mô 
     competitiveIndex: 'Chỉ số cạnh tranh', referenceCount: 'Số tin tham chiếu',
     observationWindowDays: 'Cửa sổ lấy mẫu (ngày)', titleAliases: 'Tên chức danh đối chiếu',
     providerResultCount: 'Tổng tin đã rà soát', matchedIdsDigest: 'Mã kiểm tra tập tin đã đếm' };
-const time = (value: string | null) => value ? new Intl.DateTimeFormat('vi-VN', {
-    dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Ho_Chi_Minh',
-}).format(new Date(value)) : 'Chưa có';
+const time = (value: string | null) => formatDateTimeVi(value, 'Chưa có');
 const number = new Intl.NumberFormat('vi-VN');
 const runDuration = (run: Run) => {
     if (!run.finished_at) return run.status === 'RUNNING' ? 'Đang chạy' : 'Không có';
@@ -289,7 +290,7 @@ export default function DataSyncPage() {
         finally { mutationLock.current = false; setPending(false); }
     }
     return <div className={styles.page}>
-        <header className={styles.heading}><div><h1>Nguồn & đồng bộ dữ liệu</h1>
+        <header className={`${styles.heading} ${styles.headingRow}`}><div><h1>Nguồn & đồng bộ dữ liệu</h1>
             <p>Kiểm tra nguồn, theo dõi các lượt thu thập và duyệt ánh xạ trước khi dùng dữ liệu.</p></div>
             <button type="button" className={styles.secondary} onClick={() => { setError(''); refresh(value => value + 1); }}>Làm mới</button>
         </header>
@@ -329,11 +330,11 @@ export default function DataSyncPage() {
                 </form>
                 <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Danh sách nguồn">
                     <table className={styles.table}><thead><tr><th>Nguồn</th><th>Ưu tiên</th><th>Trạng thái</th>
-                        <th>Thu thập thành công gần nhất</th><th>Thao tác</th></tr></thead>
+                        <th>Thu thập thành công gần nhất</th><th className={styles.actionsCell}>Thao tác</th></tr></thead>
                         <tbody>{overview.providers.map(provider => <tr key={provider.name}>
-                            <td>{providers[provider.name] ?? provider.name}</td><td>{provider.priority}</td>
-                            <td>{statuses[provider.status]}</td><td>{time(provider.lastSuccess)}</td>
-                            <td><button type="button" className={styles.secondary} disabled={pending || overview.busy || !provider.enabled}
+                            <td><strong>{providers[provider.name] ?? provider.name}</strong></td><td className={styles.num}>{provider.priority}</td>
+                            <td><span className={styles.statusBadge} data-tone={provider.status === 'FAILED' ? 'danger' : provider.enabled ? undefined : 'neutral'}>{statuses[provider.status]}</span></td><td className={styles.nowrap}>{time(provider.lastSuccess)}</td>
+                            <td className={styles.actionsCell}><button type="button" title={!provider.enabled ? 'Nguồn đang tắt trong cấu hình máy chủ' : undefined} disabled={pending || overview.busy || !provider.enabled}
                                 onClick={() => void mutate('/runs', { provider: provider.name }, 'Đã gửi yêu cầu đồng bộ ' + providers[provider.name])}>
                                 {provider.status === 'FAILED' ? 'Thử lại' : 'Đồng bộ'}
                             </button></td>
@@ -346,19 +347,19 @@ export default function DataSyncPage() {
             {!overview?.runs.length && <p>Chưa có lượt đồng bộ.</p>}
             {overview && overview.runs.length > 0 && <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Lịch sử đồng bộ">
                 <table className={styles.table}><thead><tr><th>Lượt</th><th>Nguồn</th><th>Bắt đầu</th><th>Thời lượng</th><th>Người yêu cầu</th>
-                    <th>Trạng thái</th><th>Thêm</th><th>Cập nhật</th><th>Trùng</th><th>Từ chối</th><th>Chi tiết</th></tr></thead>
+                    <th>Trạng thái</th><th className={styles.num}>Thêm</th><th className={styles.num}>Cập nhật</th><th className={styles.num}>Trùng</th><th className={styles.num}>Từ chối</th><th>Chi tiết</th></tr></thead>
                     <tbody>{overview.runs.map(run => <tr key={run.id}><td>{run.id}</td><td>{providers[run.provider]}</td>
-                        <td>{time(run.started_at)}</td><td>{runDuration(run)}</td><td>{run.requested_by}</td><td>{statuses[run.status] ?? run.status}</td>
-                        <td>{number.format(run.inserted_count)}</td><td>—</td><td>{number.format(run.duplicate_count)}</td><td>{number.format(run.rejected_count)}</td>
-                        <td>{run.detail ?? '—'}{' '}
-                            {run.status === 'RUNNING' && <button type="button" className={styles.secondary}
+                        <td className={styles.nowrap}>{time(run.started_at)}</td><td className={styles.nowrap}>{runDuration(run)}</td><td>{run.requested_by}</td>
+                        <td><span className={styles.statusBadge} data-tone={run.status === 'FAILED' ? 'danger' : run.status === 'RUNNING' || run.status === 'CANCEL_REQUESTED' ? 'warning' : run.status === 'CANCELLED' ? 'neutral' : undefined}>{statuses[run.status] ?? run.status}</span></td>
+                        <td className={styles.num}>{number.format(run.inserted_count)}</td><td className={styles.num} data-empty>—</td><td className={styles.num}>{number.format(run.duplicate_count)}</td><td className={styles.num} data-trend={run.rejected_count ? 'down' : undefined}>{number.format(run.rejected_count)}</td>
+                        <td><div className={styles.rowActions} style={{ justifyContent: 'flex-start' }}>
+                            <span className={styles.mutedCell}>{run.detail ?? '—'}</span>
+                            {run.status === 'RUNNING' && <button type="button" data-tone="destructive"
                                 disabled={pending} onClick={() => {
                                     if (window.confirm(`Hủy lượt đồng bộ ${run.id}?`))
                                         void mutate(`/runs/${run.id}/cancel`, {}, 'Đã gửi yêu cầu hủy lượt đồng bộ.');
                                 }}>Hủy lượt {run.id}</button>}
-                            {run.status === 'CANCEL_REQUESTED' && <span>Đang chờ hủy</span>}
-                            {run.status === 'CANCELLED' && <span>Đã hủy</span>}
-                        </td></tr>)}</tbody></table>
+                        </div></td></tr>)}</tbody></table>
             </div>}
         </section>
         <section className={styles.panel}>
@@ -367,34 +368,24 @@ export default function DataSyncPage() {
                 event.preventDefault();
                 applyFilters({ ...filters, q: search.trim() });
             }}>
-                <div className={styles.field}><label htmlFor="sync-provider">Nguồn</label>
-                    <select id="sync-provider" disabled={pending} value={filters.provider}
-                    onChange={event => applyFilters({ ...filters, provider: event.target.value })}>
-                    <option value="">Tất cả nguồn</option>
-                    {Object.entries({ ...Object.fromEntries(overview?.providers.map(item => [item.name, item.name]) ?? []), ...providers })
-                        .map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-                </select></div>
-                <div className={styles.field}><label htmlFor="sync-kind">Loại dữ liệu</label>
-                    <select id="sync-kind" disabled={pending} value={filters.kind}
-                    onChange={event => applyFilters({ ...filters, kind: event.target.value })}>
-                    <option value="">Tất cả loại</option>
-                    {Object.entries(kinds).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-                </select></div>
-                <div className={styles.field}><label htmlFor="sync-status">Quyết định</label>
-                    <select id="sync-status" disabled={pending} value={status}
-                    onChange={event => applyFilters({ ...filters, status: event.target.value })}>
-                    <option value="PENDING">Chờ duyệt</option><option value="APPROVED">Đã duyệt</option>
-                    <option value="REJECTED">Đã từ chối</option>
-                </select></div>
-                <label className={styles.field}>Mã định danh hoặc tên<input type="search" maxLength={120}
+                <Select id="sync-provider" className={styles.field} label="Nguồn" disabled={pending} value={filters.provider}
+                    onChange={value => applyFilters({ ...filters, provider: value })}
+                    options={[{ value: '', label: 'Tất cả nguồn' }, ...Object.entries({ ...Object.fromEntries(overview?.providers.map(item => [item.name, item.name]) ?? []), ...providers })
+                        .map(([code, name]) => ({ value: code, label: name }))]} />
+                <Select id="sync-kind" className={styles.field} label="Loại dữ liệu" disabled={pending} value={filters.kind}
+                    onChange={value => applyFilters({ ...filters, kind: value })}
+                    options={[{ value: '', label: 'Tất cả loại' }, ...Object.entries(kinds).map(([code, name]) => ({ value: code, label: name }))]} />
+                <Select id="sync-status" className={styles.field} label="Quyết định" disabled={pending} value={status}
+                    onChange={value => applyFilters({ ...filters, status: value })}
+                    options={[{ value: 'PENDING', label: 'Chờ duyệt' }, { value: 'APPROVED', label: 'Đã duyệt' }, { value: 'REJECTED', label: 'Đã từ chối' }]} />
+                <label className={styles.field}>Mã định danh hoặc tên<input type="search" maxLength={120} placeholder="VD: 15-1252.00 hoặc Software"
                     value={search} onChange={event => setSearch(event.target.value)} disabled={pending} /></label>
-                <button className={styles.secondary} disabled={pending}>Tìm kiếm</button>
+                <button className={styles.button} disabled={pending}>Tìm kiếm</button>
                 <button type="button" className={styles.secondary} disabled={pending} onClick={() => {
                     setSearch('');
                     applyFilters({ ...initialFilters });
                 }}>Xóa bộ lọc</button>
             </form>
-            <p>Kết quả dưới đây là trang dữ liệu nguồn hiện tại. Tổng toàn hệ thống không được suy ra từ một trang; chỉ số toàn cục được hiển thị khi backend cung cấp dữ liệu tổng hợp.</p>
             {rows && <p className={styles.muted} aria-live="polite">Bản ghi trong trang: {number.format(rows.length)} · Đang chọn: {number.format(selected.length)} · Đủ ánh xạ: {number.format(selectedEligible)} · Thiếu ánh xạ: {number.format(selectedIneligible)}. Chỉ chọn sau khi kiểm tra ánh xạ nội bộ.</p>}
             {status === 'PENDING' && <button className={styles.secondary} disabled={pending || !selectedEligible || selectedIneligible > 0} onClick={() => {
                 if (!window.confirm(`Xác nhận duyệt ${number.format(selectedEligible)} quan sát đã chọn có ánh xạ hợp lệ? Bản ghi chưa có mapping sẽ không được duyệt.`)) return;

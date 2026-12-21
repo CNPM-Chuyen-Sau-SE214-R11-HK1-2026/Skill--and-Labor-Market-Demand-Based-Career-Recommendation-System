@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Footer } from '../components/layout/Footer';
 import { Header } from '../components/layout/Header';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../hooks/useAuth';
@@ -48,7 +47,6 @@ export function ForbiddenPage() {
       <div className="career-public">
         <main className={layoutStyles.mainContent}>{content}</main>
       </div>
-      <Footer />
     </div>
   );
 }

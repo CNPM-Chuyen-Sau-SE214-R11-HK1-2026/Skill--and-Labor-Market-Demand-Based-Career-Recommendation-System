@@ -7,6 +7,7 @@ from threading import Thread
 from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import expect, sync_playwright
+from admin_select import choose, select_box
 
 
 class App(SimpleHTTPRequestHandler):
@@ -120,7 +121,7 @@ try:
         expect(page.get_by_text("Đã duyệt bản ghi 1")).to_be_visible()
         assert fixture.review_payload == {"approved": True, "occupationId": 8}, fixture.review_payload
 
-        page.get_by_label("Quyết định").select_option("APPROVED")
+        choose(page, "Quyết định", "Đã duyệt")
         page.locator("summary").filter(has_text="11-1011.00").click()
         page.get_by_role("checkbox", name="Xác nhận ánh xạ quan sát 1").check()
         page.get_by_role("button", name="Xem trước 1 bản ghi").click()
@@ -144,7 +145,7 @@ try:
         page2.set_default_timeout(8000)
         page2.goto(f"http://127.0.0.1:{server.server_port}/admin/data-sync")
         expect(page2.get_by_text("Đã xuất bản", exact=True).locator("xpath=..").locator("strong")).to_have_text("0")
-        page2.get_by_label("Quyết định").select_option("APPROVED")
+        choose(page2, "Quyết định", "Đã duyệt")
         page2.locator("summary").filter(has_text="11-1011.00").click()
         page2.get_by_role("checkbox", name="Xác nhận ánh xạ quan sát 1").check()
         page2.get_by_role("button", name="Xem trước 1 bản ghi").click()

@@ -1,14 +1,14 @@
 import styles from './CvPanel.module.css';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { Button } from '../../../components/common/Button';
+import { FileDropzone, formatFileSize, validateFile } from '../../../components/common/FileDropzone';
+
+const MAX_CV_BYTES = 5 * 1024 * 1024;
 
 export default function CvPanel() {
-  const picker = useRef<HTMLInputElement>(null);
   const [saved,setSaved] = useState<{name:string; size:number; date?:string}>();
-  const sizeLabel = (bytes:number) => bytes < 1048576
-    ? Math.ceil(bytes / 1024) + ' KB'
-    : (bytes / 1048576).toLocaleString('vi-VN',{maximumFractionDigits:2}) + ' MB';
+  const sizeLabel = formatFileSize;
   const [url,setUrl]=useState('');
   const [file,setFile]=useState<File>();
   const [busy,setBusy]=useState(true);
@@ -36,10 +36,8 @@ export default function CvPanel() {
 
   async function upload() {
     if(!file || busy) return;
-    if(file.type!=='application/pdf' || !file.size || file.size>5242880) {
-      setMessage('Chọn tệp PDF hợp lệ tối đa 5 MB.');
-      return;
-    }
+    const problem = await validateFile(file, ['pdf'], MAX_CV_BYTES);
+    if (problem) { setMessage(problem); return; }
     setBusy(true);
     try {
       const {headers}=await apiClient.put('/profile/cv',file,{
@@ -54,29 +52,29 @@ export default function CvPanel() {
   }
 
   return <section className={styles.panel} aria-labelledby="cv-heading">
-    <h2 id="cv-heading">CV của tôi</h2>
-    <p role="status">{message}</p>
-    {saved && url && <div className={styles.saved}>
-      <strong>{saved.name}</strong>
-      <span>{sizeLabel(saved.size)}{saved.date && <> · Cập nhật lúc <time dateTime={new Date(saved.date).toISOString()}>
-        {new Date(saved.date).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'})}
-      </time></>}</span>
-      <a href={url} target="_blank" rel="noopener noreferrer">Xem CV đã tải lên ↗</a>
-    </div>}
-    <p id="cv-help">Chọn tệp PDF tối đa 5 MB{url?' để thay CV hiện tại':''}.</p>
-    <input ref={picker} hidden id="cv-file" type="file" accept="application/pdf" aria-label="Chọn CV"
-      onChange={e=>{
-        const next=e.target.files?.[0];
-        e.target.value='';
-        if(!next) return;
-        setFile(next);
-        setMessage(url?'CV hiện tại vẫn được giữ cho đến khi bạn nhấn Thay CV.':'Đã chọn tệp. Nhấn Tải CV lên để lưu.');
-      }} />
-    {file && <strong>{file.name} · {sizeLabel(file.size)}</strong>}
-    <div className={styles.actions}>
-      <Button type="button" variant="outline" aria-describedby="cv-help"
-        disabled={busy || loadFailed} onClick={()=>picker.current?.click()}>{file?'Chọn lại':'Chọn tệp PDF'}</Button>
-      {file && <Button type="button" isLoading={busy} onClick={upload}>{url?'Thay CV':'Tải CV lên'}</Button>}
+    <div className={styles.head}>
+      <h2 id="cv-heading">CV của tôi</h2>
+      <p role="status">{message}</p>
     </div>
+    {saved && url && <div className={styles.saved}>
+      <span className={styles.pdf} aria-hidden="true">PDF</span>
+      <span className={styles.savedMeta}>
+        <strong title={saved.name}>{saved.name}</strong>
+        <small>{sizeLabel(saved.size)}{saved.date && <> · Cập nhật lúc <time dateTime={new Date(saved.date).toISOString()}>
+          {new Date(saved.date).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'})}
+        </time></>}</small>
+      </span>
+      <a href={url} target="_blank" rel="noopener noreferrer">Xem CV ↗</a>
+    </div>}
+    <FileDropzone kinds={['pdf']} maxBytes={MAX_CV_BYTES} file={file ?? null} compact
+      label={url ? 'Chọn PDF để thay CV' : 'Chọn tệp PDF'} disabled={busy || loadFailed}
+      onError={problem => { if (problem) setMessage(url ? 'CV hiện tại vẫn được giữ nguyên.' : 'Chưa có CV.'); }}
+      onFile={next => {
+        setFile(next ?? undefined);
+        if (next) setMessage(url ? 'CV hiện tại vẫn được giữ cho đến khi bạn nhấn Thay CV.' : 'Đã chọn tệp. Nhấn Tải CV lên để lưu.');
+      }} />
+    {file && <div className={styles.actions}>
+      <Button type="button" isLoading={busy} onClick={upload}>{url ? 'Thay CV' : 'Tải CV lên'}</Button>
+    </div>}
   </section>;
 }

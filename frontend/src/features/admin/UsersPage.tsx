@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Select } from '../../components/common/Select';
 import { useAuth } from '../../hooks/useAuth';
 import { adminApi, adminError } from './adminApi';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -96,22 +97,10 @@ export default function UsersPage() {
             <section className={styles.panel} aria-label="Danh sách tài khoản">
                 <div className={styles.toolbar}>
                     <label className={styles.field}>Email
-                        <input value={email} onChange={e => { setEmail(e.target.value); setPage(0); }} />
+                        <input type="search" placeholder="VD: ten@gmail.com" value={email} onChange={e => { setEmail(e.target.value); setPage(0); }} />
                     </label>
-                    <label className={styles.field}>Vai trò
-                        <select value={role} onChange={e => { setRole(e.target.value); setPage(0); }}>
-                            <option value="">Tất cả</option>
-                            <option value="ROLE_ADMIN">Quản trị</option>
-                            <option value="ROLE_CANDIDATE">Ứng viên</option>
-                        </select>
-                    </label>
-                    <label className={styles.field}>Trạng thái
-                        <select value={active} onChange={e => { setActive(e.target.value); setPage(0); }}>
-                            <option value="">Tất cả</option>
-                            <option value="true">Được phép truy cập</option>
-                            <option value="false">Đã khóa</option>
-                        </select>
-                    </label>
+                    <Select className={styles.field} label="Vai trò" value={role} onChange={value => { setRole(value); setPage(0); }} options={[{ value: '', label: 'Tất cả' }, { value: 'ROLE_ADMIN', label: 'Quản trị' }, { value: 'ROLE_CANDIDATE', label: 'Ứng viên' }]} />
+                    <Select className={styles.field} label="Trạng thái" value={active} onChange={value => { setActive(value); setPage(0); }} options={[{ value: '', label: 'Tất cả' }, { value: 'true', label: 'Được phép truy cập' }, { value: 'false', label: 'Đã khóa' }]} />
                     <button ref={reloadButton} type="button" className={styles.secondary}
                         onClick={() => setVersion(v => v + 1)}>Tải lại</button>
                 </div>
@@ -123,19 +112,19 @@ export default function UsersPage() {
                         <>
                             <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bảng tài khoản">
                                 <table className={styles.table}>
-                                    <thead><tr><th>Họ tên / Email</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                                    <thead><tr><th>Họ tên / Email</th><th>Vai trò</th><th>Trạng thái</th><th className={styles.actionsCell}>Thao tác</th></tr></thead>
                                     <tbody>{data.content.map(target => (
                                         <tr key={target.id}>
-                                            <td><strong>{target.fullName}</strong><br />{target.email}</td>
-                                            <td>{roleName[target.role]}</td>
+                                            <td><strong>{target.fullName}</strong><small>{target.email}</small></td>
+                                            <td className={styles.nowrap}><span className={styles.roleBadge} data-role={target.role === 'ROLE_ADMIN' ? 'admin' : 'candidate'}>{roleName[target.role]}</span></td>
                                             <td><span className={styles.statusBadge} data-disabled={!target.active}>{target.active ? 'Được phép truy cập' : 'Đã khóa'}</span></td>
-                                            <td>{target.id === user?.id ? 'Tài khoản của bạn' : (
-                                                <div className={styles.actions}>
+                                            <td className={styles.actionsCell}>{target.id === user?.id ? <span className={styles.mutedCell}>Tài khoản của bạn</span> : (
+                                                <div className={styles.rowActions}>
                                                     <ActionButton tone={target.active ? 'destructive' : 'positive'}
                                                         onClick={() => ask(target, 'status')}>
                                                         {target.active ? 'Vô hiệu hóa' : 'Kích hoạt'}
                                                     </ActionButton>
-                                                    <ActionButton tone="warning" onClick={() => ask(target, 'role')}>Đổi vai trò</ActionButton>
+                                                    <ActionButton tone="edit" onClick={() => ask(target, 'role')}>Đổi vai trò</ActionButton>
                                                 </div>
                                             )}</td>
                                         </tr>

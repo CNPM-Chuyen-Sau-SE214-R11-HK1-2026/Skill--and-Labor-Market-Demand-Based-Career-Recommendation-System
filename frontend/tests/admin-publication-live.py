@@ -16,6 +16,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright, expect
+from admin_select import choose, select_box
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND_PORT = int(os.environ.get('CAREERREC_PUBLICATION_TEST_PORT', '18087'))
@@ -276,7 +277,7 @@ try:
 
         aliases = publish(ids[:2], 2, 'Đối chiếu Software Developers và Reading Comprehension theo O*NET 30.3')
         expect_status(request.post(sync + '/observations/bulk-approve', headers=admin, data={'ids': [ids[2]]}), 200)
-        page.get_by_label('Quyết định').select_option('APPROVED')
+        choose(page, 'Quyết định', 'Đã duyệt')
         relation = page.get_by_text('O*NET® · Quan hệ nghề và kỹ năng · 15-1252.00:2.A.1.a', exact=True).locator('..')
         relation.locator('summary').click()
         relation.get_by_role('checkbox').check()

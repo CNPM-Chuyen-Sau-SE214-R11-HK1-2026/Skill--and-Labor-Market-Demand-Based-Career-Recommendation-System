@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
+import { OtpInput } from '../../components/common/OtpInput';
 import styles from './LoginPage.module.css';
 
 export default function EmailPage({reset=false}: {reset?:boolean}) {
@@ -14,11 +15,16 @@ export default function EmailPage({reset=false}: {reset?:boolean}) {
   const [done,setDone] = useState(false);
   const [notice,setNotice] = useState('');
   const [error,setError] = useState('');
+  const [code,setCode] = useState('');
 
   async function submit(form?: FormData) {
     if (busy) return;
     setError('');
     setNotice('');
+    if (form && code.length !== 8) {
+      setError('Nhập đủ 8 chữ số của mã.');
+      return;
+    }
     if (reset && form && form.get('password') !== form.get('repeat')) {
       setError('Hai mật khẩu chưa khớp.');
       return;
@@ -26,11 +32,12 @@ export default function EmailPage({reset=false}: {reset?:boolean}) {
     setBusy(true);
     try {
       if (form) {
-        await apiClient.post('/auth/confirm',{email,reset,code:form.get('code'),
+        await apiClient.post('/auth/confirm',{email,reset,code,
           password:reset ? form.get('password') : undefined});
         setDone(true);
       } else {
         await apiClient.post('/auth/code',{email,reset});
+        setCode('');
         setSent(true);
         setNotice('Nếu email đủ điều kiện, hãy kiểm tra hộp thư và thư rác. Mỗi lần gửi cách nhau ít nhất 60 giây.');
       }
@@ -55,8 +62,8 @@ export default function EmailPage({reset=false}: {reset?:boolean}) {
         <Input label="Email đăng ký" type="email" required autoComplete="email" value={email}
           disabled={busy || sent} onChange={e=>setEmail(e.target.value)} />
         {sent && <>
-          <Input label="Mã trong email" name="code" autoComplete="one-time-code" inputMode="numeric"
-            required pattern="[0-9]{8}" maxLength={8} helperText="Nhập 8 chữ số trong 10 phút. Sau 5 lần sai, hãy xin mã mới." />
+          <OtpInput label="Mã trong email" value={code} onChange={setCode} disabled={busy} autoFocus
+            helperText="Nhập 8 chữ số trong 10 phút. Sau 5 lần sai, hãy xin mã mới." />
           {reset && <>
             <Input label="Mật khẩu mới (8–64 ký tự)" name="password" type="password" required minLength={8} maxLength={64} autoComplete="new-password" />
             <Input label="Xác nhận mật khẩu mới" name="repeat" type="password" required autoComplete="new-password" />

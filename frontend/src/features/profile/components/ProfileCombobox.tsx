@@ -44,11 +44,14 @@ export interface SingleSelectComboboxProps {
   onRetry?: () => void;
   emptyText?: string;
   listboxLabel?: string;
+  /** Keep the label for screen readers only (for compact toolbars). */
+  hideLabel?: boolean;
   onChange: (value: string, option: ComboboxOption | null) => void;
 }
 
 export const SingleSelectCombobox: React.FC<SingleSelectComboboxProps> = ({
   id,
+  hideLabel = false,
   label,
   options,
   value,
@@ -193,7 +196,7 @@ export const SingleSelectCombobox: React.FC<SingleSelectComboboxProps> = ({
         }
       }}
     >
-      <div className={styles.labelRow}>
+      <div className={hideLabel ? styles.srOnly : styles.labelRow}>
         <label htmlFor={id} className={styles.label}>
           {label}
         </label>
