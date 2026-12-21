@@ -18,7 +18,7 @@ function docker {
             ($global:MissingServices -and $reference -in @('postgres:16-alpine', 'axllent/mailpit:v1.30.4'))) { return }
         return 'fixture-image-id'
     }
-    if ($parts[0] -eq 'compose') { $global:ComposePort = $env:CAREERREC_DEMO_MAILPIT_PORT; return }
+    if ($parts[0] -eq 'compose') { $global:ComposePort = $env:CAREERREC_DEMO_MAILPIT_PORT; $global:CollectorFlags = @($env:CAREERREC_DEMO_SYNC, $env:CAREERREC_DEMO_ONET, $env:CAREERREC_DEMO_TECHJOBS, $env:CAREERREC_DEMO_PUBLICATION, $env:CAREERREC_DEMO_SAMPLE_READ); return }
     if ($parts[0] -eq 'pull') { return }
     throw "Docker command không mong đợi: $($parts -join ' ')"
 }
@@ -76,3 +76,23 @@ Run-Case 'occupied default port' @{Occupied=$true} {} '18025'
 Run-Case 'image query daemon failure' @{ProbeFailure=$true} {} 'Không kiểm tra được Docker image'
 Run-Case 'engine unavailable' @{EngineFailure=$true} {} 'Docker Desktop'
 Write-Host 'PASS 9 startup regression cases'
+
+Run-Case 'collectors default off' @{} {
+    Assert (($CollectorFlags -join ',') -eq 'false,false,false,false,false') 'Default collectors/publication must be off'
+}
+Run-Case 'ONET alone' @{Onet=$true} {
+    Assert (($CollectorFlags -join ',') -eq 'true,true,false,false,false') 'ONET must not enable TechJobs/publication/sample read'
+}
+Run-Case 'TechJobs alone' @{TechJobs=$true} {
+    Assert (($CollectorFlags -join ',') -eq 'true,false,true,true,true') 'Preserve TechJobs opt-in behavior'
+}
+Run-Case 'both collectors' @{TechJobs=$true;Onet=$true} {
+    Assert (($CollectorFlags -join ',') -eq 'true,true,true,true,true') 'Both providers must be independent'
+}
+Run-Case 'ONET with read samples' @{Onet=$true;ReadPublishedSamples=$true} {
+    Assert (($CollectorFlags -join ',') -eq 'true,true,false,false,true') 'Read samples must not enable publication'
+}
+Run-Case 'ONET with verified publication' @{Onet=$true;VerifiedData=$true} {
+    Assert (($CollectorFlags -join ',') -eq 'true,true,false,true,false') 'Preserve explicit VerifiedData flag'
+}
+Write-Host 'PASS 6 collector flag combinations (15 cases total)'

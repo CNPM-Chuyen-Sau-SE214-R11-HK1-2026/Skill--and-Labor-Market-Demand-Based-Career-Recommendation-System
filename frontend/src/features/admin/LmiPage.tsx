@@ -49,6 +49,9 @@ export default function LmiPage() {
 function LmiImport({ active }: { active: boolean }) {
     const [params] = useSearchParams();
     const occupationCode = params.get('occupationCode') ?? '';
+    const [page, setPage] = useState(0);
+    const [pageSize, setPageSize] = useState(20);
+
     const [raw, setRaw] = useState('');
     const [preview, setPreview] = useState<ValidatedLmiPreview | null>(null);
     const [occupationLabels, setOccupationLabels] = useState<Map<string | number, OccupationLabel>>(new Map());
@@ -67,6 +70,12 @@ function LmiImport({ active }: { active: boolean }) {
     const [dragging, setDragging] = useState(false);
     const currentPreview = isCurrentLmiPreview(raw, preview) ? preview : null;
 
+    const total = currentPreview?.items.length ?? 0;
+    const pageCount = Math.max(1, Math.ceil(total / pageSize));
+    const visibleColumns = columns.filter(column => column.key !== 'occupationId'
+        || currentPreview?.items.some(item => item.occupationId != null));
+    const numericColumn = (key: keyof LmiItem) => ['occupationId', 'demandScore', 'growthRatePct', 'openJobPostingsCount', 'competitiveIndex'].includes(key);
+
     useEffect(() => {
         if (!active && !busy) setConfirmOpen(false);
     }, [active, busy]);
@@ -78,6 +87,7 @@ function LmiImport({ active }: { active: boolean }) {
         inputRevision.current += 1;
         setRaw(value);
         setPreview(null);
+        setPage(0);
         operationKey.current = undefined;
         setConfirmOpen(false);
         setError('');
@@ -94,6 +104,7 @@ function LmiImport({ active }: { active: boolean }) {
         setRaw('');
         setFileName(file.name); setFileSize(file.size);
         setPreview(null);
+        setPage(0);
         setConfirmOpen(false);
         setError('');
         setResult(null);
@@ -106,6 +117,7 @@ function LmiImport({ active }: { active: boolean }) {
             if (revision === inputRevision.current) {
                 setRaw(/\.csv$/i.test(file.name) ? lmiCsvToJson(content) : content);
                 setPreview(null);
+                setPage(0);
                 setConfirmOpen(false);
                 setError('');
                 setResult(null);
@@ -124,6 +136,7 @@ function LmiImport({ active }: { active: boolean }) {
         setError('');
         setResult(null);
         setPreview(null);
+        setPage(0);
         setChecking(true);
         try {
             const next = createLmiPreview(raw);
@@ -190,6 +203,7 @@ function LmiImport({ active }: { active: boolean }) {
             const response = await adminApi.importLmi(items, operationKey.current);
             setResult(response);
             setPreview(null);
+            setPage(0);
             operationKey.current = undefined;
             setConfirmOpen(false);
         } catch (err) {
@@ -247,19 +261,30 @@ function LmiImport({ active }: { active: boolean }) {
             {currentPreview && <section className={styles.panel} aria-label="Xem trước lô LMI đã kiểm tra">
             <h2 className={styles.sectionTitle}>Xem trước dữ liệu đã kiểm tra</h2>
             <p>{currentPreview.items.length.toLocaleString('vi-VN')} bản ghi hợp lệ. Đây chính là dữ liệu sẽ gửi khi xác nhận.</p>
-            <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bảng xem trước LMI">
-                <table className={styles.table}>
-                    <thead><tr>{columns.map(column => <th key={column.key}>{column.label}</th>)}</tr></thead>
-                    <tbody>{currentPreview.items.map((item, index) => <tr key={`${item.occupationId ?? item.occupationCode}-${item.region}-${item.snapshotDate}-${index}`}>
-                        {columns.map(column => {
+            <div className={`${styles.tableWrap} ${styles.lmiPreviewViewport}`} tabIndex={0} role="region" aria-label="Bảng xem trước LMI">
+                <table className={`${styles.table} ${styles.lmiPreviewTable}`}>
+                    <thead><tr>{visibleColumns.map(column => <th scope="col" className={numericColumn(column.key) ? styles.num : undefined} key={column.key}>{column.label}</th>)}</tr></thead>
+                    <tbody>{currentPreview.items.slice(page * pageSize, (page + 1) * pageSize).map((item, index) => <tr key={`${item.occupationId ?? item.occupationCode}-${item.region}-${item.snapshotDate}-${index}`}>
+                        {visibleColumns.map(column => {
                             const label = occupationLabels.get(item.occupationId ?? item.occupationCode!);
-                            return <td key={column.key}>{column.key === 'occupationCode'
-                                ? (label ? `${label.title} · ${label.code}` : item.occupationCode ?? 'Chưa tải được tên và mã nghề')
+                            return <td className={numericColumn(column.key) ? styles.num : undefined} key={column.key}>{column.key === 'occupationCode'
+                                ? <>{label && <strong>{label.title}</strong>}{(label?.code ?? item.occupationCode) && <small>{label?.code ?? item.occupationCode}</small>}</>
                                 : column.key === 'region' && item.region ? regionLabel(item.region) : item[column.key] ?? '—'}</td>;
                         })}
                     </tr>)}</tbody>
                 </table>
             </div>
+            <nav className={styles.pager} aria-label="Phân trang xem trước LMI">
+                <span aria-live="polite">Hiển thị {page * pageSize + 1}–{Math.min((page + 1) * pageSize, total)} / {total} bản ghi</span>
+                <label>Số bản ghi mỗi trang <select value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(0); }}>
+                    {[10, 20, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}
+                </select></label>
+                <div className={styles.occupationPager}>
+                    <button type="button" className={styles.secondary} disabled={page === 0} onClick={() => setPage(value => value - 1)}>Trước</button>
+                    <span>Trang {page + 1} / {pageCount}</span>
+                    <button type="button" className={styles.secondary} disabled={page + 1 >= pageCount} onClick={() => setPage(value => value + 1)}>Sau</button>
+                </div>
+            </nav>
             <ActionButton tone="warning" disabled={busy} onClick={() => { setError(''); setConfirmOpen(true); }}>Xác nhận nhập {currentPreview.items.length} bản ghi</ActionButton>
         </section>}
         {result && <><OperationNotice tone="success"><strong>Đã nhập lô LMI {fileName ? `“${fileName}”` : 'từ JSON'}</strong><p>Đã xử lý: {result.totalRecordsProcessed} · Thêm mới: {result.recordsInserted} · Cập nhật: {result.recordsUpdated}</p><small>{result.timestamp}</small></OperationNotice>
