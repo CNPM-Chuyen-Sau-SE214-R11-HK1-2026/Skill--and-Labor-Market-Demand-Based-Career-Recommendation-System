@@ -1,5 +1,32 @@
 # CareerRec — Hướng dẫn demo cuối
 
+## Bộ 50 tin tuyển dụng giả lập V2
+
+Fixture do người dùng cung cấp: `CareerRec_Demo_Jobs_50_V2.json`, lưu nguyên bản tại
+`backend/src/main/resources/db/demo/`. Đây là dữ liệu **DEMO**, không phải tin tuyển
+dụng thật: 8 công ty giả lập, 50 tin APPROVED/OPEN và 238 quan hệ kỹ năng.
+Website công ty và lương chưa công bố giữ `null`; đơn vị lương VND/tháng.
+
+Sau clone/pull, chạy launcher demo với `-Build` để đưa migration mới vào image:
+
+```powershell
+.\scripts\start-local-demo.ps1 -Build -ReadPublishedSamples
+```
+
+Profile `local-demo` tự nạp thêm `db/local-demo/V20__local_demo_jobs_50.sql` trên
+database `careerrec_local_demo`. Profile thông thường/production chỉ nạp location
+migration hiện có, không nạp bộ 50 tin mới. Không dùng profile demo cho production.
+V20 chạy transaction, không sửa migration cũ, không cập nhật/xóa hàng có sẵn; nếu
+tax code/fixture identity trùng nhưng khác nội dung thì startup báo conflict để
+người vận hành kiểm tra. Không dùng Flyway repair để bỏ qua conflict.
+
+Khóa ngoại tra theo taxonomy code; `DEMO-API-INTEGRATION` dùng nghề custom hiện có,
+nếu thiếu thì dùng rõ ràng `SOC-15-1252`. Không tạo taxonomy mới. Fixture key được
+lưu trong `moderated_by_label`, tax code định danh công ty. Không nhập V1 song song.
+Deadline giữ nguyên trong fixture (2027); sau hạn, tin sẽ ẩn theo policy hiện có,
+không tự gia hạn hoặc giả làm vacancy thật. Database demo đang chạy không được
+thay đổi trong phiên triển khai PR này; chỉ kiểm thử PostgreSQL QA riêng.
+
 Readiness đồng bộ và tùy chọn collector `-Onet` độc lập: xem
 [cấu hình và khắc phục nhanh](docs/development/data-sync.md#readiness-và-cấu-hình-demo).
 Lưu lịch Admin không bật provider máy chủ. Mặc định mọi collector vẫn tắt;
